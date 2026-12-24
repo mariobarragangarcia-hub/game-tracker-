@@ -153,9 +153,14 @@ function card(game) {
   const cover = game.cover
     ? '<div class="cover"><img src="' + esc(game.cover) + '" alt="Portada de ' + esc(game.title) + '" loading="lazy" onerror="this.parentElement.textContent=\'Sin portada\'"></div>'
     : '<div class="cover">' + esc(game.title.slice(0, 2).toUpperCase()) + "</div>";
+  const meta = [
+    (game.genres || []).join(" · "),
+    game.platform && game.platform !== "Sin especificar" ? game.platform : "",
+    game.developer || ""
+  ].filter(Boolean).join(" · ");
   return '<article class="card">' + cover +
     '<div class="info"><div class="title">' + esc(game.title) + '</div>' +
-    '<div class="meta">' + esc((game.genres || []).join(" · ") || game.platform || "") + '</div>' +
+    '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div>' +
     '<div class="bottom"><span class="pill ' + esc(game.status) + '">' + esc(names[game.status] || "Sin estado") + '</span>' +
     (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : "") + '</div>' +
     '<div class="bottom"><span class="meta">' + (game.hours ? esc(game.hours) + " h" : "") + '</span>' +
@@ -163,8 +168,10 @@ function card(game) {
     '<button class="small" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button></span></div></div></article>';
 }
 
-function stat(title, value, subtitle) {
-  return '<div class="stat"><small>' + title + '</small><div class="value">' + value + '</div><small>' + subtitle + '</small></div>';
+function stat(title, value, subtitle, filter = null) {
+  const tag = filter === null ? "div" : "button";
+  const action = filter === null ? "" : ' type="button" data-shortcut="' + filter + '" aria-label="Abrir biblioteca: ' + title + '"';
+  return '<' + tag + ' class="stat' + (filter === null ? '' : ' stat-button') + '"' + action + '><small>' + title + '</small><div class="value">' + value + '</div><small>' + subtitle + '</small></' + tag + '>';
 }
 
 function dashboard() {
@@ -178,9 +185,9 @@ function dashboard() {
     String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || ""))
   ).slice(0, 4);
   return '<div class="stats">' +
-    stat("JUEGOS EN BIBLIOTECA", games.length, "Colección registrada") +
-    stat("TERMINADOS", done, "Juegos completados") +
-    stat("EN CURSO", playing, "Aventura en marcha") +
+    stat("JUEGOS EN BIBLIOTECA", games.length, "Ver toda la colección", "") +
+    stat("TERMINADOS", done, "Ver juegos completados", "completed") +
+    stat("EN CURSO", playing, "Ver partidas en marcha", "playing") +
     stat("VALORACIÓN MEDIA", average, rated.length + " juegos valorados") +
     '</div><div class="section"><h2>Tu biblioteca</h2><span>' + games.length + ' títulos</span></div>' +
     (recent.length ? '<div class="grid">' + recent.map(card).join("") + '</div>' :
@@ -243,7 +250,8 @@ function form(game) {
   $("#dlg-title").textContent = game ? "Editar juego" : "Añadir juego";
   $("#status").value = game?.status || "backlog";
   $("#platform").value = game?.platform || "Sin especificar";
-  ["title", "rating", "hours", "cover", "notes"].forEach((key) => {
+  $("#difficulty").value = game?.difficulty || "";
+  ["title", "rating", "hours", "cover", "notes", "developer", "releaseYear", "startedAt", "completedAt"].forEach((key) => {
     if (game && game[key] != null) $("#" + key).value = game[key];
   });
   $("#genres").value = (game?.genres || []).join(", ");
@@ -260,6 +268,11 @@ async function submit(event) {
     id,
     title: $("#title").value.trim(),
     platform: $("#platform").value,
+    developer: $("#developer").value.trim(),
+    releaseYear: $("#releaseYear").value === "" ? null : Number($("#releaseYear").value),
+    difficulty: $("#difficulty").value,
+    startedAt: $("#startedAt").value,
+    completedAt: $("#completedAt").value,
     status: $("#status").value,
     genres: $("#genres").value.split(",").map((item) => item.trim()).filter(Boolean),
     rating: ratingText === "" ? null : Number(ratingText),
@@ -346,6 +359,14 @@ async function importData(file) {
 }
 
 document.addEventListener("click", async (event) => {
+  const shortcut = event.target.closest("[data-shortcut]");
+  if (shortcut) {
+    view = "library";
+    render();
+    $("#filter").value = shortcut.dataset.shortcut;
+    $("#filter").dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
   const nav = event.target.closest("[data-view]");
   if (nav) {
     event.preventDefault();
