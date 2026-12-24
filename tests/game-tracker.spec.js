@@ -74,3 +74,32 @@ test("actualiza una biblioteca antigua sin borrar juegos ni duplicar títulos", 
   await page.locator("[data-edit='hollow-knight']").click();
   await expect(page.locator("#notes")).toHaveValue("Nota personal conservada");
 });
+
+
+test("las tarjetas del resumen abren la biblioteca con el filtro correcto", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /TERMINADOS/ }).click();
+  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+  await expect(page.locator("#filter")).toHaveValue("completed");
+  await expect(page.locator(".card")).toHaveCount(2);
+});
+
+test("guarda los nuevos campos de ficha y los recupera al editar", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Ficha ampliada - prueba");
+  await page.locator("#developer").fill("Estudio de prueba");
+  await page.locator("#releaseYear").fill("2024");
+  await page.locator("#difficulty").selectOption("hard");
+  await page.locator("#startedAt").fill("2026-01-10");
+  await page.locator("#completedAt").fill("2026-02-01");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator("[data-edit]").last().click();
+  await expect(page.locator("#developer")).toHaveValue("Estudio de prueba");
+  await expect(page.locator("#releaseYear")).toHaveValue("2024");
+  await expect(page.locator("#difficulty")).toHaveValue("hard");
+  await expect(page.locator("#startedAt")).toHaveValue("2026-01-10");
+  await expect(page.locator("#completedAt")).toHaveValue("2026-02-01");
+});
