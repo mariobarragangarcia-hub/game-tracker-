@@ -58,6 +58,7 @@ function writeIDB(items) {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readwrite");
     const store = transaction.objectStore(STORE_NAME);
+    store.clear();
     items.forEach((game) => store.put(game));
     transaction.oncomplete = resolve;
     transaction.onerror = () => reject(transaction.error || new Error("No se pudieron guardar los cambios."));
@@ -303,6 +304,7 @@ function exportData() {
 }
 
 async function importData(file) {
+  const previous = games;
   try {
     const parsed = JSON.parse(await file.text());
     const incoming = Array.isArray(parsed) ? parsed : parsed.games;
@@ -318,12 +320,12 @@ async function importData(file) {
       });
     });
     if (!confirm("Se importarán o actualizarán " + incoming.length + " juegos. ¿Continuar?")) return;
-    const previous = games;
     games = [...map.values()];
     await save();
     render();
     showMessage("Importación completada.");
   } catch (error) {
+    games = previous;
     showMessage("No se pudo importar: " + error.message);
   } finally {
     const input = $("#import-file");
