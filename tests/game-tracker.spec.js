@@ -41,3 +41,36 @@ test("añade un juego y lo mantiene tras recargar", async ({ page }) => {
   await page.getByRole("button", { name: /Mi biblioteca/ }).click();
   await expect(page.locator(".card .title", { hasText: "Nuevo juego - prueba automática" })).toBeVisible();
 });
+
+
+test("actualiza una biblioteca antigua sin borrar juegos ni duplicar títulos", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db", 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      const store = tx.objectStore("games");
+      store.clear();
+      [
+        { id: "hollow-knight", title: "Hollow Knight", status: "untracked", rating: 10, genres: ["Metroidvania"], notes: "Nota personal conservada", platform: "Xbox Series S" },
+        { id: "sotn", title: "Castlevania: Symphony of the Night", status: "untracked", rating: null, genres: ["Metroidvania"], notes: "", platform: "Xbox Series S" },
+        { id: "dark-souls", title: "Dark Souls Remastered", status: "untracked", rating: null, genres: ["Soulslike", "RPG"], notes: "", platform: "Xbox Series S" },
+        { id: "blasphemous", title: "Blasphemous", status: "untracked", rating: null, genres: ["Metroidvania"], notes: "Prefiero esta entrega", platform: "Xbox Series S" }
+      ].forEach(game => store.put(game));
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+
+  await page.reload();
+  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await expect(page.locator(".card")).toHaveCount(12);
+  await expect(page.locator(".card .title", { hasText: "Hollow Knight" })).toBeVisible();
+  await page.locator("[data-edit='hollow-knight']").click();
+  await expect(page.locator("#notes")).toHaveValue("Nota personal conservada");
+});
