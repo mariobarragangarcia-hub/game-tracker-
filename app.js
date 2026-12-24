@@ -105,7 +105,16 @@ async function init() {
     if (db) {
       const stored = await readIDB();
       if (stored.length) {
-        games = stored;
+        // Actualiza bibliotecas antiguas añadiendo solo los juegos iniciales que falten.
+        // Conserva intactos los registros existentes y sus cambios del usuario.
+        const existingTitles = new Set(
+          stored.map((game) => String(game.title || "").trim().toLocaleLowerCase("es"))
+        );
+        const missingSeed = seed.filter((game) =>
+          !existingTitles.has(game.title.trim().toLocaleLowerCase("es"))
+        );
+        games = [...stored, ...missingSeed];
+        if (missingSeed.length) await persist(games);
       } else {
         const legacy = readLocal();
         games = legacy.length ? legacy : seed;
