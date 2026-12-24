@@ -25,7 +25,10 @@ const seed = [
   ["marvel-cosmic","Marvel Cosmic Invasion","completed",null,"Beat em up",""],
   ["shinobi","Shinobi: Art of Vengeance","untracked",9,"Acción, Plataformas",""],
   ["gris","GRIS","untracked",8.8,"Plataformas, Aventura",""],
-  ["ninja-gaiden","Ninja Gaiden: Ragebound","untracked",null,"Acción, Plataformas","Valoración inferior a Shinobi."]
+  ["ninja-gaiden","Ninja Gaiden: Ragebound","untracked",null,"Acción, Plataformas","Valoración inferior a Shinobi."],
+  ["silent-hill-2","Silent Hill 2","untracked",null,"Survival horror","Uno de tus juegos favoritos."],
+  ["ender-lilies","Ender Lilies: Quietus of the Knights","untracked",null,"Metroidvania, Soulslike","Uno de los metroidvania que has destacado."],
+  ["blasphemous-2","Blasphemous 2","untracked",null,"Metroidvania, Acción","Has comparado esta entrega con Blasphemous; prefieres la primera."]
 ].map((x) => ({
   id: x[0], title: x[1], status: x[2], rating: x[3],
   genres: x[4].split(", "), notes: x[5], platform: "Sin especificar"
