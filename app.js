@@ -370,9 +370,7 @@ document.addEventListener("click", async (event) => {
   if (event.target.closest("#import-btn")) $("#import-file").click();
 });
 
-document.addEventListener("submit", (event) => {
-  if (event.target.id === "game-form") submit(event);
-});
+$("#game-form").addEventListener("submit", submit);
 
 document.addEventListener("change", (event) => {
   if (event.target.id === "import-file" && event.target.files?.[0]) importData(event.target.files[0]);
