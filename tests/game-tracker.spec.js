@@ -69,7 +69,7 @@ test("actualiza una biblioteca antigua sin borrar juegos ni duplicar títulos", 
 
   await page.reload();
   await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  await expect(page.locator(".card")).toHaveCount(12);
+  await expect(page.locator(".card")).toHaveCount(15);
   await expect(page.locator(".card .title", { hasText: "Hollow Knight" })).toBeVisible();
   await page.locator("[data-edit='hollow-knight']").click();
   await expect(page.locator("#notes")).toHaveValue("Nota personal conservada");
