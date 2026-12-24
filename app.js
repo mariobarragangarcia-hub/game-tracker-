@@ -102,38 +102,30 @@ async function save() {
   return persist(games);
 }
 
+function mergeStarterGames(existing) {
+  const titles = new Set(
+    existing.map((game) => String(game.title || "").trim().toLocaleLowerCase("es"))
+  );
+  const missing = seed.filter((game) =>
+    !titles.has(game.title.trim().toLocaleLowerCase("es"))
+  );
+  return { games: [...existing, ...missing], added: missing.length };
+}
+
 async function init() {
   try {
     db = await openDB();
-    if (db) {
-      const stored = await readIDB();
-      if (stored.length) {
-        // Actualiza bibliotecas antiguas añadiendo solo los juegos iniciales que falten.
-        // Conserva intactos los registros existentes y sus cambios del usuario.
-        const existingTitles = new Set(
-          stored.map((game) => String(game.title || "").trim().toLocaleLowerCase("es"))
-        );
-        const missingSeed = seed.filter((game) =>
-          !existingTitles.has(game.title.trim().toLocaleLowerCase("es"))
-        );
-        games = [...stored, ...missingSeed];
-        if (missingSeed.length) await persist(games);
-      } else {
-        const legacy = readLocal();
-        games = legacy.length ? legacy : seed;
-        await persist(games);
-      }
-    } else {
-      games = readLocal();
-      if (!games.length) games = seed;
-      await persist(games);
-    }
+    const stored = db ? await readIDB() : readLocal();
+    const source = stored.length ? stored : seed;
+    const merged = mergeStarterGames(source);
+    games = merged.games;
+    if (!stored.length || merged.added) await persist(games);
   } catch (error) {
     console.error("Error inicializando Game Tracker.", error);
     if (db) db.close();
     db = null;
-    games = readLocal();
-    if (!games.length) games = seed;
+    const stored = readLocal();
+    games = mergeStarterGames(stored.length ? stored : seed).games;
     try {
       localStorage.setItem("gt-games", JSON.stringify(games));
     } catch (storageError) {
