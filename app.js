@@ -1,1 +1,403 @@
-const $=s=>document.querySelector(s),DB='gt-db',STORE='games';let db=null,games=[],view='dashboard';const names={untracked:'Sin estado',backlog:'Pendiente',playing:'Jugando',paused:'En pausa',completed:'Terminado',dropped:'Abandonado'};const seed=[['hollow-knight','Hollow Knight','untracked',10,'Metroidvania','Uno de tus grandes favoritos. Referencia absoluta.'],['sotn','Castlevania: Symphony of the Night','untracked',null,'Metroidvania','Entre tus tres juegos favoritos.'],['dark-souls','Dark Souls Remastered','untracked',null,'Soulslike, RPG','Uno de tus favoritos.'],['blasphemous','Blasphemous','untracked',null,'Metroidvania, Acción','Prefieres la primera entrega a Blasphemous 2.'],['nine-sols','Nine Sols','untracked',null,'Metroidvania, Acción','Juego destacado.'],['aeterna','Aeterna Noctis','playing',null,'Metroidvania, Plataformas','En seguimiento.'],['cuphead','Cuphead','playing',9.5,'Run and gun, Plataformas','Nota del juego base. DLC pendiente.'],['guacamelee','Guacamelee!','completed',6,'Metroidvania, Acción',''],['marvel-cosmic','Marvel Cosmic Invasion','completed',null,'Beat em up',''],['shinobi','Shinobi: Art of Vengeance','untracked',9,'Acción, Plataformas',''],['gris','GRIS','untracked',8.8,'Plataformas, Aventura',''],['ninja-gaiden','Ninja Gaiden: Ragebound','untracked',null,'Acción, Plataformas','Valoración inferior a Shinobi.']].map(x=>({id:x[0],title:x[1],status:x[2],rating:x[3],genres:x[4].split(', '),notes:x[5],platform:'Xbox Series S'}));function openDB(){return new Promise((ok,no)=>{if(!indexedDB)return ok(null);let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}async function save(){if(db){await new Promise((ok,no)=>{let t=db.transaction(STORE,'readwrite'),s=t.objectStore(STORE);s.clear();games.forEach(g=>s.put(g));t.oncomplete=ok;t.onerror=()=>no(t.error)})}else localStorage.setItem('gt-games',JSON.stringify(games))}async function init(){try{db=await openDB();games=db?await new Promise((ok,no)=>{let r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}):JSON.parse(localStorage.getItem('gt-games')||'[]');if(!games.length){games=seed;await save()}}catch(e){games=JSON.parse(localStorage.getItem('gt-games')||'[]');if(!games.length)games=seed}render()}const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function card(g){let cover=g.cover?'<div class="cover" style="background-image:linear-gradient(#0002,#0005),url(&quot;'+esc(g.cover)+'&quot;)"></div>':'<div class="cover">'+esc(g.title.slice(0,2).toUpperCase())+'</div>';return '<article class="card">'+cover+'<div class="info"><div class="title">'+esc(g.title)+'</div><div class="meta">'+esc((g.genres||[]).join(' · ')||g.platform||'')+'</div><div class="bottom"><span class="pill '+g.status+'">'+(names[g.status]||'Pendiente')+'</span>'+(g.rating!=null?'<span class="rating">★ '+Number(g.rating).toFixed(1)+'</span>':'')+'</div><div class="bottom"><span class="meta">'+(g.hours?esc(g.hours)+' h':'')+'</span><span><button class="small" data-edit="'+esc(g.id)+'">Editar</button> <button class="small" data-del="'+esc(g.id)+'">×</button></span></div></div></article>'}function stat(t,v,sub){return '<div class="stat"><small>'+t+'</small><div class="value">'+v+'</div><small>'+sub+'</small></div>'}function dashboard(){let done=games.filter(g=>g.status==='completed').length,playing=games.filter(g=>g.status==='playing').length,r=games.filter(g=>g.rating!=null),avg=r.length?(r.reduce((a,g)=>a+Number(g.rating),0)/r.length).toFixed(1):'—';let recent=games.slice(-4).reverse();return '<div class="stats">'+stat('JUEGOS EN BIBLIOTECA',games.length,'Colección registrada')+stat('TERMINADOS',done,'Juegos completados')+stat('EN CURSO',playing,'Aventura en marcha')+stat('VALORACIÓN MEDIA',avg,r.length+' juegos valorados')+'</div><div class="section"><h2>Tu biblioteca</h2><span>'+games.length+' títulos</span></div>'+(recent.length?'<div class="grid">'+recent.map(card).join('')+'</div>':'<div class="empty"><b>Tu aventura empieza aquí</b>Añade tu primer juego.</div>')+'<div class="section"><h2>Copias de seguridad</h2></div><div class="toolbar"><button class="secondary" id="export">Exportar JSON</button><button class="secondary" id="import-btn">Importar JSON</button><input id="import-file" type="file" accept="application/json" hidden></div>'}function library(){return '<div class="toolbar"><input id="search" placeholder="Buscar título o género..."><select id="filter"><option value="">Todos los estados</option>'+Object.keys(names).map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('')+'</select><select id="sort"><option value="title">Título A–Z</option><option value="rating">Mejor valorados</option></select><button class="secondary" id="export">Exportar JSON</button><button class="secondary" id="import-btn">Importar JSON</button><input id="import-file" type="file" accept="application/json" hidden></div><div id="list" class="grid">'+games.map(card).join('')+'</div>'}function statistics(){let genres={};games.forEach(g=>(g.genres||[]).forEach(x=>genres[x]=(genres[x]||0)+1));let max=Math.max(1,...Object.values(genres)),rated=games.filter(g=>g.rating!=null),avg=rated.length?(rated.reduce((a,g)=>a+Number(g.rating),0)/rated.length).toFixed(1):'—',done=games.filter(g=>g.status==='completed').length;return '<div class="layout"><div class="panel"><h2>Estados de la colección</h2>'+Object.keys(names).map(k=>'<div class="row"><span>'+names[k]+'</span><b>'+games.filter(g=>g.status===k).length+'</b></div>').join('')+'</div><div class="panel"><h2>Géneros más presentes</h2>'+Object.entries(genres).sort((a,b)=>b[1]-a[1]).map(x=>'<div class="row"><div style="width:100%">'+esc(x[0])+' <b style="float:right">'+x[1]+'</b><div class="bar"><span style="width:'+(x[1]/max*100)+'%"></span></div></div></div>').join('')+'</div><div class="panel"><h2>Valoraciones</h2><div class="value">'+avg+' / 10</div><p>'+rated.length+' juegos con nota registrada. Las notas desconocidas quedan vacías.</p></div><div class="panel"><h2>Progreso</h2><div class="value">'+(games.length?Math.round(done/games.length*100):0)+'%</div><p>'+done+' de '+games.length+' juegos terminados.</p></div></div>'}function render(){let title={dashboard:'Resumen',library:'Mi biblioteca',statistics:'Estadísticas'};$('#heading').textContent=title[view];$('#content').innerHTML=view==='dashboard'?dashboard():view==='library'?library():statistics();document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view))}function form(g){$('#game-form').reset();$('#id').value=g?.id||'';$('#dlg-title').textContent=g?'Editar juego':'Añadir juego';['title','platform','status','rating','hours','cover','notes'].forEach(k=>{if(g&&g[k]!=null)$('#'+k).value=g[k]});$('#genres').value=(g?.genres||[]).join(', ');$('#dlg').showModal()}async function submit(e){e.preventDefault();let id=$('#id').value||crypto.randomUUID(),old=games.find(g=>g.id===id),rating=$('#rating').value,hours=$('#hours').value,g={id,title:$('#title').value.trim(),platform:$('#platform').value,status:$('#status').value,genres:$('#genres').value.split(',').map(x=>x.trim()).filter(Boolean),rating:rating===''?null:Number(rating),hours:hours===''?null:Number(hours),cover:$('#cover').value,notes:$('#notes').value,createdAt:old?.createdAt||new Date().toISOString()};games=old?games.map(x=>x.id===id?g:x):[...games,g];await save();$('#dlg').close();render()}function exportData(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),games},null,2)],{type:'application/json'}));a.href=u;a.download='game-tracker-backup.json';a.click();URL.revokeObjectURL(u)}async function importData(file){try{let d=JSON.parse(await file.text()),arr=Array.isArray(d)?d:d.games;if(!Array.isArray(arr))throw Error('Formato no válido');if(!confirm('Se importarán '+arr.length+' juegos. Los IDs repetidos se actualizarán. ¿Continuar?'))return;let m=new Map(games.map(g=>[g.id,g]));arr.forEach(g=>{if(g&&g.title)m.set(String(g.id||crypto.randomUUID()),{...g,id:String(g.id||crypto.randomUUID()),genres:Array.isArray(g.genres)?g.genres:[]})});games=[...m.values()];await save();render();alert('Importación completada')}catch(e){alert('No se pudo importar: '+e.message)}}document.addEventListener('click',async e=>{let v=e.target.closest('[data-view]')?.dataset.view;if(v){e.preventDefault();view=v;render();return}let ed=e.target.closest('[data-edit]');if(ed){form(games.find(g=>g.id===ed.dataset.edit));return}let del=e.target.closest('[data-del]');if(del){let g=games.find(x=>x.id===del.dataset.del);if(g&&confirm('¿Eliminar '+g.title+'?')){games=games.filter(x=>x.id!==g.id);await save();render()}return}if(e.target.closest('#add'))form();if(e.target.closest('#close')||e.target.closest('#cancel'))$('#dlg').close();if(e.target.closest('#export'))exportData();if(e.target.closest('#import-btn'))$('#import-file').click()});document.addEventListener('submit',e=>{if(e.target.id==='game-form')submit(e)});document.addEventListener('change',e=>{if(e.target.id==='import-file'&&e.target.files[0])importData(e.target.files[0])});document.addEventListener('input',e=>{if(['search','filter','sort'].includes(e.target.id)){let q=($('#search')?.value||'').toLowerCase(),s=$('#filter')?.value||'',sort=$('#sort')?.value||'title',a=games.filter(g=>(!s||g.status===s)&&(!q||g.title.toLowerCase().includes(q)||(g.genres||[]).join(' ').toLowerCase().includes(q)));a.sort(sort==='rating'?(x,y)=>(y.rating??-1)-(x.rating??-1):(x,y)=>x.title.localeCompare(y.title,'es'));$('#list').innerHTML=a.map(card).join('')||'<div class="empty">No hay resultados</div>'}});if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.warn));init();
+const $ = (selector) => document.querySelector(selector);
+const DB_NAME = "gt-db";
+const STORE_NAME = "games";
+const names = {
+  untracked: "Sin estado",
+  backlog: "Pendiente",
+  playing: "Jugando",
+  paused: "En pausa",
+  completed: "Terminado",
+  dropped: "Abandonado"
+};
+let db = null;
+let games = [];
+let view = "dashboard";
+
+const seed = [
+  ["hollow-knight","Hollow Knight","untracked",10,"Metroidvania","Uno de tus grandes favoritos. Referencia absoluta."],
+  ["sotn","Castlevania: Symphony of the Night","untracked",null,"Metroidvania","Entre tus tres juegos favoritos."],
+  ["dark-souls","Dark Souls Remastered","untracked",null,"Soulslike, RPG","Uno de tus favoritos."],
+  ["blasphemous","Blasphemous","untracked",null,"Metroidvania, Acción","Prefieres la primera entrega a Blasphemous 2."],
+  ["nine-sols","Nine Sols","untracked",null,"Metroidvania, Acción","Juego destacado."],
+  ["aeterna","Aeterna Noctis","playing",null,"Metroidvania, Plataformas","En seguimiento."],
+  ["cuphead","Cuphead","playing",9.5,"Run and gun, Plataformas","Nota del juego base. DLC pendiente."],
+  ["guacamelee","Guacamelee!","completed",6,"Metroidvania, Acción",""],
+  ["marvel-cosmic","Marvel Cosmic Invasion","completed",null,"Beat em up",""],
+  ["shinobi","Shinobi: Art of Vengeance","untracked",9,"Acción, Plataformas",""],
+  ["gris","GRIS","untracked",8.8,"Plataformas, Aventura",""],
+  ["ninja-gaiden","Ninja Gaiden: Ragebound","untracked",null,"Acción, Plataformas","Valoración inferior a Shinobi."]
+].map((x) => ({
+  id: x[0], title: x[1], status: x[2], rating: x[3],
+  genres: x[4].split(", "), notes: x[5], platform: "Sin especificar"
+}));
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return resolve(null);
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
+        request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("No se pudo abrir la base de datos."));
+    request.onblocked = () => reject(new Error("La base de datos está bloqueada por otra pestaña."));
+  });
+}
+
+function readIDB() {
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = () => reject(request.error || new Error("No se pudieron leer los juegos."));
+  });
+}
+
+function writeIDB(items) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    items.forEach((game) => store.put(game));
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error("No se pudieron guardar los cambios."));
+    transaction.onabort = () => reject(transaction.error || new Error("Se canceló el guardado."));
+  });
+}
+
+function readLocal() {
+  try {
+    const value = localStorage.getItem("gt-games");
+    return value ? JSON.parse(value) : [];
+  } catch (error) {
+    console.error("No se pudo leer el almacenamiento local.", error);
+    return [];
+  }
+}
+
+async function persist(items) {
+  if (db) {
+    try {
+      await writeIDB(items);
+      return "indexeddb";
+    } catch (error) {
+      console.error("IndexedDB no disponible; se intenta almacenamiento local.", error);
+      db.close();
+      db = null;
+    }
+  }
+  try {
+    localStorage.setItem("gt-games", JSON.stringify(items));
+    return "localstorage";
+  } catch (error) {
+    throw new Error("No se han podido guardar los datos en este dispositivo. Exporta una copia de seguridad si tienes datos importantes.");
+  }
+}
+
+async function save() {
+  return persist(games);
+}
+
+async function init() {
+  try {
+    db = await openDB();
+    if (db) {
+      const stored = await readIDB();
+      if (stored.length) {
+        games = stored;
+      } else {
+        const legacy = readLocal();
+        games = legacy.length ? legacy : seed;
+        await persist(games);
+      }
+    } else {
+      games = readLocal();
+      if (!games.length) games = seed;
+      await persist(games);
+    }
+  } catch (error) {
+    console.error("Error inicializando Game Tracker.", error);
+    if (db) db.close();
+    db = null;
+    games = readLocal();
+    if (!games.length) games = seed;
+    try {
+      localStorage.setItem("gt-games", JSON.stringify(games));
+    } catch (storageError) {
+      showMessage("No se ha podido activar el almacenamiento. No introduzcas datos hasta resolverlo.");
+    }
+  }
+  render();
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function card(game) {
+  const cover = game.cover
+    ? '<div class="cover"><img src="' + esc(game.cover) + '" alt="Portada de ' + esc(game.title) + '" loading="lazy" onerror="this.parentElement.textContent=\'Sin portada\'"></div>'
+    : '<div class="cover">' + esc(game.title.slice(0, 2).toUpperCase()) + "</div>";
+  return '<article class="card">' + cover +
+    '<div class="info"><div class="title">' + esc(game.title) + '</div>' +
+    '<div class="meta">' + esc((game.genres || []).join(" · ") || game.platform || "") + '</div>' +
+    '<div class="bottom"><span class="pill ' + esc(game.status) + '">' + esc(names[game.status] || "Sin estado") + '</span>' +
+    (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : "") + '</div>' +
+    '<div class="bottom"><span class="meta">' + (game.hours ? esc(game.hours) + " h" : "") + '</span>' +
+    '<span><button class="small" data-edit="' + esc(game.id) + '">Editar</button> ' +
+    '<button class="small" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button></span></div></div></article>';
+}
+
+function stat(title, value, subtitle) {
+  return '<div class="stat"><small>' + title + '</small><div class="value">' + value + '</div><small>' + subtitle + '</small></div>';
+}
+
+function dashboard() {
+  const done = games.filter((game) => game.status === "completed").length;
+  const playing = games.filter((game) => game.status === "playing").length;
+  const rated = games.filter((game) => game.rating != null);
+  const average = rated.length
+    ? (rated.reduce((sum, game) => sum + Number(game.rating), 0) / rated.length).toFixed(1)
+    : "—";
+  const recent = [...games].sort((a, b) =>
+    String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || ""))
+  ).slice(0, 4);
+  return '<div class="stats">' +
+    stat("JUEGOS EN BIBLIOTECA", games.length, "Colección registrada") +
+    stat("TERMINADOS", done, "Juegos completados") +
+    stat("EN CURSO", playing, "Aventura en marcha") +
+    stat("VALORACIÓN MEDIA", average, rated.length + " juegos valorados") +
+    '</div><div class="section"><h2>Tu biblioteca</h2><span>' + games.length + ' títulos</span></div>' +
+    (recent.length ? '<div class="grid">' + recent.map(card).join("") + '</div>' :
+      '<div class="empty"><b>Tu aventura empieza aquí</b>Añade tu primer juego.</div>') +
+    '<div class="section"><h2>Copias de seguridad</h2></div>' +
+    '<div class="toolbar"><button class="secondary" id="export">Exportar JSON</button>' +
+    '<button class="secondary" id="import-btn">Importar JSON</button>' +
+    '<input id="import-file" type="file" accept="application/json" hidden></div>';
+}
+
+function library() {
+  return '<div class="toolbar"><input id="search" placeholder="Buscar título o género..." aria-label="Buscar juegos">' +
+    '<select id="filter" aria-label="Filtrar por estado"><option value="">Todos los estados</option>' +
+    Object.keys(names).map((key) => '<option value="' + key + '">' + names[key] + '</option>').join("") +
+    '</select><select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option>' +
+    '<option value="rating">Mejor valorados</option></select><button class="secondary" id="export">Exportar JSON</button>' +
+    '<button class="secondary" id="import-btn">Importar JSON</button>' +
+    '<input id="import-file" type="file" accept="application/json" hidden></div>' +
+    '<div id="list" class="grid">' + games.map(card).join("") + '</div>';
+}
+
+function statistics() {
+  const genres = {};
+  games.forEach((game) => (game.genres || []).forEach((genre) => {
+    genres[genre] = (genres[genre] || 0) + 1;
+  }));
+  const max = Math.max(1, ...Object.values(genres));
+  const rated = games.filter((game) => game.rating != null);
+  const average = rated.length
+    ? (rated.reduce((sum, game) => sum + Number(game.rating), 0) / rated.length).toFixed(1)
+    : "—";
+  const done = games.filter((game) => game.status === "completed").length;
+  return '<div class="layout"><div class="panel"><h2>Estados de la colección</h2>' +
+    Object.keys(names).map((key) => '<div class="row"><span>' + names[key] + '</span><b>' +
+      games.filter((game) => game.status === key).length + '</b></div>').join("") +
+    '</div><div class="panel"><h2>Géneros más presentes</h2>' +
+    Object.entries(genres).sort((a, b) => b[1] - a[1]).map((entry) =>
+      '<div class="row"><div style="width:100%">' + esc(entry[0]) +
+      ' <b style="float:right">' + entry[1] + '</b><div class="bar"><span style="width:' +
+      (entry[1] / max * 100) + '%"></span></div></div></div>').join("") +
+    '</div><div class="panel"><h2>Valoraciones</h2><div class="value">' + average +
+    ' / 10</div><p>' + rated.length + ' juegos con nota registrada. Las notas desconocidas quedan vacías.</p></div>' +
+    '<div class="panel"><h2>Progreso</h2><div class="value">' +
+    (games.length ? Math.round(done / games.length * 100) : 0) + '%</div><p>' +
+    done + ' de ' + games.length + ' juegos terminados.</p></div></div>';
+}
+
+function render() {
+  const titles = { dashboard: "Resumen", library: "Mi biblioteca", statistics: "Estadísticas" };
+  $("#heading").textContent = titles[view];
+  $("#content").innerHTML = view === "dashboard" ? dashboard() : view === "library" ? library() : statistics();
+  document.querySelectorAll("[data-view]").forEach((button) =>
+    button.classList.toggle("active", button.dataset.view === view)
+  );
+}
+
+function form(game) {
+  $("#game-form").reset();
+  $("#id").value = game?.id || "";
+  $("#dlg-title").textContent = game ? "Editar juego" : "Añadir juego";
+  $("#status").value = game?.status || "backlog";
+  $("#platform").value = game?.platform || "Sin especificar";
+  ["title", "rating", "hours", "cover", "notes"].forEach((key) => {
+    if (game && game[key] != null) $("#" + key).value = game[key];
+  });
+  $("#genres").value = (game?.genres || []).join(", ");
+  $("#dlg").showModal();
+}
+
+async function submit(event) {
+  event.preventDefault();
+  const id = $("#id").value || crypto.randomUUID();
+  const old = games.find((game) => game.id === id);
+  const ratingText = $("#rating").value;
+  const hoursText = $("#hours").value;
+  const updated = {
+    id,
+    title: $("#title").value.trim(),
+    platform: $("#platform").value,
+    status: $("#status").value,
+    genres: $("#genres").value.split(",").map((item) => item.trim()).filter(Boolean),
+    rating: ratingText === "" ? null : Number(ratingText),
+    hours: hoursText === "" ? null : Number(hoursText),
+    cover: $("#cover").value.trim(),
+    notes: $("#notes").value,
+    createdAt: old?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  if (!updated.title) return showMessage("Escribe el título del juego.");
+  if (updated.rating != null && (updated.rating < 0 || updated.rating > 10)) {
+    return showMessage("La valoración debe estar entre 0 y 10.");
+  }
+  const previous = games;
+  games = old ? games.map((game) => game.id === id ? updated : game) : [...games, updated];
+  try {
+    await save();
+    $("#dlg").close();
+    render();
+    showMessage("Juego guardado correctamente.");
+  } catch (error) {
+    games = previous;
+    showMessage(error.message);
+  }
+}
+
+function showMessage(message) {
+  let notice = $("#app-notice");
+  if (!notice) {
+    notice = document.createElement("div");
+    notice.id = "app-notice";
+    notice.setAttribute("role", "status");
+    notice.style.cssText = "position:fixed;z-index:20;left:50%;bottom:82px;transform:translateX(-50%);max-width:90vw;padding:12px 16px;border:1px solid #55506d;border-radius:10px;background:#242236;color:#fff;box-shadow:0 8px 30px #0008;text-align:center";
+    document.body.appendChild(notice);
+  }
+  notice.textContent = message;
+  notice.hidden = false;
+  clearTimeout(showMessage.timer);
+  showMessage.timer = setTimeout(() => { notice.hidden = true; }, 3500);
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({
+    version: 1, exportedAt: new Date().toISOString(), games
+  }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "game-tracker-backup.json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function importData(file) {
+  try {
+    const parsed = JSON.parse(await file.text());
+    const incoming = Array.isArray(parsed) ? parsed : parsed.games;
+    if (!Array.isArray(incoming)) throw new Error("El archivo no contiene una lista de juegos.");
+    const map = new Map(games.map((game) => [game.id, game]));
+    incoming.forEach((item) => {
+      if (!item || typeof item.title !== "string" || !item.title.trim()) return;
+      const id = item.id ? String(item.id) : crypto.randomUUID();
+      map.set(id, {
+        ...item, id,
+        status: names[item.status] ? item.status : "untracked",
+        genres: Array.isArray(item.genres) ? item.genres : []
+      });
+    });
+    if (!confirm("Se importarán o actualizarán " + incoming.length + " juegos. ¿Continuar?")) return;
+    const previous = games;
+    games = [...map.values()];
+    await save();
+    render();
+    showMessage("Importación completada.");
+  } catch (error) {
+    showMessage("No se pudo importar: " + error.message);
+  } finally {
+    const input = $("#import-file");
+    if (input) input.value = "";
+  }
+}
+
+document.addEventListener("click", async (event) => {
+  const nav = event.target.closest("[data-view]");
+  if (nav) {
+    event.preventDefault();
+    view = nav.dataset.view;
+    render();
+    return;
+  }
+  const edit = event.target.closest("[data-edit]");
+  if (edit) {
+    const game = games.find((item) => item.id === edit.dataset.edit);
+    if (game) form(game);
+    return;
+  }
+  const remove = event.target.closest("[data-del]");
+  if (remove) {
+    const game = games.find((item) => item.id === remove.dataset.del);
+    if (game && confirm("¿Eliminar " + game.title + "?")) {
+      const previous = games;
+      games = games.filter((item) => item.id !== game.id);
+      try {
+        await save();
+        render();
+        showMessage("Juego eliminado.");
+      } catch (error) {
+        games = previous;
+        showMessage(error.message);
+      }
+    }
+    return;
+  }
+  if (event.target.closest("#add")) form();
+  if (event.target.closest("#close") || event.target.closest("#cancel")) $("#dlg").close();
+  if (event.target.closest("#export")) exportData();
+  if (event.target.closest("#import-btn")) $("#import-file").click();
+});
+
+document.addEventListener("submit", (event) => {
+  if (event.target.id === "game-form") submit(event);
+});
+
+document.addEventListener("change", (event) => {
+  if (event.target.id === "import-file" && event.target.files?.[0]) importData(event.target.files[0]);
+});
+
+document.addEventListener("input", (event) => {
+  if (!["search", "filter", "sort"].includes(event.target.id)) return;
+  const query = ($("#search")?.value || "").toLowerCase();
+  const status = $("#filter")?.value || "";
+  const sort = $("#sort")?.value || "title";
+  const filtered = games.filter((game) =>
+    (!status || game.status === status) &&
+    (!query || game.title.toLowerCase().includes(query) ||
+      (game.genres || []).join(" ").toLowerCase().includes(query))
+  );
+  filtered.sort(sort === "rating"
+    ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1)
+    : (a, b) => a.title.localeCompare(b.title, "es"));
+  $("#list").innerHTML = filtered.map(card).join("") || '<div class="empty">No hay resultados</div>';
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((error) =>
+      console.warn("No se pudo registrar el modo sin conexión.", error)
+    );
+  });
+}
+
+init();
