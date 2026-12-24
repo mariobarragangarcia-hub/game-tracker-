@@ -115,8 +115,9 @@ function mergeStarterGames(existing) {
 async function init() {
   try {
     db = await openDB();
-    const stored = db ? await readIDB() : readLocal();
-    const source = stored.length ? stored : seed;
+    const stored = db ? await readIDB() : [];
+    const legacy = readLocal();
+    const source = stored.length ? stored : legacy.length ? legacy : seed;
     const merged = mergeStarterGames(source);
     games = merged.games;
     if (!stored.length || merged.added) await persist(games);
