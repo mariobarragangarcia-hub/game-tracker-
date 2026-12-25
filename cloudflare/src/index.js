@@ -59,7 +59,7 @@ function escapeIGDBSearch(value) {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
-async function searchIGDB(env, term) {
+async function searchIGDB(env, term, retried = false) {
   const token = await getAccessToken(env);
   const query = [
     `search "${escapeIGDBSearch(term)}";`,
@@ -78,10 +78,10 @@ async function searchIGDB(env, term) {
     body: query
   });
 
-  if (response.status === 401) {
+  if (response.status === 401 && !retried) {
     cachedToken = null;
     tokenExpiresAt = 0;
-    return searchIGDB(env, term);
+    return searchIGDB(env, term, true);
   }
   if (!response.ok) {
     throw new Error("IGDB no ha podido completar la búsqueda (HTTP " + response.status + ").");
