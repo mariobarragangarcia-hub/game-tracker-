@@ -10,7 +10,7 @@ test("edita un juego y conserva los cambios después de recargar", async ({ page
   await expect(page.locator(".card").first()).toBeVisible();
 
   await page.locator(".card").first().click();
-  await page.locator("#detail-content [data-edit]").click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#dlg")).toBeVisible();
   const editedTitle = "Juego editado - prueba automática";
   await page.locator("#title").fill(editedTitle);
@@ -73,7 +73,7 @@ test("actualiza una biblioteca antigua sin borrar juegos ni duplicar títulos", 
   await expect(page.locator(".card")).toHaveCount(15);
   await expect(page.locator(".card .title", { hasText: "Hollow Knight" })).toBeVisible();
   await page.locator(".card[data-game-card='hollow-knight']").click();
-  await page.locator("#detail-content [data-edit]").click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#notes")).toHaveValue("Nota personal conservada");
 });
 
@@ -98,7 +98,8 @@ test("guarda los nuevos campos de ficha y los recupera al editar", async ({ page
   await page.getByRole("button", { name: "Guardar juego" }).click();
 
   await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  await page.locator("[data-edit]").last().click();
+  await page.locator(".card", { hasText: "Ficha ampliada - prueba" }).click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#developer")).toHaveValue("Estudio de prueba");
   await expect(page.locator("#releaseYear")).toHaveValue("2024");
   await expect(page.locator("#difficulty")).toHaveValue("hard");
@@ -133,7 +134,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
 
   await page.getByRole("button", { name: /Mi biblioteca/ }).click();
   await page.locator(".card", { hasText: "Juego con catálogos propios" }).click();
-  await page.locator("#detail-content [data-edit]").click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#platform")).toHaveValue("Steam Deck");
   await expect(page.locator("#status")).toHaveValue("en-espera-externa");
 });
@@ -247,7 +248,7 @@ test("añade juegos a deseados, muestra icono, avance y horas y los excluye de e
 
   await page.getByRole("button", { name: /Mi biblioteca/ }).click();
   await page.locator(".card", { hasText: "Juego en deseados" }).click();
-  await page.locator("#detail-content [data-edit]").click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
   await page.locator("#status").selectOption("playing");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await expect(page.locator(".card", { hasText: "Juego en deseados" }).locator(".pill")).toContainText("Jugando");
