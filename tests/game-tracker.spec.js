@@ -293,13 +293,14 @@ test("importa una lista TXT con un juego por línea",async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
  const dialogPromise=page.waitForEvent("dialog");
- await page.locator("#import-file").setInputFiles({name:"lista.txt",mimeType:"text/plain",buffer:Buffer.from("Juego TXT Uno\n- Juego TXT Dos\n3. Juego TXT Tres")});
+ await page.locator("#import-file").setInputFiles({name:"lista.txt",mimeType:"text/plain",buffer:Buffer.from("Hollow Knight\n- Juego TXT Uno\n3. Juego TXT Dos")});
  await (await dialogPromise).accept();
  await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await page.locator('button[data-view="library"]').click();
- for (const title of ["Juego TXT Uno","Juego TXT Dos","Juego TXT Tres"]) {
+ for (const title of ["Hollow Knight","Juego TXT Uno","Juego TXT Dos"]) {
   await expect(page.locator("#list .game-card",{hasText:title})).toBeVisible();
  }
+ await expect(page.locator("#list .game-card",{hasText:"Hollow Knight"}).locator(".meta")).toContainText("Metroidvania");
 });
 
 test("importa XML con campos traducidos y mapea título, estado y plataforma",async({page})=>{
