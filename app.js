@@ -1,8 +1,9 @@
 const $ = (selector) => document.querySelector(selector);
 const DB_NAME = "gt-db";
 const STORE_NAME = "games";
+const SETTINGS_STORE = "settings";
 const IGDB_API_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev";
-const names = {
+let names = {
   untracked: "Sin estado",
   backlog: "Pendiente",
   playing: "Jugando",
@@ -10,6 +11,26 @@ const names = {
   completed: "Terminado",
   dropped: "Abandonado"
 };
+const defaultCatalogs = {
+ statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
+ platforms: ["Sin especificar","Xbox Series S","Xbox","PC","PlayStation","Nintendo Switch","Otra"].map(label=>({id:label,label,active:true})),
+ genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
+ developers: [], publishers: [],
+ difficulties: [{id:"easy",label:"Fácil",active:true},{id:"normal",label:"Normal",active:true},{id:"hard",label:"Difícil",active:true},{id:"very-hard",label:"Muy difícil",active:true}],
+ tags: []
+};
+let catalogs = null;
+function mergeCatalogs(saved) {
+ const result=JSON.parse(JSON.stringify(defaultCatalogs));
+ if(saved&&typeof saved==="object") Object.keys(result).forEach(key=>{
+  if(Array.isArray(saved[key])){const map=new Map(result[key].map(item=>[item.id,item]));saved[key].forEach(item=>{if(item&&typeof item.id==="string"&&typeof item.label==="string")map.set(item.id,{id:item.id,label:item.label,active:item.active!==false});});result[key]=[...map.values()];}
+ });
+ return result;
+}
+function catalogItems(key,all=false){return (catalogs?.[key]||[]).filter(item=>all||item.active);}
+function catalogOptions(key,selected,empty=false){return (empty?'<option value="">Sin especificar</option>':"")+catalogItems(key).map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label)+'</option>').join("");}
+function readSettings(){return new Promise((resolve,reject)=>{if(!db)return resolve(null);const r=db.transaction(SETTINGS_STORE,"readonly").objectStore(SETTINGS_STORE).get("main");r.onsuccess=()=>resolve(r.result?.catalogs||null);r.onerror=()=>reject(r.error);});}
+function saveSettings(){return new Promise((resolve,reject)=>{if(!db){try{localStorage.setItem("gt-catalogs",JSON.stringify(catalogs));resolve();}catch(e){reject(e);}return;}const tx=db.transaction(SETTINGS_STORE,"readwrite");tx.objectStore(SETTINGS_STORE).put({id:"main",catalogs});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
 let db = null;
 let games = [];
 let view = "dashboard";
@@ -39,11 +60,10 @@ const seed = [
 function openDB() {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) return resolve(null);
-    const request = indexedDB.open(DB_NAME, 1);
+    const request = indexedDB.open(DB_NAME, 2);
     request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
-        request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
-      }
+      if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+      if (!request.result.objectStoreNames.contains(SETTINGS_STORE)) request.result.createObjectStore(SETTINGS_STORE, { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("No se pudo abrir la base de datos."));
@@ -122,7 +142,12 @@ async function init() {
     const source = stored.length ? stored : legacy.length ? legacy : seed;
     const merged = mergeStarterGames(source);
     games = merged.games;
+    let savedCatalogs = await readSettings();
+    if (!savedCatalogs) { try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {} }
+    catalogs = mergeCatalogs(savedCatalogs);
+    names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
     if (!stored.length || merged.added) await persist(games);
+    if (!savedCatalogs) await saveSettings();
   } catch (error) {
     console.error("Error inicializando Game Tracker.", error);
     if (db) db.close();
@@ -130,7 +155,11 @@ async function init() {
     const stored = readLocal();
     games = mergeStarterGames(stored.length ? stored : seed).games;
     try {
+      let savedCatalogs = null; try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {}
+      catalogs = mergeCatalogs(savedCatalogs);
+      names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
       localStorage.setItem("gt-games", JSON.stringify(games));
+      if (!savedCatalogs) localStorage.setItem("gt-catalogs",JSON.stringify(catalogs));
     } catch (storageError) {
       showMessage("No se ha podido activar el almacenamiento. No introduzcas datos hasta resolverlo.");
     }
@@ -254,9 +283,9 @@ function statistics() {
 }
 
 function render() {
-  const titles = { dashboard: "Resumen", library: "Mi biblioteca", statistics: "Estadísticas" };
+  const titles = { dashboard: "Resumen", library: "Mi biblioteca", statistics: "Estadísticas", admin:"Administración" };
   $("#heading").textContent = titles[view];
-  $("#content").innerHTML = view === "dashboard" ? dashboard() : view === "library" ? library() : statistics();
+  $("#content").innerHTML = view === "dashboard" ? dashboard() : view === "library" ? library() : view === "statistics" ? statistics() : administration();
   document.querySelectorAll("[data-view]").forEach((button) =>
     button.classList.toggle("active", button.dataset.view === view)
   );
@@ -270,9 +299,9 @@ function form(game) {
   $("#igdb-results").innerHTML = "";
   igdbResults = [];
   $("#dlg-title").textContent = game ? "Editar juego" : "Añadir juego";
-  $("#status").value = game?.status || "backlog";
-  $("#platform").value = game?.platform || "Sin especificar";
-  $("#difficulty").value = game?.difficulty || "";
+  $("#status").innerHTML = catalogOptions("statuses",game?.status || "backlog");
+  $("#platform").innerHTML = catalogOptions("platforms",game?.platform || "Sin especificar");
+  $("#difficulty").innerHTML = catalogOptions("difficulties",game?.difficulty || "",true);
   ["title", "rating", "hours", "cover", "notes", "developer", "releaseYear", "startedAt", "completedAt"].forEach((key) => {
     if (game && game[key] != null) $("#" + key).value = game[key];
   });
@@ -287,6 +316,7 @@ async function submit(event) {
   const ratingText = $("#rating").value;
   const hoursText = $("#hours").value;
   const updated = {
+    ...(old || {}),
     id,
     igdbId: $("#igdbId").value || null,
     title: $("#title").value.trim(),
@@ -413,6 +443,25 @@ function applyIGDBGame(index) {
   $("#igdb-results").innerHTML = '<p class="search-status success">Ficha cargada. Revisa los datos y pulsa «Guardar juego».</p>';
 }
 
+function administration() {
+ const groups={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
+ return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder la información de los juegos.</p><div class="admin-grid">'+Object.keys(groups).map(key=>
+  '<section class="panel catalog-panel"><div class="catalog-head"><h2>'+groups[key]+'</h2><button class="small" data-catalog-add="'+key+'">＋ Añadir</button></div>'+
+  (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button class="small" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'">Editar</button> <button class="small" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'">'+(item.active?"Desactivar":"Activar")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</section>').join("")+'</div>';
+}
+async function catalogAction(action,key,id) {
+ const list=catalogs[key]||[];const item=list.find(x=>x.id===id);
+ if(action==="add"||action==="edit"){
+  const value=prompt(action==="add"?"Nombre del nuevo valor:":"Nuevo nombre:",item?.label||"");if(value===null)return;
+  const label=value.trim();if(!label)return showMessage("El nombre no puede estar vacío.");
+  if(list.some(x=>x.label.toLowerCase()===label.toLowerCase()&&x.id!==id))return showMessage("Ese valor ya existe.");
+  if(action==="add"){let newId=label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(key==="statuses"){const base=newId||"estado";newId=base;let n=2;while(list.some(x=>x.id===newId))newId=base+"-"+n++;}else newId=label;list.push({id:newId,label,active:true});}else item.label=label;
+ }else if(item){
+  if(item.active&&key==="statuses"&&games.some(g=>g.status===id)&&!confirm("Hay juegos con este estado. Se desactivará, pero seguirá conservado en sus fichas. ¿Continuar?"))return;
+  item.active=!item.active;
+ }
+ try{await saveSettings();names=Object.fromEntries(catalogItems("statuses",true).map(x=>[x.id,x.label]));render();showMessage("Catálogo actualizado.");}catch(e){showMessage("No se pudo guardar: "+e.message);}
+}
 function showMessage(message) {
   let notice = $("#app-notice");
   if (!notice) {
@@ -430,7 +479,7 @@ function showMessage(message) {
 
 function exportData() {
   const blob = new Blob([JSON.stringify({
-    version: 1, exportedAt: new Date().toISOString(), games
+    version: 2, exportedAt: new Date().toISOString(), games, catalogs
   }, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -460,7 +509,10 @@ async function importData(file) {
     });
     if (!confirm("Se importarán o actualizarán " + incoming.length + " juegos. ¿Continuar?")) return;
     games = [...map.values()];
+    if (parsed.catalogs) catalogs = mergeCatalogs(parsed.catalogs);
     await save();
+    await saveSettings();
+    names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
     render();
     showMessage("Importación completada.");
   } catch (error) {
@@ -481,6 +533,9 @@ document.addEventListener("click", async (event) => {
     $("#filter").dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
+  const addCatalog=event.target.closest("[data-catalog-add]"); if(addCatalog){await catalogAction("add",addCatalog.dataset.catalogAdd);return;}
+  const editCatalog=event.target.closest("[data-catalog-edit]"); if(editCatalog){await catalogAction("edit",editCatalog.dataset.catalogEdit,editCatalog.dataset.catalogId);return;}
+  const toggleCatalog=event.target.closest("[data-catalog-toggle]"); if(toggleCatalog){await catalogAction("toggle",toggleCatalog.dataset.catalogToggle, toggleCatalog.dataset.catalogId);return;}
   const nav = event.target.closest("[data-view]");
   if (nav) {
     event.preventDefault();
