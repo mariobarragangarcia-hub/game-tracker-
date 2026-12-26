@@ -303,9 +303,11 @@ test("importa una lista TXT con un juego por línea",async({page})=>{
 test("importa XML con campos traducidos y mapea título, estado y plataforma",async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
- page.once("dialog",d=>d.accept());
+ const dialogPromise=page.waitForEvent("dialog");
  const xml='<games><game><nombre>Juego XML</nombre><estado>playing</estado><plataforma>Xbox Series S</plataforma><generos>Metroidvania;Acción</generos><nota>8.5</nota></game></games>';
  await page.locator("#import-file").setInputFiles({name:"biblioteca.xml",mimeType:"application/xml",buffer:Buffer.from(xml)});
+ await (await dialogPromise).accept();
+ await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await (await dialogPromise).accept();
  await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await page.locator('button[data-view="library"]').click();
@@ -324,6 +326,8 @@ test("importa CSV con separador punto y coma y encabezados alternativos",async({
  await page.locator('button[data-view="admin"]').click();
  const dialogPromise=page.waitForEvent("dialog");
  await page.locator("#import-file").setInputFiles({name:"juegos.csv",mimeType:"text/csv",buffer:Buffer.from("Nombre;Estado;Plataforma;Género\\nJuego CSV;playing;Xbox Series S;Metroidvania")});
+ await (await dialogPromise).accept();
+ await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await (await dialogPromise).accept();
  await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await page.locator('button[data-view="library"]').click();
