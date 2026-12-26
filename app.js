@@ -356,7 +356,7 @@ function showGameDetails(id) {
     '<section class="detail-section"><h3>Guías y recursos</h3>' +
     (resources.length ? '<div class="resource-list">' + resources.map(item => '<a class="resource-item" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer"><span><b>' + esc(item.title) + '</b><small>' + esc(item.type) + (item.description ? ' · ' + esc(item.description) : '') + '</small></span><span aria-hidden="true">↗</span></a>').join("") + '</div>' : '<p class="muted-note">Todavía no hay guías ni enlaces guardados.</p>') + '</section>' +
     (game.notes ? '<section class="detail-section"><h3>Notas personales</h3><p class="detail-notes">' + esc(game.notes) + '</p></section>' : '');
-  $("#detail-dialog").showModal();
+  if (!$("#detail-dialog").open) $("#detail-dialog").showModal();
 }
 function form(game) {
   $("#game-form").reset();
