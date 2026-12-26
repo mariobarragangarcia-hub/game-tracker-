@@ -300,7 +300,7 @@ test("importa una lista TXT con un juego por línea",async({page})=>{
  for (const title of ["Hollow Knight","Juego TXT Uno","Juego TXT Dos"]) {
   await expect(page.locator("#list .game-card",{hasText:title})).toBeVisible();
  }
- await expect(page.locator("#list .game-card",{hasText:"Hollow Knight"}).locator(".meta")).toContainText("Metroidvania");
+ await expect(page.locator("#list .game-card",{hasText:"Hollow Knight"}).locator(".info > .meta")).toContainText("Metroidvania");
 });
 
 test("importa XML con campos traducidos y mapea título, estado y plataforma",async({page})=>{
@@ -335,5 +335,5 @@ test("importa CSV con separador punto y coma y encabezados alternativos",async({
  await page.getByRole("button",{name:"Editar ficha"}).click();
  await expect(page.locator("#status")).toHaveValue("playing");
  await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
- await expect(page.locator("#genres")).toContainText("Metroidvania");
+ await expect(page.locator("#genres")).toHaveValue("Metroidvania");
 });
