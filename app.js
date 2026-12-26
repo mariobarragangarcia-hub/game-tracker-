@@ -1,6 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 const DB_NAME = "gt-db";
 const STORE_NAME = "games";
+const IGDB_API_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev";
 const names = {
   untracked: "Sin estado",
   backlog: "Pendiente",
@@ -12,6 +13,7 @@ const names = {
 let db = null;
 let games = [];
 let view = "dashboard";
+let igdbResults = [];
 
 const seed = [
   ["hollow-knight","Hollow Knight","untracked",10,"Metroidvania","Uno de tus grandes favoritos. Referencia absoluta."],
@@ -240,6 +242,10 @@ function render() {
 function form(game) {
   $("#game-form").reset();
   $("#id").value = game?.id || "";
+  $("#igdbId").value = game?.igdbId || "";
+  $("#igdb-query").value = "";
+  $("#igdb-results").innerHTML = "";
+  igdbResults = [];
   $("#dlg-title").textContent = game ? "Editar juego" : "Añadir juego";
   $("#status").value = game?.status || "backlog";
   $("#platform").value = game?.platform || "Sin especificar";
@@ -259,6 +265,7 @@ async function submit(event) {
   const hoursText = $("#hours").value;
   const updated = {
     id,
+    igdbId: $("#igdbId").value || null,
     title: $("#title").value.trim(),
     platform: $("#platform").value,
     developer: $("#developer").value.trim(),
@@ -290,6 +297,97 @@ async function submit(event) {
     games = previous;
     showMessage(error.message);
   }
+}
+
+async function searchIGDB() {
+  const query = $("#igdb-query").value.trim();
+  if (query.length < 2) {
+    showMessage("Escribe al menos 2 caracteres para buscar.");
+    return;
+  }
+  const button = $("#igdb-search");
+  const resultsBox = $("#igdb-results");
+  button.disabled = true;
+  button.textContent = "Buscando…";
+  resultsBox.innerHTML = '<p class="search-status">Consultando el catálogo de IGDB…</p>';
+  try {
+    const response = await fetch(IGDB_API_URL + "/search?q=" + encodeURIComponent(query), {
+      headers: { "Accept": "application/json" }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "No se pudo completar la búsqueda.");
+    igdbResults = Array.isArray(data.results) ? data.results : [];
+    if (!igdbResults.length) {
+      resultsBox.innerHTML = '<p class="search-status">No se han encontrado juegos. Prueba con otro nombre.</p>';
+      return;
+    }
+    resultsBox.innerHTML = igdbResults.map((game, index) => {
+      const cover = game.cover
+        ? '<img src="' + esc(game.cover) + '" alt="" loading="lazy">'
+        : '<div class="igdb-no-cover">Sin portada</div>';
+      const details = [
+        game.releaseYear || "",
+        (game.platforms || []).slice(0, 3).join(", "),
+        (game.genres || []).slice(0, 2).join(", ")
+      ].filter(Boolean).join(" · ");
+      return '<article class="igdb-result">' + cover +
+        '<div class="igdb-result-info"><b>' + esc(game.title) + '</b><small>' +
+        esc(details || "Ficha disponible en IGDB") + '</small></div>' +
+        '<button type="button" class="small" data-igdb-index="' + index + '">Usar ficha</button></article>';
+    }).join("");
+  } catch (error) {
+    resultsBox.innerHTML = '<p class="search-status error">' + esc(error.message || "Error al buscar en IGDB.") + '</p>';
+  } finally {
+    button.disabled = false;
+    button.textContent = "Buscar online";
+  }
+}
+
+function applyIGDBGame(index) {
+  const game = igdbResults[index];
+  if (!game) return;
+  const normalizedTitle = String(game.title || "").trim().toLocaleLowerCase("es");
+  const existing = games.find((item) =>
+    (game.igdbId && String(item.igdbId) === String(game.igdbId)) ||
+    String(item.title || "").trim().toLocaleLowerCase("es") === normalizedTitle
+  );
+
+  if (existing) {
+    $("#id").value = existing.id;
+    $("#rating").value = existing.rating ?? "";
+    $("#hours").value = existing.hours ?? "";
+    $("#notes").value = existing.notes || "";
+    $("#status").value = existing.status || "untracked";
+    $("#difficulty").value = existing.difficulty || "";
+    $("#startedAt").value = existing.startedAt || "";
+    $("#completedAt").value = existing.completedAt || "";
+    $("#igdbId").value = game.igdbId || existing.igdbId || "";
+    showMessage("El juego ya estaba en tu biblioteca. Se conservarán tus datos personales.");
+  } else {
+    $("#id").value = "";
+    $("#igdbId").value = game.igdbId || "";
+  }
+
+  $("#title").value = game.title || "";
+  $("#developer").value = (game.developers || [])[0] || (existing?.developer || "");
+  $("#releaseYear").value = game.releaseYear || "";
+  $("#genres").value = (game.genres || []).join(", ");
+  $("#cover").value = game.cover || existing?.cover || "";
+
+  if (!existing) {
+    $("#status").value = "backlog";
+    $("#platform").value = "Sin especificar";
+  }
+  const platforms = game.platforms || [];
+  const platformOptions = [...$("#platform").options];
+  const matched = platformOptions.find((option) =>
+    option.value !== "Sin especificar" &&
+    platforms.some((platform) => platform.toLowerCase().includes(option.value.toLowerCase()))
+  );
+  if (matched) $("#platform").value = matched.value;
+  else if (platforms.length && !existing) $("#platform").value = "Otra";
+
+  $("#igdb-results").innerHTML = '<p class="search-status success">Ficha cargada. Revisa los datos y pulsa «Guardar juego».</p>';
 }
 
 function showMessage(message) {
@@ -388,6 +486,15 @@ document.addEventListener("click", async (event) => {
         showMessage(error.message);
       }
     }
+    return;
+  }
+  const igdbPick = event.target.closest("[data-igdb-index]");
+  if (igdbPick) {
+    applyIGDBGame(Number(igdbPick.dataset.igdbIndex));
+    return;
+  }
+  if (event.target.closest("#igdb-search")) {
+    searchIGDB();
     return;
   }
   if (event.target.closest("#add")) form();
