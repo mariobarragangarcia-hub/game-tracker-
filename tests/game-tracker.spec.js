@@ -103,3 +103,33 @@ test("guarda los nuevos campos de ficha y los recupera al editar", async ({ page
   await expect(page.locator("#startedAt")).toHaveValue("2026-01-10");
   await expect(page.locator("#completedAt")).toHaveValue("2026-02-01");
 });
+
+
+test("administra catálogos personalizados y los conserva al recargar", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Administración/ }).click();
+
+  page.once("dialog", dialog => dialog.accept("Steam Deck"));
+  await page.locator('[data-catalog-add="platforms"]').click();
+  await expect(page.locator(".catalog-item", { hasText: "Steam Deck" })).toBeVisible();
+
+  page.once("dialog", dialog => dialog.accept("En espera externa"));
+  await page.locator('[data-catalog-add="statuses"]').click();
+  await expect(page.locator(".catalog-item", { hasText: "En espera externa" })).toBeVisible();
+
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con catálogos propios");
+  await page.locator("#platform").selectOption("Steam Deck");
+  await page.locator("#status").selectOption("en-espera-externa");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.reload();
+  await page.getByRole("button", { name: /Administración/ }).click();
+  await expect(page.locator(".catalog-item", { hasText: "Steam Deck" })).toBeVisible();
+  await expect(page.locator(".catalog-item", { hasText: "En espera externa" })).toBeVisible();
+
+  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator('[data-edit]').last().click();
+  await expect(page.locator("#platform")).toHaveValue("Steam Deck");
+  await expect(page.locator("#status")).toHaveValue("en-espera-externa");
+});
