@@ -287,3 +287,39 @@ test("importación y exportación solo aparecen en Administración",async({page}
  await expect(page.locator("#import-btn")).toBeVisible();
  await expect(page.locator("#import-file")).toHaveCount(1);
 });
+
+
+test("importa una lista TXT con un juego por línea",async({page})=>{
+ await page.goto("/");
+ await page.locator('button[data-view="admin"]').click();
+ page.once("dialog",d=>d.accept());
+ await page.locator("#import-file").setInputFiles({name:"lista.txt",mimeType:"text/plain",buffer:Buffer.from("Hollow Knight\\n- Celeste\\n3. Hades")});
+ await page.locator('button[data-view="library"]').click();
+ await expect(page.locator("#list .game-card")).toContainText(["Hollow Knight","Celeste","Hades"]);
+});
+
+test("importa XML con campos traducidos y mapea título, estado y plataforma",async({page})=>{
+ await page.goto("/");
+ await page.locator('button[data-view="admin"]').click();
+ page.once("dialog",d=>d.accept());
+ const xml='<games><game><nombre>Juego XML</nombre><estado>playing</estado><plataforma>Xbox Series S</plataforma><generos>Metroidvania;Acción</generos><nota>8.5</nota></game></games>';
+ await page.locator("#import-file").setInputFiles({name:"biblioteca.xml",mimeType:"application/xml",buffer:Buffer.from(xml)});
+ await page.locator('button[data-view="library"]').click();
+ const card=page.locator("#list .game-card",{hasText:"Juego XML"});
+ await expect(card).toBeVisible();
+ await card.click();
+ await expect(page.locator("#detail-content")).toContainText("Juego XML");
+ await page.getByRole("button",{name:"Editar ficha"}).click();
+ await expect(page.locator("#status")).toHaveValue("playing");
+ await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
+ await expect(page.locator("#rating")).toHaveValue("8.5");
+});
+
+test("importa CSV con separador punto y coma y encabezados alternativos",async({page})=>{
+ await page.goto("/");
+ await page.locator('button[data-view="admin"]').click();
+ page.once("dialog",d=>d.accept());
+ await page.locator("#import-file").setInputFiles({name:"juegos.csv",mimeType:"text/csv",buffer:Buffer.from("Nombre;Estado;Plataforma;Género\\nJuego CSV;playing;Xbox Series S;Metroidvania")});
+ await page.locator('button[data-view="library"]').click();
+ await expect(page.locator("#list .game-card",{hasText:"Juego CSV"})).toBeVisible();
+});
