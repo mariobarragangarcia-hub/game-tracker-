@@ -344,7 +344,7 @@ function isSafeExternalUrl(value) {
 function showGameDetails(id) {
   const game = games.find(item => item.id === id);
   if (!game) return;
-  const objectives = game.objectives || [], resources = game.resources || [];
+  const objectives = game.objectives || [], resources = (game.resources || []).filter(item => isSafeExternalUrl(item.url));
   $("#detail-dialog").dataset.gameId = game.id;
   const progress = game.progress == null ? "Sin registrar" : Number(game.progress) + "%";
   $("#detail-content").innerHTML =
