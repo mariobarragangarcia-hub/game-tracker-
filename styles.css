@@ -161,3 +161,10 @@
 .annex-actions{display:flex;gap:6px}
 .detail-websites{display:grid;gap:8px;margin:16px 0}.detail-websites a{color:var(--accent)}
 @media(max-width:520px){.detail-fields{grid-template-columns:1fr}.annex-heading{align-items:flex-start;flex-direction:column}.detail-tabs{margin-top:12px}.detail-tab{padding:8px 10px}}
+
+
+/* Iconografía de estados y datos visibles en las tarjetas de juego */
+.status-icon{font-size:12px;vertical-align:-1px}
+.status-stat-icon{font-size:19px;line-height:1;align-self:start}
+.hours-value{font-size:11px;font-variant-numeric:tabular-nums}
+.pill.wishlist{background:#40345b;color:#e9d5ff}
