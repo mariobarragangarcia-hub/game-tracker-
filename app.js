@@ -38,7 +38,7 @@ function syncLegacyCatalogs() {
  });
 }
 function catalogItems(key,all=false){return (catalogs?.[key]||[]).filter(item=>all||item.active);}
-function catalogOptions(key,selected,empty=false){return (empty?'<option value="">Sin especificar</option>':"")+catalogItems(key).map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label)+'</option>').join("");}
+function catalogOptions(key,selected,empty=false){const items=(catalogs?.[key]||[]).filter(item=>item.active||item.id===selected);return (empty?'<option value="">Sin especificar</option>':"")+items.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label+(item.active?"":" (inactivo)"))+'</option>').join("");}
 function readSettings(){return new Promise((resolve,reject)=>{if(!db)return resolve(null);const r=db.transaction(SETTINGS_STORE,"readonly").objectStore(SETTINGS_STORE).get("main");r.onsuccess=()=>resolve(r.result?.catalogs||null);r.onerror=()=>reject(r.error);});}
 function saveSettings(){return new Promise((resolve,reject)=>{if(!db){try{localStorage.setItem("gt-catalogs",JSON.stringify(catalogs));resolve();}catch(e){reject(e);}return;}const tx=db.transaction(SETTINGS_STORE,"readwrite");tx.objectStore(SETTINGS_STORE).put({id:"main",catalogs});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
 let db = null;
