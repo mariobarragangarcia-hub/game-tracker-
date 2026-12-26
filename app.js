@@ -206,14 +206,13 @@ function card(game) {
   ].filter(Boolean).join(" · ");
   const progressValue = Math.max(0,Math.min(100,Number(game.progress)||0));
   const progress = '<div class="game-progress"><div class="progress-label"><span>Avance</span><b>' + progressValue + '%</b></div><div class="progress-track"><span style="width:' + progressValue + '%"></span></div></div>';
-  return '<article class="card">' + cover +
+  return '<article class="card game-card" data-game-card="' + esc(game.id) + '" tabindex="0" role="link" aria-label="Abrir ficha de ' + esc(game.title) + '">' + cover +
     '<div class="info"><div class="title">' + esc(game.title) + '</div>' +
     '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div>' +
     '<div class="bottom"><span class="pill ' + esc(game.status || "untracked") + '"><span class="status-icon" aria-hidden="true">' + statusIcon(game.status || "untracked") + '</span> ' + esc(names[game.status] || "Sin estado") + '</span>' +
     (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : "") + '</div>' + progress +
     '<div class="bottom"><span class="meta hours-value">⏱ ' + (Number(game.hours)||0).toFixed(1) + ' h</span>' +
-    '<span><button class="small" data-details="' + esc(game.id) + '">Ficha</button> <button class="small" data-edit="' + esc(game.id) + '">Editar</button> ' +
-    '<button class="small" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button></span></div></div></article>';
+    '<button class="small danger" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button></div></div></article>';
 }
 
 function statusStat(key) {
@@ -241,10 +240,8 @@ function dashboard() {
     '<div class="section"><h2>Jugando ahora</h2><span>' + playing.length + ' en curso</span></div>' +
     (playing.length ? '<div class="grid">' + playing.map(card).join("") + '</div>' :
       '<div class="empty"><b>No tienes juegos en curso</b>Cuando cambies el estado de un juego a «Jugando», aparecerá aquí.</div>') +
-    '<div class="section"><h2>Copias de seguridad</h2></div>' +
-    '<div class="toolbar"><button class="secondary" id="export">Exportar JSON</button>' +
-    '<button class="secondary" id="import-btn">Importar JSON</button>' +
-    '<input id="import-file" type="file" accept="application/json" hidden></div>';
+    '<div class="section"><h2>Importar y exportar</h2></div>' +
+    '<div class="toolbar export-toolbar"><button class="secondary" data-export="json">JSON</button><button class="secondary" data-export="csv">CSV</button><button class="secondary" data-export="xlsx">Excel</button><button class="secondary" data-export="pdf">PDF</button><button class="secondary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>';
 }
 
 function library() {
@@ -252,9 +249,8 @@ function library() {
     '<select id="filter" aria-label="Filtrar por estado"><option value="">Todos los estados</option>' +
     Object.keys(names).map((key) => '<option value="' + key + '">' + names[key] + '</option>').join("") +
     '</select><select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option>' +
-    '<option value="rating">Mejor valorados</option></select><button class="secondary" id="export">Exportar JSON</button>' +
-    '<button class="secondary" id="import-btn">Importar JSON</button>' +
-    '<input id="import-file" type="file" accept="application/json" hidden></div>' +
+    '<option value="rating">Mejor valorados</option></select><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">CSV</button><button class="secondary" data-export="xlsx">Excel</button><button class="secondary" data-export="pdf">PDF</button>' +
+    '<button class="secondary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>' +
     '<div id="list" class="grid">' + games.map(card).join("") + '</div>';
 }
 
@@ -582,7 +578,7 @@ function rankingsView() {
     const entries = rankingEntries(ranking);
     const modeLabel = {rating:"Valoración",hours:"Horas jugadas",releaseYear:"Año de lanzamiento",manual:"Orden manual"}[ranking.mode] || "Valoración";
     const rows = entries.length ? entries.map((game,index) =>
-      '<div class="ranking-row"><span class="ranking-position">'+String(index+1).padStart(2,"0")+'</span>'+
+      '<div class="ranking-row" data-ranking-game="'+esc(game.id)+'" tabindex="0" role="link" aria-label="Abrir ficha de '+esc(game.title)+'"><span class="ranking-position">'+String(index+1).padStart(2,"0")+'</span>'+
       '<div class="ranking-game"><b>'+esc(game.title)+'</b><small>'+esc((game.genres||[]).join(" · ") || "Sin género")+'</small></div>'+
       '<strong class="ranking-score">'+esc(rankingValue(game,ranking.mode))+'</strong>'+
       (ranking.mode==="manual" ? '<span class="ranking-actions"><button class="small" data-ranking-up="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Subir '+esc(game.title)+'">↑</button> <button class="small" data-ranking-down="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Bajar '+esc(game.title)+'">↓</button> <button class="small" data-ranking-remove="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Quitar '+esc(game.title)+'">×</button></span>' : '')+
@@ -636,58 +632,22 @@ function showMessage(message) {
   showMessage.timer = setTimeout(() => { notice.hidden = true; }, 3500);
 }
 
-function exportData() {
-  const blob = new Blob([JSON.stringify({
-    version: 3, exportedAt: new Date().toISOString(), games, catalogs, rankings
-  }, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "game-tracker-backup.json";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+const exportColumns=["id","title","status","platform","platforms","genres","developer","company","publisher","releaseYear","releaseDate","rating","hours","progress","difficulty","startedAt","completedAt","cover","summary","notes","franchise","gameSeries","gameModes","themes","playerPerspectives","igdbId","igdbRating","igdbRatingCount","objectives","annexes","websites","createdAt","updatedAt"];
+const complexColumns=new Set(["genres","platforms","objectives","annexes","websites"]);
+function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
+function toCSV(items){const cell=(v,k)=>{let x=complexColumns.has(k)&&Array.isArray(v)?(["objectives","annexes"].includes(k)?JSON.stringify(v):v.join("|")):v==null?"":typeof v==="object"?JSON.stringify(v):String(v);return '"'+String(x).replace(/"/g,'""')+'"';};return [exportColumns.join(","),...items.map(g=>exportColumns.map(k=>cell(g[k],k)).join(","))].join("\r\n");}
+function exportData(format="json"){
+ if(format==="json"){downloadBlob(new Blob([JSON.stringify({version:3,exportedAt:new Date().toISOString(),games,catalogs,rankings},null,2)],{type:"application/json"}),"game-tracker-backup.json");return;}
+ if(format==="csv"){downloadBlob(new Blob(["\ufeff"+toCSV(games)],{type:"text/csv;charset=utf-8"}),"game-tracker-games.csv");return;}
+ if(format==="xlsx"){ensureXLSX().then(()=>{const rows=games.map(g=>Object.fromEntries(exportColumns.map(k=>[k,complexColumns.has(k)&&g[k]!=null?JSON.stringify(g[k]):g[k]??""])));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows,{header:exportColumns}),"Juegos");XLSX.writeFile(wb,"game-tracker-games.xlsx");}).catch(e=>showMessage("No se pudo preparar Excel: "+e.message));return;}
+ if(format==="pdf"){const rows=games.map(g=>'<tr><td>'+esc(g.title)+'</td><td>'+esc(names[g.status]||"Sin estado")+'</td><td>'+esc((g.genres||[]).join(", "))+'</td><td>'+esc(g.platform||"")+'</td><td>'+esc(g.rating??"—")+'</td><td>'+esc(Number(g.hours||0).toFixed(1))+'</td></tr>').join("");const w=window.open("","_blank");if(!w)return showMessage("Permite las ventanas emergentes para generar el PDF.");w.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>Game Tracker</title><style>body{font:12px Arial;padding:24px;color:#222}table{width:100%;border-collapse:collapse}th,td{padding:7px;border:1px solid #ccc;text-align:left}th{background:#eee}</style><h1>Game Tracker · Mi colección</h1><p>'+games.length+' juegos · '+new Date().toLocaleDateString("es-ES")+'</p><table><thead><tr><th>Juego</th><th>Estado</th><th>Géneros</th><th>Plataforma</th><th>Nota</th><th>Horas</th></tr></thead><tbody>'+rows+'</tbody></table><script>window.onload=()=>window.print()<\/script></html>');w.document.close();}
 }
-
-async function importData(file) {
-  const previous = games;
-  try {
-    const parsed = JSON.parse(await file.text());
-    const incoming = Array.isArray(parsed) ? parsed : parsed.games;
-    if (!Array.isArray(incoming)) throw new Error("El archivo no contiene una lista de juegos.");
-    if (parsed.catalogs) {
-      catalogs = mergeCatalogs(parsed.catalogs);
-      names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
-    }
-    if (Array.isArray(parsed.rankings)) rankings = parsed.rankings.filter(item => item && typeof item.name === "string" && ["rating","hours","releaseYear","manual"].includes(item.mode)).map(item=>({...item,filters:item.filters||{},gameIds:Array.isArray(item.gameIds)?item.gameIds:[]}));
-    const map = new Map(games.map((game) => [game.id, game]));
-    incoming.forEach((item) => {
-      if (!item || typeof item.title !== "string" || !item.title.trim()) return;
-      const id = item.id ? String(item.id) : crypto.randomUUID();
-      map.set(id, {
-        ...item, id,
-        status: names[item.status] ? item.status : "untracked",
-        genres: Array.isArray(item.genres) ? item.genres : []
-      });
-    });
-    if (!confirm("Se importarán o actualizarán " + incoming.length + " juegos. ¿Continuar?")) return;
-    games = [...map.values()];
-    syncLegacyCatalogs();
-    await save();
-    await saveSettings();
-    names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
-    render();
-    showMessage("Importación completada.");
-  } catch (error) {
-    games = previous;
-    showMessage("No se pudo importar: " + error.message);
-  } finally {
-    const input = $("#import-file");
-    if (input) input.value = "";
-  }
-}
-
+let xlsxPromise=null;
+function ensureXLSX(){if(window.XLSX)return Promise.resolve();if(!xlsxPromise)xlsxPromise=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.onload=()=>window.XLSX?resolve():reject(new Error("Lector Excel no disponible."));s.onerror=()=>reject(new Error("No se pudo cargar el lector Excel. Comprueba la conexión."));document.head.appendChild(s);});return xlsxPromise;}
+function parseCSV(text){const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}else if(c==='"')quoted=true;else if(c===","){row.push(cell);cell="";}else if(c==="\n"){row.push(cell.replace(/\r$/,""));rows.push(row);row=[];cell="";}else cell+=c;}if(cell.length||row.length){row.push(cell.replace(/\r$/,""));rows.push(row);}if(!rows.length)return [];const headers=rows.shift().map(x=>x.trim());return rows.filter(r=>r.some(x=>x.trim())).map(vals=>Object.fromEntries(headers.map((h,i)=>[h,vals[i]??""])));}
+function normalizeImportedGame(row){const g={...row};for(const k of complexColumns)if(typeof g[k]==="string"&&g[k].trim()){try{g[k]=JSON.parse(g[k]);}catch{if(["genres","platforms","websites"].includes(k))g[k]=g[k].split("|").map(x=>x.trim()).filter(Boolean);}}if(typeof g.genres==="string")g.genres=g.genres.split(/[|;,]/).map(x=>x.trim()).filter(Boolean);if(!Array.isArray(g.genres))g.genres=[];["rating","hours","progress","releaseYear","igdbRating","igdbRatingCount"].forEach(k=>{if(g[k]==="")g[k]=null;else if(g[k]!=null&&Number.isFinite(Number(g[k])))g[k]=Number(g[k]);});if(!g.title||!String(g.title).trim())return null;g.title=String(g.title).trim();g.id=String(g.id||crypto.randomUUID());return g;}
+async function readImportFile(file){const n=file.name.toLowerCase();if(n.endsWith(".json")||file.type==="application/json"){const p=JSON.parse(await file.text()),arr=Array.isArray(p)?p:p.games;if(!Array.isArray(arr))throw Error("El JSON no contiene una lista de juegos.");return {games:arr.map(normalizeImportedGame).filter(Boolean),backup:Array.isArray(p.games)?p:null};}if(n.endsWith(".csv")||file.type==="text/csv")return {games:parseCSV(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".xlsx")||n.endsWith(".xls")){await ensureXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:"array"}),sheet=wb.Sheets[wb.SheetNames[0]];if(!sheet)throw Error("El Excel no contiene ninguna hoja.");return {games:XLSX.utils.sheet_to_json(sheet,{defval:""}).map(normalizeImportedGame).filter(Boolean),backup:null};}throw Error("Formato no compatible. Usa JSON, CSV o Excel (.xlsx).");}
+async function importData(file){const oldGames=games,oldCatalogs=catalogs,oldRankings=rankings;try{const {games:incoming,backup}=await readImportFile(file);if(!incoming.length)throw Error("No se han encontrado juegos válidos.");const map=new Map(games.map(g=>[String(g.id),g])),titles=new Map(games.map(g=>[String(g.title||"").trim().toLocaleLowerCase("es"),String(g.id)]));let added=0,updated=0;incoming.forEach(item=>{const key=item.title.toLocaleLowerCase("es"),id=map.has(item.id)?item.id:titles.get(key);if(id){map.set(id,{...map.get(id),...item,id});updated++;}else{map.set(item.id,{...item,status:names[item.status]?item.status:"untracked"});titles.set(key,item.id);added++;}});if(!confirm("Archivo: "+file.name+"\nJuegos válidos: "+incoming.length+"\nNuevos: "+added+"\nCoincidentes que se actualizarán: "+updated+"\n\n¿Continuar? Los demás datos se conservarán."))return;if(backup?.catalogs)catalogs=mergeCatalogs(backup.catalogs);if(backup&&Array.isArray(backup.rankings))rankings=backup.rankings.filter(x=>x&&typeof x.name==="string"&&["rating","hours","releaseYear","manual"].includes(x.mode)).map(x=>({...x,filters:x.filters||{},gameIds:Array.isArray(x.gameIds)?x.gameIds:[]}));names=Object.fromEntries(catalogItems("statuses",true).map(x=>[x.id,x.label]));games=[...map.values()];syncLegacyCatalogs();await save();await saveSettings();render();showMessage("Importación completada: "+added+" nuevos y "+updated+" actualizados.");}catch(e){games=oldGames;catalogs=oldCatalogs;rankings=oldRankings;names=Object.fromEntries(catalogItems("statuses",true).map(x=>[x.id,x.label]));showMessage("No se pudo importar: "+e.message);}finally{const input=$("#import-file");if(input)input.value="";}}
 document.addEventListener("click", async (event) => {
   const shortcut = event.target.closest("[data-shortcut]");
   if (shortcut) {
@@ -730,6 +690,8 @@ document.addEventListener("click", async (event) => {
   if(event.target.closest("#annex-cancel")){$("#annex-form").reset();$("#annex-form").hidden=true;$("#annex-id").value="";return;}
   const annexEdit=event.target.closest("[data-annex-edit]"); if(annexEdit){const g=games.find(x=>x.id===$("#detail-dialog").dataset.gameId),item=(g?.annexes||g?.resources||[]).find(x=>x.id===annexEdit.dataset.annexEdit);if(item){$("#annex-id").value=item.id;$("#annex-type").value=item.type||"Otro";$("#annex-title").value=item.title||"";$("#annex-url").value=item.url||"";$("#annex-description").value=item.description||"";$("#annex-form").hidden=false;}return;}
   const annexDelete=event.target.closest("[data-annex-delete]");if(annexDelete){const g=games.find(x=>x.id===$("#detail-dialog").dataset.gameId);if(g&&confirm("¿Eliminar este anexo?")){const prev=g.annexes||g.resources||[];g.annexes=prev.filter(x=>x.id!==annexDelete.dataset.annexDelete);g.resources=g.annexes;try{await save();showGameDetails(g.id,"annexes");}catch(e){g.annexes=prev;g.resources=prev;showMessage(e.message);}}return;}
+  const cardTarget=event.target.closest("[data-game-card]");if(cardTarget&&!event.target.closest("button,a,input,select,textarea")){showGameDetails(cardTarget.dataset.gameCard);return;}
+  const rankingTarget=event.target.closest("[data-ranking-game]");if(rankingTarget&&!event.target.closest("button,a,input,select,textarea")){showGameDetails(rankingTarget.dataset.rankingGame);return;}
   const detailButton = event.target.closest("[data-details]");
   if (detailButton) { showGameDetails(detailButton.dataset.details); return; }
   const objectiveButton = event.target.closest("[data-objective-toggle]");
@@ -778,7 +740,7 @@ document.addEventListener("click", async (event) => {
   }
   if (event.target.closest("#add")) form();
   if (event.target.closest("#close") || event.target.closest("#cancel")) $("#dlg").close();
-  if (event.target.closest("#export")) exportData();
+  const exportButton=event.target.closest("[data-export]"); if(exportButton){exportData(exportButton.dataset.export);return;}
   if (event.target.closest("#import-btn")) $("#import-file").click();
 });
 
@@ -816,3 +778,4 @@ if ("serviceWorker" in navigator) {
 }
 
 init();
+document.addEventListener("keydown",event=>{if(event.key!=="Enter"&&event.key!==" ")return;const el=event.target.closest("[data-game-card],[data-ranking-game]");if(!el||event.target.closest("button,a,input,select,textarea"))return;event.preventDefault();showGameDetails(el.dataset.gameCard||el.dataset.rankingGame);});
