@@ -240,8 +240,7 @@ function dashboard() {
     '<div class="section"><h2>Jugando ahora</h2><span>' + playing.length + ' en curso</span></div>' +
     (playing.length ? '<div class="grid">' + playing.map(card).join("") + '</div>' :
       '<div class="empty"><b>No tienes juegos en curso</b>Cuando cambies el estado de un juego a «Jugando», aparecerá aquí.</div>') +
-    '<div class="section"><h2>Importar y exportar</h2></div>' +
-    '<div class="toolbar export-toolbar"><button class="secondary" data-export="json">JSON</button><button class="secondary" data-export="csv">CSV</button><button class="secondary" data-export="xlsx">Excel</button><button class="secondary" data-export="pdf">PDF</button><button class="secondary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>';
+    '';
 }
 
 function library() {
@@ -249,8 +248,7 @@ function library() {
     '<select id="filter" aria-label="Filtrar por estado"><option value="">Todos los estados</option>' +
     Object.keys(names).map((key) => '<option value="' + key + '">' + names[key] + '</option>').join("") +
     '</select><select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option>' +
-    '<option value="rating">Mejor valorados</option></select><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">CSV</button><button class="secondary" data-export="xlsx">Excel</button><button class="secondary" data-export="pdf">PDF</button>' +
-    '<button class="secondary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>' +
+    '</div>' +
     '<div id="list" class="grid">' + games.map(card).join("") + '</div>';
 }
 
@@ -600,7 +598,9 @@ function rankingsView() {
 
 function administration() {
  const groups={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
- return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder la información de los juegos.</p><div class="admin-grid">'+Object.keys(groups).map(key=>
+ return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder la información de los juegos.</p>'+
+ '<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>'+
+ '<div class="admin-grid">'+Object.keys(groups).map(key=>
   '<section class="panel catalog-panel"><div class="catalog-head"><h2>'+groups[key]+'</h2><button class="small" data-catalog-add="'+key+'">＋ Añadir</button></div>'+
   (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button class="small" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'">Editar</button> <button class="small" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'">'+(item.active?"Desactivar":"Activar")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</section>').join("")+'</div>';
 }
