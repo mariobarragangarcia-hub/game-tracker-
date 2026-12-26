@@ -134,3 +134,34 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
   await expect(page.locator("#platform")).toHaveValue("Steam Deck");
   await expect(page.locator("#status")).toHaveValue("en-espera-externa");
 });
+
+
+test("crea rankings automáticos filtrados y rankings manuales que conservan su orden", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Rankings/ }).click();
+
+  await page.locator("#ranking-name").fill("Mejores metroidvania");
+  await page.locator("#ranking-mode").selectOption("rating");
+  await page.locator("#ranking-genre").selectOption("Metroidvania");
+  await page.getByRole("button", { name: "＋ Crear ranking" }).click();
+  const automatic = page.locator(".ranking-card", { hasText: "Mejores metroidvania" });
+  await expect(automatic).toContainText("Hollow Knight");
+  await expect(automatic).not.toContainText("Cuphead");
+
+  await page.locator("#ranking-name").fill("Mi top personal");
+  await page.locator("#ranking-mode").selectOption("manual");
+  await page.locator("#ranking-genre").selectOption("");
+  await page.getByRole("button", { name: "＋ Crear ranking" }).click();
+  const manual = page.locator(".ranking-card", { hasText: "Mi top personal" });
+  await manual.locator("[data-ranking-select]").selectOption("hollow-knight");
+  await manual.locator("[data-ranking-add-game]").click();
+  await manual.locator("[data-ranking-select]").selectOption("sotn");
+  await manual.locator("[data-ranking-add-game]").click();
+  await manual.locator('[data-ranking-down][data-game-id="hollow-knight"]').click();
+  await expect(manual.locator(".ranking-game b").first()).toHaveText("Castlevania: Symphony of the Night");
+
+  await page.reload();
+  await page.getByRole("button", { name: /Rankings/ }).click();
+  const restored = page.locator(".ranking-card", { hasText: "Mi top personal" });
+  await expect(restored.locator(".ranking-game b").first()).toHaveText("Castlevania: Symphony of the Night");
+});
