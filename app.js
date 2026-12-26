@@ -247,7 +247,7 @@ function library() {
   return '<div class="toolbar"><input id="search" placeholder="Buscar título o género..." aria-label="Buscar juegos">' +
     '<select id="filter" aria-label="Filtrar por estado"><option value="">Todos los estados</option>' +
     Object.keys(names).map((key) => '<option value="' + key + '">' + names[key] + '</option>').join("") +
-    '</select><select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option>' +
+    '</select><select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option></select>' +
     '</div>' +
     '<div id="list" class="grid">' + games.map(card).join("") + '</div>';
 }
