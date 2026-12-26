@@ -122,6 +122,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
   await page.locator("#platform").selectOption("Steam Deck");
   await page.locator("#status").selectOption("en-espera-externa");
   await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#app-notice")).toHaveText("Juego guardado correctamente.");
 
   await page.reload();
   await page.getByRole("button", { name: /Administración/ }).click();
