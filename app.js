@@ -481,18 +481,22 @@ function rankingScore(game, mode) {
   return game.rating == null ? null : Number(game.rating);
 }
 function rankingEntries(ranking) {
-  if (ranking.mode === "manual") return (ranking.gameIds || []).map(id => games.find(game => game.id === id)).filter(Boolean);
-  return games.filter(game =>
+  const matches = game =>
     (!ranking.filters?.status || game.status === ranking.filters.status) &&
     (!ranking.filters?.platform || game.platform === ranking.filters.platform) &&
-    (!ranking.filters?.genre || (game.genres || []).includes(ranking.filters.genre)) &&
-    (ranking.mode !== "rating" || game.rating != null) &&
-    (ranking.mode !== "hours" || Number(game.hours) > 0) &&
-    (ranking.mode !== "releaseYear" || Number(game.releaseYear) > 0)
-  ).sort((a,b) => {
-    const diff = (rankingScore(b,ranking.mode) ?? -1) - (rankingScore(a,ranking.mode) ?? -1);
-    return diff || a.title.localeCompare(b.title,"es");
-  });
+    (!ranking.filters?.genre || (game.genres || []).includes(ranking.filters.genre));
+  let entries = ranking.mode === "manual"
+    ? (ranking.gameIds || []).map(id => games.find(game => game.id === id)).filter(Boolean).filter(matches)
+    : games.filter(game => matches(game) &&
+      (ranking.mode !== "rating" || game.rating != null) &&
+      (ranking.mode !== "hours" || Number(game.hours) > 0) &&
+      (ranking.mode !== "releaseYear" || Number(game.releaseYear) > 0)
+    ).sort((a,b) => {
+      const diff = (rankingScore(b,ranking.mode) ?? -1) - (rankingScore(a,ranking.mode) ?? -1);
+      return diff || a.title.localeCompare(b.title,"es");
+    });
+  const limit = Number(ranking.limit) || 0;
+  return limit > 0 ? entries.slice(0,limit) : entries;
 }
 function rankingValue(game, mode) {
   if (mode === "hours") return (Number(game.hours)||0).toFixed(1) + " h";
@@ -514,13 +518,14 @@ function rankingsView() {
       '<strong class="ranking-score">'+esc(rankingValue(game,ranking.mode))+'</strong>'+
       (ranking.mode==="manual" ? '<span class="ranking-actions"><button class="small" data-ranking-up="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Subir '+esc(game.title)+'">↑</button> <button class="small" data-ranking-down="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Bajar '+esc(game.title)+'">↓</button> <button class="small" data-ranking-remove="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Quitar '+esc(game.title)+'">×</button></span>' : '')+
       '</div>').join("") : '<p class="muted-note">'+(ranking.mode==="manual"?"Añade juegos a esta clasificación desde el selector inferior.":"No hay juegos que cumplan estos criterios todavía.")+'</p>';
-    const manualAdd = ranking.mode==="manual" ? '<div class="ranking-add"><select data-ranking-select="'+esc(ranking.id)+'"><option value="">Selecciona un juego…</option>'+games.filter(game=>!(ranking.gameIds||[]).includes(game.id)).sort((a,b)=>a.title.localeCompare(b.title,"es")).map(game=>'<option value="'+esc(game.id)+'">'+esc(game.title)+'</option>').join("")+'</select><button class="small" data-ranking-add-game="'+esc(ranking.id)+'">＋ Añadir</button></div>' : '';
+    const manualAdd = ranking.mode==="manual" ? '<div class="ranking-add"><select data-ranking-select="'+esc(ranking.id)+'"><option value="">Selecciona un juego…</option>'+games.filter(game=>!(ranking.gameIds||[]).includes(game.id)&&(!ranking.filters?.genre||(game.genres||[]).includes(ranking.filters.genre))&&(!ranking.filters?.platform||game.platform===ranking.filters.platform)&&(!ranking.filters?.status||game.status===ranking.filters.status)).sort((a,b)=>a.title.localeCompare(b.title,"es")).map(game=>'<option value="'+esc(game.id)+'">'+esc(game.title)+'</option>').join("")+'</select><button class="small" data-ranking-add-game="'+esc(ranking.id)+'">＋ Añadir</button></div>' : '';
     return '<section class="panel ranking-card"><div class="ranking-head"><div><h2>'+esc(ranking.name)+'</h2><small>'+modeLabel+(ranking.mode!=="manual" ? ' · '+[ranking.filters?.genre,ranking.filters?.platform,names[ranking.filters?.status]].filter(Boolean).join(" · ") : '')+'</small></div><button class="small" data-ranking-delete="'+esc(ranking.id)+'">Eliminar</button></div><div class="ranking-list">'+rows+'</div>'+manualAdd+'</section>';
   }).join("");
   return '<p class="admin-intro">Crea clasificaciones automáticas que se actualizan con tu colección o rankings manuales cuyo orden decides tú. Puedes tener tantos como quieras.</p>'+
     '<section class="panel ranking-builder"><h2>Crear un ranking</h2><form id="ranking-form" class="ranking-form">'+
     '<label>Nombre<input id="ranking-name" required maxlength="60" placeholder="Ej. Mis mejores metroidvania"></label>'+
     '<div class="ranking-form-grid"><label>Tipo<select id="ranking-mode"><option value="rating">Mejor valoración</option><option value="hours">Más horas jugadas</option><option value="releaseYear">Año de lanzamiento</option><option value="manual">Orden manual</option></select></label>'+
+    '<label>Puestos<select id="ranking-limit"><option value="5">Top 5</option><option value="10">Top 10</option><option value="20">Top 20</option><option value="0">Todos</option></select></label>'+
     '<label>Género<select id="ranking-genre"><option value="">Todos los géneros</option>'+genreOptions+'</select></label>'+
     '<label>Plataforma<select id="ranking-platform"><option value="">Todas las plataformas</option>'+platformOptions+'</select></label>'+
     '<label>Estado<select id="ranking-status"><option value="">Todos los estados</option>'+statusOptions+'</select></label></div>'+
@@ -629,7 +634,7 @@ document.addEventListener("click", async (event) => {
     const name = $("#ranking-name").value.trim();
     const mode = $("#ranking-mode").value;
     if (!name) return showMessage("Escribe un nombre para el ranking.");
-    rankings.push({id:crypto.randomUUID(),name,mode,filters:{genre:$("#ranking-genre").value,platform:$("#ranking-platform").value,status:$("#ranking-status").value},gameIds:[]});
+    rankings.push({id:crypto.randomUUID(),name,mode,limit:Number($("#ranking-limit").value)||0,filters:{genre:$("#ranking-genre").value,platform:$("#ranking-platform").value,status:$("#ranking-status").value},gameIds:[]});
     try { await saveSettings(); render(); showMessage("Ranking creado."); } catch(error) { rankings.pop(); showMessage("No se pudo guardar: "+error.message); }
     return;
   }
@@ -640,7 +645,7 @@ document.addEventListener("click", async (event) => {
   const rankingRemove=event.target.closest("[data-ranking-remove]");
   if(rankingRemove){const ranking=rankings.find(item=>item.id===rankingRemove.dataset.rankingRemove);if(ranking){ranking.gameIds=ranking.gameIds.filter(id=>id!==rankingRemove.dataset.gameId);await saveSettings();render();}return;}
   const rankingMove=event.target.closest("[data-ranking-up], [data-ranking-down]");
-  if(rankingMove){const ranking=rankings.find(item=>item.id===(rankingMove.dataset.rankingUp||rankingMove.dataset.rankingDown));if(ranking){const ids=ranking.gameIds||[];const index=ids.indexOf(rankingMove.dataset.gameId);const next=index+(rankingMove.dataset.rankingUp?-1:1);if(index>=0&&next>=0&&next<ids.length){[ids[index],ids[next]]=[ids[next],ids[index]];ranking.gameIds=ids;await saveSettings();render();}}return;}
+  if(rankingMove){const rankingId=rankingMove.getAttribute("data-ranking-up")||rankingMove.getAttribute("data-ranking-down");const ranking=rankings.find(item=>item.id===rankingId);if(ranking){const ids=[...(ranking.gameIds||[])];const index=ids.indexOf(rankingMove.getAttribute("data-game-id"));const direction=rankingMove.hasAttribute("data-ranking-up")?-1:1;const next=index+direction;if(index>=0&&next>=0&&next<ids.length){[ids[index],ids[next]]=[ids[next],ids[index]];ranking.gameIds=ids;await saveSettings();render();}}return;}
   const addCatalog=event.target.closest("[data-catalog-add]"); if(addCatalog){await catalogAction("add",addCatalog.dataset.catalogAdd);return;}
   const editCatalog=event.target.closest("[data-catalog-edit]"); if(editCatalog){await catalogAction("edit",editCatalog.dataset.catalogEdit,editCatalog.dataset.catalogId);return;}
   const toggleCatalog=event.target.closest("[data-catalog-toggle]"); if(toggleCatalog){await catalogAction("toggle",toggleCatalog.dataset.catalogToggle, toggleCatalog.dataset.catalogId);return;}
