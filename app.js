@@ -163,30 +163,30 @@ function card(game) {
     '<button class="small" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button></span></div></div></article>';
 }
 
-function stat(title, value, subtitle, filter = null) {
-  const tag = filter === null ? "div" : "button";
-  const action = filter === null ? "" : ' type="button" data-shortcut="' + filter + '" aria-label="Abrir biblioteca: ' + title + '"';
-  return '<' + tag + ' class="stat' + (filter === null ? '' : ' stat-button') + '"' + action + '><small>' + title + '</small><div class="value">' + value + '</div><small>' + subtitle + '</small></' + tag + '>';
+function statusStat(key) {
+  const count = games.filter((game) => (game.status || "untracked") === key).length;
+  return '<button type="button" class="status-stat status-' + key + '" data-shortcut="' + key +
+    '" aria-label="Ver juegos: ' + esc(names[key]) + '"><span class="status-dot"></span>' +
+    '<span class="status-name">' + esc(names[key]) + '</span><strong>' + count +
+    '</strong><span class="status-hint">Ver colección</span></button>';
 }
 
 function dashboard() {
-  const done = games.filter((game) => game.status === "completed").length;
-  const playing = games.filter((game) => game.status === "playing").length;
+  const playing = games.filter((game) => game.status === "playing")
+    .sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")));
   const rated = games.filter((game) => game.rating != null);
   const average = rated.length
     ? (rated.reduce((sum, game) => sum + Number(game.rating), 0) / rated.length).toFixed(1)
     : "—";
-  const recent = [...games].sort((a, b) =>
-    String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || ""))
-  ).slice(0, 4);
-  return '<div class="stats">' +
-    stat("JUEGOS EN BIBLIOTECA", games.length, "Ver toda la colección", "") +
-    stat("TERMINADOS", done, "Ver juegos completados", "completed") +
-    stat("EN CURSO", playing, "Ver partidas en marcha", "playing") +
-    stat("VALORACIÓN MEDIA", average, rated.length + " juegos valorados") +
-    '</div><div class="section"><h2>Tu biblioteca</h2><span>' + games.length + ' títulos</span></div>' +
-    (recent.length ? '<div class="grid">' + recent.map(card).join("") + '</div>' :
-      '<div class="empty"><b>Tu aventura empieza aquí</b>Añade tu primer juego.</div>') +
+  return '<div class="section"><h2>Tu colección por estados</h2><span>' + games.length + ' juegos</span></div>' +
+    '<div class="status-grid">' + Object.keys(names).map(statusStat).join("") + '</div>' +
+    '<div class="quick-metrics">' +
+    '<div class="quick-metric"><small>VALORACIÓN MEDIA</small><strong>★ ' + average + '</strong><span>' + rated.length + ' juegos valorados</span></div>' +
+    '<div class="quick-metric"><small>HORAS REGISTRADAS</small><strong>' +
+    games.reduce((sum, game) => sum + (Number(game.hours) || 0), 0).toFixed(1) + ' h</strong><span>En toda tu biblioteca</span></div></div>' +
+    '<div class="section"><h2>Jugando ahora</h2><span>' + playing.length + ' en curso</span></div>' +
+    (playing.length ? '<div class="grid">' + playing.map(card).join("") + '</div>' :
+      '<div class="empty"><b>No tienes juegos en curso</b>Cuando cambies el estado de un juego a «Jugando», aparecerá aquí.</div>') +
     '<div class="section"><h2>Copias de seguridad</h2></div>' +
     '<div class="toolbar"><button class="secondary" id="export">Exportar JSON</button>' +
     '<button class="secondary" id="import-btn">Importar JSON</button>' +
@@ -205,29 +205,52 @@ function library() {
 }
 
 function statistics() {
-  const genres = {};
-  games.forEach((game) => (game.genres || []).forEach((genre) => {
-    genres[genre] = (genres[genre] || 0) + 1;
-  }));
-  const max = Math.max(1, ...Object.values(genres));
-  const rated = games.filter((game) => game.rating != null);
-  const average = rated.length
-    ? (rated.reduce((sum, game) => sum + Number(game.rating), 0) / rated.length).toFixed(1)
-    : "—";
-  const done = games.filter((game) => game.status === "completed").length;
-  return '<div class="layout"><div class="panel"><h2>Estados de la colección</h2>' +
-    Object.keys(names).map((key) => '<div class="row"><span>' + names[key] + '</span><b>' +
-      games.filter((game) => game.status === key).length + '</b></div>').join("") +
-    '</div><div class="panel"><h2>Géneros más presentes</h2>' +
-    Object.entries(genres).sort((a, b) => b[1] - a[1]).map((entry) =>
-      '<div class="row"><div style="width:100%">' + esc(entry[0]) +
-      ' <b style="float:right">' + entry[1] + '</b><div class="bar"><span style="width:' +
-      (entry[1] / max * 100) + '%"></span></div></div></div>').join("") +
-    '</div><div class="panel"><h2>Valoraciones</h2><div class="value">' + average +
-    ' / 10</div><p>' + rated.length + ' juegos con nota registrada. Las notas desconocidas quedan vacías.</p></div>' +
-    '<div class="panel"><h2>Progreso</h2><div class="value">' +
-    (games.length ? Math.round(done / games.length * 100) : 0) + '%</div><p>' +
-    done + ' de ' + games.length + ' juegos terminados.</p></div></div>';
+  const countBy = (selector) => {
+    const counts = {};
+    games.forEach((game) => {
+      const values = selector(game) || [];
+      [...new Set(values.map((value) => String(value || "").trim()).filter(Boolean))]
+        .forEach((value) => { counts[value] = (counts[value] || 0) + 1; });
+    });
+    return Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+  };
+  const panel = (title, entries, emptyText, limit = 8) => {
+    const rows = entries.slice(0, limit);
+    const max = Math.max(1, ...rows.map((entry) => entry[1]));
+    return '<div class="panel"><h2>' + title + '</h2>' +
+      (rows.length ? rows.map((entry) => '<div class="distribution-row"><div class="distribution-label"><span>' +
+        esc(entry[0]) + '</span><b>' + entry[1] + '</b></div><div class="bar"><span style="width:' +
+        (entry[1] / max * 100) + '%"></span></div></div>').join("") :
+        '<p class="muted-note">' + emptyText + '</p>') + '</div>';
+  };
+  const statusEntries = Object.keys(names).map((key) => [names[key], games.filter((game) => (game.status || "untracked") === key).length])
+    .filter((entry) => entry[1] > 0).sort((a, b) => b[1] - a[1]);
+  const genres = countBy((game) => game.genres || []);
+  const developers = countBy((game) => game.developer ? [game.developer] : []);
+  const platforms = countBy((game) => game.platform && game.platform !== "Sin especificar" ? [game.platform] : []);
+  const difficulties = countBy((game) => game.difficulty ? [{easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"}[game.difficulty] || game.difficulty] : []);
+  const completedYears = countBy((game) => game.status === "completed" && game.completedAt ? [game.completedAt.slice(0, 4)] : []);
+  const rated = games.filter((game) => game.rating != null && Number.isFinite(Number(game.rating)));
+  const average = rated.length ? (rated.reduce((sum, game) => sum + Number(game.rating), 0) / rated.length).toFixed(1) : "—";
+  const totalHours = games.reduce((sum, game) => sum + (Number(game.hours) || 0), 0);
+  const ratedBands = [["9–10", rated.filter((game) => Number(game.rating) >= 9).length],
+    ["7–8,9", rated.filter((game) => Number(game.rating) >= 7 && Number(game.rating) < 9).length],
+    ["5–6,9", rated.filter((game) => Number(game.rating) >= 5 && Number(game.rating) < 7).length],
+    ["0–4,9", rated.filter((game) => Number(game.rating) < 5).length]].filter((entry) => entry[1] > 0);
+  return '<div class="stats-overview">' +
+    '<div class="overview-card"><small>JUEGOS EN TOTAL</small><strong>' + games.length + '</strong></div>' +
+    '<div class="overview-card"><small>VALORACIÓN MEDIA</small><strong>' + average + '<em>/10</em></strong><span>' + rated.length + ' valorados</span></div>' +
+    '<div class="overview-card"><small>HORAS REGISTRADAS</small><strong>' + totalHours.toFixed(1) + '<em>h</em></strong></div>' +
+    '<div class="overview-card"><small>COMPLETADOS</small><strong>' + games.filter((game) => game.status === "completed").length + '</strong></div></div>' +
+    '<div class="statistics-grid">' +
+    panel("Distribución por estado", statusEntries, "Todavía no hay estados registrados.", 10) +
+    panel("Géneros", genres, "Añade géneros a tus juegos.") +
+    panel("Compañías / desarrolladoras", developers, "Añade desarrolladoras a tus juegos.") +
+    panel("Consolas y plataformas", platforms, "Añade plataformas a tus juegos.") +
+    panel("Dificultad", difficulties, "No hay dificultades registradas.") +
+    panel("Completados por año", completedYears, "Añade fechas de finalización.") +
+    panel("Tus valoraciones", ratedBands, "Todavía no has valorado juegos.", 4) +
+    '</div>';
 }
 
 function render() {
