@@ -318,6 +318,8 @@ function form(game) {
     if (game && game[key] != null) $("#" + key).value = game[key];
   });
   $("#genres").value = (game?.genres || []).join(", ");
+  $("#genre-options").innerHTML = catalogItems("genres").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
+  $("#developer-options").innerHTML = catalogItems("developers").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
   $("#dlg").showModal();
 }
 
@@ -509,6 +511,10 @@ async function importData(file) {
     const parsed = JSON.parse(await file.text());
     const incoming = Array.isArray(parsed) ? parsed : parsed.games;
     if (!Array.isArray(incoming)) throw new Error("El archivo no contiene una lista de juegos.");
+    if (parsed.catalogs) {
+      catalogs = mergeCatalogs(parsed.catalogs);
+      names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
+    }
     const map = new Map(games.map((game) => [game.id, game]));
     incoming.forEach((item) => {
       if (!item || typeof item.title !== "string" || !item.title.trim()) return;
@@ -521,7 +527,7 @@ async function importData(file) {
     });
     if (!confirm("Se importarán o actualizarán " + incoming.length + " juegos. ¿Continuar?")) return;
     games = [...map.values()];
-    if (parsed.catalogs) catalogs = mergeCatalogs(parsed.catalogs);
+    syncLegacyCatalogs();
     await save();
     await saveSettings();
     names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
