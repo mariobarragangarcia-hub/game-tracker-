@@ -515,6 +515,10 @@ function applyIGDBGame(index) {
   $("#releaseYear").value = game.releaseYear || "";
   $("#genres").value = (game.genres || []).join(", ");
   $("#cover").value = game.cover || existing?.cover || "";
+  const metadata={company:game.company||existing?.company,publisher:game.publisher||existing?.publisher,releaseDate:game.releaseDate||existing?.releaseDate,summary:game.summary||existing?.summary,igdbRating:game.igdbRating??existing?.igdbRating,igdbRatingCount:game.igdbRatingCount??existing?.igdbRatingCount,franchise:game.franchise||existing?.franchise,gameSeries:game.gameSeries||existing?.gameSeries};
+  for(const [key,value] of Object.entries(metadata)) if(value!=null && $("#"+key)) $("#"+key).value=value;
+  for(const key of ["gameModes","themes","playerPerspectives"]) if($("#"+key)) $("#"+key).value=(game[key]||existing?.[key]||[]).join(", ");
+  $("#platforms").value=(game.platforms||existing?.platforms||[]).join(", ");
 
   if (!existing) {
     $("#status").value = "backlog";
