@@ -170,37 +170,71 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
 });
 
 
-test("guarda progreso, objetivos y recursos externos en la ficha", async ({ page }) => {
+test("organiza la ficha por pestañas y permite gestionar anexos y progreso interactivo", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "＋ Añadir juego" }).click();
-  await page.locator("#title").fill("Juego con progreso y recursos");
+  await page.locator("#title").fill("Juego con anexos y progreso");
   await page.locator("#progress").fill("42");
-  await page.locator("#objectives").fill("○ Derrotar al guardián\n✓ Encontrar el mapa");
-  await page.locator("#resources").fill("Guía | Guía completa | https://example.com/guia | Recorrido\nMapa | Mapa interactivo | https://example.com/mapa | Zonas");
+  await page.locator("#objectives").fill("○ Derrotar al guardián\\n✓ Encontrar el mapa");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  const card = page.locator(".card", { hasText: "Juego con progreso y recursos" });
+  const card = page.locator(".card", { hasText: "Juego con anexos y progreso" });
   await expect(card.locator(".game-progress")).toContainText("42%");
   await card.getByRole("button", { name: "Ficha" }).click();
-  await expect(page.locator("#detail-content")).toContainText("42%");
-  await expect(page.locator("#detail-content")).toContainText("Derrotar al guardián");
-  await expect(page.locator("#detail-content a")).toHaveCount(2);
-  await page.locator('[data-objective-toggle="0"]').click();
-  await expect(page.locator('[data-objective-toggle="0"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-detail-tab="info"]')).toHaveClass(/active/);
+  await page.locator('[data-detail-tab="play"]').click();
+  await expect(page.locator("#detail-progress")).toHaveValue("42");
+  await page.locator("#detail-progress").fill("67");
+  await page.locator("#detail-progress").dispatchEvent("change");
+  await expect(page.locator("#detail-progress-value")).toHaveText("67%");
+  await expect(page.locator('[data-objective-toggle="0"]')).toContainText("Derrotar al guardián");
+  await page.locator('[data-detail-tab="annexes"]').click();
+  await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
+  await page.locator("#annex-type").selectOption({ label: "Guía" });
+  await page.locator("#annex-title").fill("Guía completa");
+  await page.locator("#annex-url").fill("https://example.com/guia");
+  await page.locator("#annex-description").fill("Recorrido y coleccionables");
+  await page.getByRole("button", { name: "Guardar anexo" }).click();
+  await expect(page.locator("#detail-content a[href='https://example.com/guia']")).toBeVisible();
+  await expect(page.locator("#detail-content")).toContainText("Guía completa");
   await page.reload();
   await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  await page.locator(".card", { hasText: "Juego con progreso y recursos" }).getByRole("button", { name: "Ficha" }).click();
-  await expect(page.locator("#detail-content")).toContainText("42%");
-  await expect(page.locator('[data-objective-toggle="0"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#detail-content a")).toHaveCount(2);
+  await page.locator(".card", { hasText: "Juego con anexos y progreso" }).getByRole("button", { name: "Ficha" }).click();
+  await page.locator('[data-detail-tab="play"]').click();
+  await expect(page.locator("#detail-progress")).toHaveValue("67");
+  await page.locator('[data-detail-tab="annexes"]').click();
+  await expect(page.locator("#detail-content")).toContainText("Guía completa");
+});
+
+test("permite editar y eliminar anexos de una ficha", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con anexo editable");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator(".card", { hasText: "Juego con anexo editable" }).getByRole("button", { name: "Ficha" }).click();
+  await page.locator('[data-detail-tab="annexes"]').click();
+  await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
+  await page.locator("#annex-title").fill("Recurso inicial");
+  await page.locator("#annex-url").fill("https://example.com/recurso");
+  await page.getByRole("button", { name: "Guardar anexo" }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  await expect(page.locator("#detail-content")).toContainText("Todavía no hay anexos");
 });
 
 test("rechaza URLs externas que no sean http o https", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "＋ Añadir juego" }).click();
   await page.locator("#title").fill("Juego URL inválida");
-  await page.locator("#resources").fill("Truco | URL peligrosa | javascript:alert(1) | No debe guardarse");
   await page.getByRole("button", { name: "Guardar juego" }).click();
-  await expect(page.locator("#app-notice")).toContainText("URL no válida");
-  await expect(page.locator("#dlg")).toBeVisible();
+  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator(".card", { hasText: "Juego URL inválida" }).getByRole("button", { name: "Ficha" }).click();
+  await page.locator("[data-detail-tab=annexes]").click();
+  await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
+  await page.locator("#annex-title").fill("URL FTP");
+  await page.locator("#annex-url").fill("ftp://example.com/file");
+  await page.getByRole("button", { name: "Guardar anexo" }).click();
+  await expect(page.locator("#app-notice")).toContainText("URL http o https");
+  await expect(page.locator("#annex-form")).toBeVisible();
 });
