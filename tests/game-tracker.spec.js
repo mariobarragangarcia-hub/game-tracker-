@@ -218,8 +218,34 @@ test("permite editar y eliminar anexos de una ficha", async ({ page }) => {
   await page.locator("#annex-url").fill("https://example.com/recurso");
   await page.getByRole("button", { name: "Guardar anexo" }).click();
   page.once("dialog", dialog => dialog.accept());
-  await page.getByRole("button", { name: "Eliminar" }).click();
+  await page.locator("#detail-content [data-annex-delete]").click();
   await expect(page.locator("#detail-content")).toContainText("Todavía no hay anexos");
+});
+
+test("añade juegos a deseados, muestra icono, avance y horas y los excluye de estadísticas de colección", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Juego en deseados");
+  await page.locator("#status").selectOption("wishlist");
+  await page.locator("#progress").fill("25");
+  await page.locator("#hours").fill("0");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  const card = page.locator(".card", { hasText: "Juego en deseados" });
+  await expect(card.locator(".pill")).toContainText("En deseados");
+  await expect(card.locator(".status-icon")).toHaveText("⭐");
+  await expect(card.locator(".game-progress")).toContainText("25%");
+  await expect(card.locator(".hours-value")).toContainText("0.0 h");
+
+  await card.locator("[data-edit]").click();
+  await page.locator("#status").selectOption("playing");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator(".card", { hasText: "Juego en deseados" }).locator(".pill")).toContainText("Jugando");
+
+  await page.getByRole("button", { name: /Estadísticas/ }).click();
+  await expect(page.locator(".overview-card").first()).toContainText("JUEGOS EN COLECCIÓN");
+  await expect(page.locator(".overview-card").first()).toContainText("0 en deseados");
 });
 
 test("rechaza URLs externas que no sean http o https", async ({ page }) => {
