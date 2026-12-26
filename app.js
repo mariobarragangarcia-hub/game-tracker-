@@ -6,13 +6,14 @@ const IGDB_API_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev
 let names = {
   untracked: "Sin estado",
   backlog: "Pendiente",
+  wishlist: "En deseados",
   playing: "Jugando",
   paused: "En pausa",
   completed: "Terminado",
   dropped: "Abandonado"
 };
 const defaultCatalogs = {
- statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
+ statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"wishlist",label:"En deseados",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
  platforms: ["Sin especificar","Xbox Series S","Xbox","PC","PlayStation","Nintendo Switch","Otra"].map(label=>({id:label,label,active:true})),
  genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
  developers: [], publishers: [],
@@ -191,6 +192,9 @@ function esc(value) {
   })[char]);
 }
 
+const statusIcons = { untracked:"🎮", backlog:"📋", wishlist:"⭐", playing:"🕹️", paused:"⏸️", completed:"🏆", dropped:"🚫" };
+function statusIcon(status) { return statusIcons[status] || "🎮"; }
+
 function card(game) {
   const cover = game.cover
     ? '<div class="cover"><img src="' + esc(game.cover) + '" alt="Portada de ' + esc(game.title) + '" loading="lazy" onerror="this.parentElement.textContent=\'Sin portada\'"></div>'
@@ -200,13 +204,14 @@ function card(game) {
     game.platform && game.platform !== "Sin especificar" ? game.platform : "",
     game.developer || ""
   ].filter(Boolean).join(" · ");
-  const progress = game.progress == null || game.progress === "" ? "" : '<div class="game-progress"><div class="progress-label"><span>Progreso</span><b>' + Number(game.progress) + '%</b></div><div class="progress-track"><span style="width:' + Math.max(0,Math.min(100,Number(game.progress))) + '%"></span></div></div>';
+  const progressValue = Math.max(0,Math.min(100,Number(game.progress)||0));
+  const progress = '<div class="game-progress"><div class="progress-label"><span>Avance</span><b>' + progressValue + '%</b></div><div class="progress-track"><span style="width:' + progressValue + '%"></span></div></div>';
   return '<article class="card">' + cover +
     '<div class="info"><div class="title">' + esc(game.title) + '</div>' +
     '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div>' +
-    '<div class="bottom"><span class="pill ' + esc(game.status) + '">' + esc(names[game.status] || "Sin estado") + '</span>' +
+    '<div class="bottom"><span class="pill ' + esc(game.status || "untracked") + '"><span class="status-icon" aria-hidden="true">' + statusIcon(game.status || "untracked") + '</span> ' + esc(names[game.status] || "Sin estado") + '</span>' +
     (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : "") + '</div>' + progress +
-    '<div class="bottom"><span class="meta">' + (game.hours ? esc(game.hours) + " h" : "") + '</span>' +
+    '<div class="bottom"><span class="meta hours-value">⏱ ' + (Number(game.hours)||0).toFixed(1) + ' h</span>' +
     '<span><button class="small" data-details="' + esc(game.id) + '">Ficha</button> <button class="small" data-edit="' + esc(game.id) + '">Editar</button> ' +
     '<button class="small" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button></span></div></div></article>';
 }
@@ -214,7 +219,7 @@ function card(game) {
 function statusStat(key) {
   const count = games.filter((game) => (game.status || "untracked") === key).length;
   return '<button type="button" class="status-stat status-' + key + '" data-shortcut="' + key +
-    '" aria-label="Ver juegos: ' + esc(key === "completed" ? "TERMINADOS" : names[key]) + '"><span class="status-dot"></span>' +
+    '" aria-label="Ver juegos: ' + esc(key === "completed" ? "TERMINADOS" : names[key]) + '"><span class="status-stat-icon" aria-hidden="true">' + statusIcon(key) + '</span>' +
     '<span class="status-name">' + esc(names[key]) + '</span><strong>' + count +
     '</strong><span class="status-hint">Ver colección</span></button>';
 }
@@ -222,7 +227,8 @@ function statusStat(key) {
 function dashboard() {
   const playing = games.filter((game) => game.status === "playing")
     .sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")));
-  const rated = games.filter((game) => game.rating != null);
+  const collectionGames = games.filter(game => game.status !== "wishlist");
+  const rated = collectionGames.filter((game) => game.rating != null);
   const average = rated.length
     ? (rated.reduce((sum, game) => sum + Number(game.rating), 0) / rated.length).toFixed(1)
     : "—";
@@ -231,7 +237,7 @@ function dashboard() {
     '<div class="quick-metrics">' +
     '<div class="quick-metric"><small>VALORACIÓN MEDIA</small><strong>★ ' + average + '</strong><span>' + rated.length + ' juegos valorados</span></div>' +
     '<div class="quick-metric"><small>HORAS REGISTRADAS</small><strong>' +
-    games.reduce((sum, game) => sum + (Number(game.hours) || 0), 0).toFixed(1) + ' h</strong><span>En toda tu biblioteca</span></div></div>' +
+    collectionGames.reduce((sum, game) => sum + (Number(game.hours) || 0), 0).toFixed(1) + ' h</strong><span>En tu colección</span></div></div>' +
     '<div class="section"><h2>Jugando ahora</h2><span>' + playing.length + ' en curso</span></div>' +
     (playing.length ? '<div class="grid">' + playing.map(card).join("") + '</div>' :
       '<div class="empty"><b>No tienes juegos en curso</b>Cuando cambies el estado de un juego a «Jugando», aparecerá aquí.</div>') +
@@ -253,9 +259,10 @@ function library() {
 }
 
 function statistics() {
+  const collectionGames = games.filter(game => game.status !== "wishlist");
   const countBy = (selector) => {
     const counts = {};
-    games.forEach((game) => {
+    collectionGames.forEach((game) => {
       const values = selector(game) || [];
       [...new Set(values.map((value) => String(value || "").trim()).filter(Boolean))]
         .forEach((value) => { counts[value] = (counts[value] || 0) + 1; });
@@ -289,18 +296,18 @@ function statistics() {
   const platforms = countBy((game) => game.platform && game.platform !== "Sin especificar" ? [game.platform] : []);
   const difficulties = countBy((game) => game.difficulty ? [{easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"}[game.difficulty] || game.difficulty] : []);
   const completedYears = countBy((game) => game.status === "completed" && game.completedAt ? [game.completedAt.slice(0, 4)] : []);
-  const rated = games.filter((game) => game.rating != null && Number.isFinite(Number(game.rating)));
+  const rated = collectionGames.filter((game) => game.rating != null && Number.isFinite(Number(game.rating)));
   const average = rated.length ? (rated.reduce((sum, game) => sum + Number(game.rating), 0) / rated.length).toFixed(1) : "—";
-  const totalHours = games.reduce((sum, game) => sum + (Number(game.hours) || 0), 0);
+  const totalHours = collectionGames.reduce((sum, game) => sum + (Number(game.hours) || 0), 0);
   const ratedBands = [["9–10", rated.filter((game) => Number(game.rating) >= 9).length],
     ["7–8,9", rated.filter((game) => Number(game.rating) >= 7 && Number(game.rating) < 9).length],
     ["5–6,9", rated.filter((game) => Number(game.rating) >= 5 && Number(game.rating) < 7).length],
     ["0–4,9", rated.filter((game) => Number(game.rating) < 5).length]].filter((entry) => entry[1] > 0);
   return '<div class="stats-overview">' +
-    '<div class="overview-card"><small>JUEGOS EN TOTAL</small><strong>' + games.length + '</strong></div>' +
+    '<div class="overview-card"><small>JUEGOS EN COLECCIÓN</small><strong>' + collectionGames.length + '</strong><span>' + games.filter(game => game.status === "wishlist").length + ' en deseados</span></div>' +
     '<div class="overview-card"><small>VALORACIÓN MEDIA</small><strong>' + average + '<em>/10</em></strong><span>' + rated.length + ' valorados</span></div>' +
     '<div class="overview-card"><small>HORAS REGISTRADAS</small><strong>' + totalHours.toFixed(1) + '<em>h</em></strong></div>' +
-    '<div class="overview-card"><small>COMPLETADOS</small><strong>' + games.filter((game) => game.status === "completed").length + '</strong></div></div>' +
+    '<div class="overview-card"><small>COMPLETADOS</small><strong>' + collectionGames.filter((game) => game.status === "completed").length + '</strong></div></div>' +
     '<div class="statistics-grid">' +
     '<div class="panel"><h2>Distribución por estado</h2>' + statusChart + '</div>' +
     panel("Géneros", genres, "Añade géneros a tus juegos.") +
@@ -543,6 +550,7 @@ function rankingScore(game, mode) {
 }
 function rankingEntries(ranking) {
   const matches = game =>
+    game.status !== "wishlist" &&
     (!ranking.filters?.status || game.status === ranking.filters.status) &&
     (!ranking.filters?.platform || game.platform === ranking.filters.platform) &&
     (!ranking.filters?.genre || (game.genres || []).includes(ranking.filters.genre));
