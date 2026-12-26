@@ -266,8 +266,18 @@ function statistics() {
   };
   const statusEntries = Object.keys(names).map((key) => [names[key], games.filter((game) => (game.status || "untracked") === key).length])
     .filter((entry) => entry[1] > 0).sort((a, b) => b[1] - a[1]);
+  const statusPalette = ["#60a5fa","#a1a1aa","#fbbf24","#4ade80","#f87171","#a78bfa","#5eead4","#fb923c"];
+  let statusAngle = 0;
+  const statusSegments = statusEntries.map((entry,index) => {
+    const start = statusAngle;
+    statusAngle += entry[1] / Math.max(1,games.length) * 360;
+    return statusPalette[index % statusPalette.length] + " " + start.toFixed(2) + "deg " + statusAngle.toFixed(2) + "deg";
+  });
+  const statusChart = statusEntries.length
+    ? '<div class="status-chart"><div class="status-donut" role="img" aria-label="Distribución de juegos por estado" style="background:conic-gradient(' + statusSegments.join(",") + ')"><div><strong>' + games.length + '</strong><span>juegos</span></div></div><div class="status-legend">' + statusEntries.map((entry,index) => '<div><i style="background:' + statusPalette[index % statusPalette.length] + '"></i><span>' + esc(entry[0]) + '</span><b>' + entry[1] + '</b></div>').join("") + '</div></div>'
+    : '<p class="muted-note">Todavía no hay estados registrados.</p>';
   const genres = countBy((game) => game.genres || []);
-  const developers = countBy((game) => game.developer ? [game.developer] : []);
+  const developers = countBy((game) => game.developer ? [game.developer] : []);\n  const publishers = countBy((game) => game.publisher ? [game.publisher] : []);
   const platforms = countBy((game) => game.platform && game.platform !== "Sin especificar" ? [game.platform] : []);
   const difficulties = countBy((game) => game.difficulty ? [{easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"}[game.difficulty] || game.difficulty] : []);
   const completedYears = countBy((game) => game.status === "completed" && game.completedAt ? [game.completedAt.slice(0, 4)] : []);
@@ -284,9 +294,9 @@ function statistics() {
     '<div class="overview-card"><small>HORAS REGISTRADAS</small><strong>' + totalHours.toFixed(1) + '<em>h</em></strong></div>' +
     '<div class="overview-card"><small>COMPLETADOS</small><strong>' + games.filter((game) => game.status === "completed").length + '</strong></div></div>' +
     '<div class="statistics-grid">' +
-    panel("Distribución por estado", statusEntries, "Todavía no hay estados registrados.", 10) +
+    '<div class="panel"><h2>Distribución por estado</h2>' + statusChart + '</div>' +
     panel("Géneros", genres, "Añade géneros a tus juegos.") +
-    panel("Compañías / desarrolladoras", developers, "Añade desarrolladoras a tus juegos.") +
+    panel("Compañías / desarrolladoras", developers, "Añade desarrolladoras a tus juegos.") +\n    panel("Distribuidoras", publishers, "Añade distribuidoras a tus juegos.") +
     panel("Consolas y plataformas", platforms, "Añade plataformas a tus juegos.") +
     panel("Dificultad", difficulties, "No hay dificultades registradas.") +
     panel("Completados por año", completedYears, "Añade fechas de finalización.") +
