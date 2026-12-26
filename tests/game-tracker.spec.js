@@ -157,7 +157,8 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
   await manual.locator("[data-ranking-add-game]").click();
   await manual.locator("[data-ranking-select]").selectOption("sotn");
   await manual.locator("[data-ranking-add-game]").click();
-  await manual.locator('[data-ranking-down][data-game-id="hollow-knight"]').click();
+  await expect(manual.locator(".ranking-game b")).toHaveCount(2);
+  await manual.locator('[data-ranking-up][data-game-id="sotn"]').click();
   await expect(manual.locator(".ranking-game b").first()).toHaveText("Castlevania: Symphony of the Night");
 
   await page.reload();
