@@ -47,7 +47,7 @@ test("actualiza una biblioteca antigua sin borrar juegos ni duplicar títulos", 
   await page.goto("/");
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open("gt-db", 1);
+      const request = indexedDB.open("gt-db");
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
