@@ -641,7 +641,7 @@ document.addEventListener("click", async (event) => {
   const rankingDelete=event.target.closest("[data-ranking-delete]");
   if(rankingDelete){if(!confirm("¿Eliminar este ranking?"))return;const old=rankings;rankings=rankings.filter(item=>item.id!==rankingDelete.dataset.rankingDelete);try{await saveSettings();render();showMessage("Ranking eliminado.");}catch(error){rankings=old;showMessage("No se pudo guardar: "+error.message);}return;}
   const rankingAdd=event.target.closest("[data-ranking-add-game]");
-  if(rankingAdd){const ranking=rankings.find(item=>item.id===rankingAdd.dataset.rankingAddGame);const select=document.querySelector('[data-ranking-select="'+CSS.escape(rankingAdd.dataset.rankingAddGame)+'"]');if(ranking&&select?.value){ranking.gameIds=[...(ranking.gameIds||[]),select.value];await saveSettings();render();}return;}
+  if(rankingAdd){const ranking=rankings.find(item=>item.id===rankingAdd.dataset.rankingAddGame);const select=rankingAdd.closest(".ranking-card")?.querySelector("[data-ranking-select]");if(ranking&&select?.value){ranking.gameIds=[...(ranking.gameIds||[]),select.value];await saveSettings();render();}else showMessage("Selecciona un juego para añadirlo.");return;}
   const rankingRemove=event.target.closest("[data-ranking-remove]");
   if(rankingRemove){const ranking=rankings.find(item=>item.id===rankingRemove.dataset.rankingRemove);if(ranking){ranking.gameIds=ranking.gameIds.filter(id=>id!==rankingRemove.dataset.gameId);await saveSettings();render();}return;}
   const rankingMove=event.target.closest("[data-ranking-up], [data-ranking-down]");
