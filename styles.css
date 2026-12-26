@@ -165,6 +165,8 @@
 
 /* Iconografía de estados y datos visibles en las tarjetas de juego */
 .status-icon{font-size:12px;vertical-align:-1px}
-.status-stat-icon{font-size:19px;line-height:1;align-self:start}
+.status-stat-icon{position:absolute;top:15px;left:15px;font-size:19px;line-height:1}
+.status-name{padding-left:27px}
+.status-wishlist{--status-color:#c084fc}
 .hours-value{font-size:11px;font-variant-numeric:tabular-nums}
 .pill.wishlist{background:#40345b;color:#e9d5ff}
