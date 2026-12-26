@@ -272,7 +272,7 @@ test("rechaza URLs externas que no sean http o https", async ({ page }) => {
 
 test("tarjetas abren el detalle directamente",async({page})=>{await page.goto("/");await page.locator('button[data-view="library"]').click();const c=page.locator(".card").first();await expect(c.locator("[data-edit],[data-details]")).toHaveCount(0);await c.click();await expect(page.locator("#detail-dialog")).toBeVisible();});
 test("las filas de ranking abren el detalle",async({page})=>{await page.goto("/");await page.getByRole("button",{name:/Rankings/}).click();await page.locator("#ranking-name").fill("Ranking navegable");await page.locator("#ranking-mode").selectOption("manual");await page.getByRole("button",{name:"＋ Crear ranking"}).click();const r=page.locator(".ranking-card",{hasText:"Ranking navegable"});await r.locator("[data-ranking-select]").selectOption("hollow-knight");await r.locator("[data-ranking-add-game]").click();await r.locator("[data-ranking-game='hollow-knight']").click();await expect(page.locator("#detail-content h2")).toHaveText("Hollow Knight");});
-test("exporta CSV e importa una fila CSV",async({page})=>{await page.goto("/");await page.locator('button[data-view="admin"]').click();const dp=page.waitForEvent("download");await page.locator("[data-export='csv']").click();expect((await dp).suggestedFilename()).toContain(".csv");page.once("dialog",d=>d.accept());await page.locator("#import-file").setInputFiles({name:"games.csv",mimeType:"text/csv",buffer:Buffer.from('title,status,genres\n"Juego importado",playing,Metroidvania')});await page.locator('button[data-view="library"]').click();await expect(page.locator("#list .game-card",{hasText:"Juego importado"})).toBeVisible();});
+test("exporta CSV e importa una fila CSV",async({page})=>{await page.goto("/");await page.locator('button[data-view="admin"]').click();const dp=page.waitForEvent("download");await page.locator("[data-export='csv']").click();expect((await dp).suggestedFilename()).toContain(".csv");const dialogPromise=page.waitForEvent("dialog");await page.locator("#import-file").setInputFiles({name:"games.csv",mimeType:"text/csv",buffer:Buffer.from('title,status,genres\n"Juego importado",playing,Metroidvania')});await (await dialogPromise).accept();await expect(page.locator("#app-notice")).toContainText("Importación completada");await page.locator('button[data-view="library"]').click();await expect(page.locator("#list .game-card",{hasText:"Juego importado"})).toBeVisible();});
 
 
 test("importación y exportación solo aparecen en Administración",async({page})=>{
@@ -292,8 +292,10 @@ test("importación y exportación solo aparecen en Administración",async({page}
 test("importa una lista TXT con un juego por línea",async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
- page.once("dialog",d=>d.accept());
+ const dialogPromise=page.waitForEvent("dialog");
  await page.locator("#import-file").setInputFiles({name:"lista.txt",mimeType:"text/plain",buffer:Buffer.from("Hollow Knight\\n- Celeste\\n3. Hades")});
+ await (await dialogPromise).accept();
+ await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await page.locator('button[data-view="library"]').click();
  await expect(page.locator("#list .game-card")).toContainText(["Hollow Knight","Celeste","Hades"]);
 });
@@ -304,6 +306,8 @@ test("importa XML con campos traducidos y mapea título, estado y plataforma",as
  page.once("dialog",d=>d.accept());
  const xml='<games><game><nombre>Juego XML</nombre><estado>playing</estado><plataforma>Xbox Series S</plataforma><generos>Metroidvania;Acción</generos><nota>8.5</nota></game></games>';
  await page.locator("#import-file").setInputFiles({name:"biblioteca.xml",mimeType:"application/xml",buffer:Buffer.from(xml)});
+ await (await dialogPromise).accept();
+ await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await page.locator('button[data-view="library"]').click();
  const card=page.locator("#list .game-card",{hasText:"Juego XML"});
  await expect(card).toBeVisible();
@@ -318,8 +322,10 @@ test("importa XML con campos traducidos y mapea título, estado y plataforma",as
 test("importa CSV con separador punto y coma y encabezados alternativos",async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
- page.once("dialog",d=>d.accept());
+ const dialogPromise=page.waitForEvent("dialog");
  await page.locator("#import-file").setInputFiles({name:"juegos.csv",mimeType:"text/csv",buffer:Buffer.from("Nombre;Estado;Plataforma;Género\\nJuego CSV;playing;Xbox Series S;Metroidvania")});
+ await (await dialogPromise).accept();
+ await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await page.locator('button[data-view="library"]').click();
  await expect(page.locator("#list .game-card",{hasText:"Juego CSV"})).toBeVisible();
 });
