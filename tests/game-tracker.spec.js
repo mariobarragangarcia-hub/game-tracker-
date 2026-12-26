@@ -175,8 +175,8 @@ test("guarda progreso, objetivos y recursos externos en la ficha", async ({ page
   await page.getByRole("button", { name: "＋ Añadir juego" }).click();
   await page.locator("#title").fill("Juego con progreso y recursos");
   await page.locator("#progress").fill("42");
-  await page.locator("#objectives").fill("○ Derrotar al guardián\\n✓ Encontrar el mapa");
-  await page.locator("#resources").fill("Guía | Guía completa | https://example.com/guia | Recorrido\\nMapa | Mapa interactivo | https://example.com/mapa | Zonas");
+  await page.locator("#objectives").fill("○ Derrotar al guardián\n✓ Encontrar el mapa");
+  await page.locator("#resources").fill("Guía | Guía completa | https://example.com/guia | Recorrido\nMapa | Mapa interactivo | https://example.com/mapa | Zonas");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.getByRole("button", { name: /Mi biblioteca/ }).click();
   const card = page.locator(".card", { hasText: "Juego con progreso y recursos" });
