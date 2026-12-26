@@ -155,6 +155,7 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
   const manual = page.locator(".ranking-card", { hasText: "Mi top personal" });
   await manual.locator("[data-ranking-select]").selectOption("hollow-knight");
   await manual.locator("[data-ranking-add-game]").click();
+  await expect(manual.locator(".ranking-game b")).toHaveText("Hollow Knight");
   await manual.locator("[data-ranking-select]").selectOption("sotn");
   await expect(manual.locator("[data-ranking-select]")).toHaveValue("sotn");
   await manual.locator("[data-ranking-add-game]").click();
