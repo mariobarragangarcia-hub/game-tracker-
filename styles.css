@@ -112,3 +112,29 @@
 .status-legend b{font-variant-numeric:tabular-nums}
 @media(max-width:700px){.status-chart{grid-template-columns:120px minmax(0,1fr);gap:12px;padding-top:14px}.status-donut{width:112px}.status-donut strong{font-size:21px}.status-legend{gap:7px}.status-legend>div{font-size:10px;gap:6px}}
 @media(max-width:360px){.status-chart{grid-template-columns:1fr}.status-donut{width:130px}}
+
+
+/* Rankings personalizables */
+.ranking-builder{margin-bottom:16px}
+.ranking-builder h2,.ranking-card h2{font-size:16px;margin:0}
+.ranking-form{padding:14px 0 0;display:grid;gap:12px}
+.ranking-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ranking-form input,.ranking-form select,.ranking-add select{width:100%;min-width:0;background:#11131d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}
+.ranking-form>button{justify-self:start}
+.ranking-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ranking-card{min-width:0}
+.ranking-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.ranking-head small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.ranking-list{display:grid}
+.ranking-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);min-width:0}
+.ranking-position{font-size:17px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;width:27px}
+.ranking-game{display:grid;gap:3px;min-width:0;flex:1}
+.ranking-game b{font-size:12px;overflow-wrap:anywhere}
+.ranking-game small{font-size:10px;color:var(--muted)}
+.ranking-score{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ranking-actions{white-space:nowrap}
+.ranking-add{display:flex;gap:8px;padding-top:12px}
+.ranking-add select{flex:1}
+@media(max-width:850px){.ranking-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.ranking-grid{grid-template-columns:1fr}.ranking-form-grid{grid-template-columns:1fr 1fr}.ranking-builder{padding:15px}.ranking-card{padding:15px}}
+@media(max-width:380px){.ranking-form-grid{grid-template-columns:1fr}.ranking-row{gap:7px}.ranking-actions .small{padding:5px}}
