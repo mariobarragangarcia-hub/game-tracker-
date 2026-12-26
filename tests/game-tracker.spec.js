@@ -238,14 +238,15 @@ test("añade juegos a deseados, muestra icono, avance y horas y los excluye de e
   await expect(card.locator(".game-progress")).toContainText("25%");
   await expect(card.locator(".hours-value")).toContainText("0.0 h");
 
-  await card.locator("[data-edit]").click();
+  await page.getByRole("button", { name: /Estadísticas/ }).click();
+  await expect(page.locator(".overview-card").first()).toContainText("JUEGOS EN COLECCIÓN");
+  await expect(page.locator(".overview-card").first()).toContainText("1 en deseados");
+
+  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator(".card", { hasText: "Juego en deseados" }).locator("[data-edit]").click();
   await page.locator("#status").selectOption("playing");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await expect(page.locator(".card", { hasText: "Juego en deseados" }).locator(".pill")).toContainText("Jugando");
-
-  await page.getByRole("button", { name: /Estadísticas/ }).click();
-  await expect(page.locator(".overview-card").first()).toContainText("JUEGOS EN COLECCIÓN");
-  await expect(page.locator(".overview-card").first()).toContainText("0 en deseados");
 });
 
 test("rechaza URLs externas que no sean http o https", async ({ page }) => {
