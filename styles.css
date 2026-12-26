@@ -141,3 +141,32 @@
 
 /* Progreso, objetivos y recursos por partida */
 .game-progress{margin-top:12px}.progress-label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:11px;color:var(--muted)}.progress-label b{color:var(--text);font-size:12px}.progress-track{height:7px;background:#303244;border-radius:20px;overflow:hidden;margin-top:7px}.progress-track span{display:block;height:100%;background:linear-gradient(90deg,#5eead4,#a78bfa);border-radius:20px}.progress-large{height:10px;margin-top:10px}.field-help{font-size:10px;color:var(--muted);line-height:1.45}.detail-dialog{width:min(650px,calc(100% - 24px));padding:0}.detail-shell{padding:22px;display:grid;gap:18px}.detail-title{display:flex;justify-content:space-between;align-items:center;gap:12px}.detail-title h2{margin:0 0 8px;font-size:21px}.detail-section{border-top:1px solid var(--line);padding-top:15px}.detail-section h3{font-size:14px;margin:0 0 10px}.objective-list,.resource-list{display:grid;gap:7px}.objective-item,.resource-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#141622;color:var(--text);text-align:left;text-decoration:none}.objective-item{width:100%;cursor:pointer;font:inherit}.objective-item>span:first-child{width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;color:var(--cyan);flex-shrink:0}.objective-done{text-decoration:line-through;color:var(--muted)}.resource-item{justify-content:space-between}.resource-item>span:first-child{display:grid;gap:4px;min-width:0}.resource-item small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.detail-notes{white-space:pre-wrap;line-height:1.55;color:#d5d6e0;margin:0}@media(max-width:500px){.detail-shell{padding:17px}.detail-title{align-items:flex-start}.detail-title h2{font-size:18px}}
+
+/* Ficha detallada por pestañas */
+.detail-tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);margin:18px 0 14px;padding-bottom:8px}
+.detail-tab{background:transparent;color:var(--muted);border:1px solid transparent;border-radius:9px;padding:9px 13px;white-space:nowrap}
+.detail-tab.active{background:#29263d;color:var(--text);border-color:#5b4b83}
+.detail-panel{display:none}.detail-panel.active{display:block}
+.detail-cover{width:100%;max-height:230px;object-fit:contain;object-position:left center;border-radius:12px;margin:6px 0 14px}
+.detail-summary{line-height:1.65;color:#d7d8e4;white-space:pre-wrap;margin:12px 0 18px}
+.detail-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.detail-field{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}
+.detail-field small{display:block;color:var(--muted);margin-bottom:5px}.detail-field b{display:block;overflow-wrap:anywhere;font-weight:600}
+.progress-slider{width:100%;accent-color:var(--accent);margin:12px 0;cursor:pointer}
+.progress-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.annex-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.annex-heading h3{margin:0 0 5px}
+.annex-form{padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0}.annex-form[hidden]{display:none}
+.resource-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.resource-item>a{display:flex;justify-content:space-between;gap:12px;flex:1;min-width:180px;color:inherit;text-decoration:none}
+.annex-actions{display:flex;gap:6px}
+.detail-websites{display:grid;gap:8px;margin:16px 0}.detail-websites a{color:var(--accent)}
+@media(max-width:520px){.detail-fields{grid-template-columns:1fr}.annex-heading{align-items:flex-start;flex-direction:column}.detail-tabs{margin-top:12px}.detail-tab{padding:8px 10px}}
+
+
+/* Iconografía de estados y datos visibles en las tarjetas de juego */
+.status-icon{font-size:12px;vertical-align:-1px}
+.status-stat-icon{position:absolute;top:15px;left:15px;font-size:19px;line-height:1}
+.status-name{padding-left:27px}
+.status-wishlist{--status-color:#c084fc}
+.hours-value{font-size:11px;font-variant-numeric:tabular-nums}
+.pill.wishlist{background:#40345b;color:#e9d5ff}
