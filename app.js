@@ -495,6 +495,9 @@ function applyIGDBGame(index) {
     $("#difficulty").value = existing.difficulty || "";
     $("#startedAt").value = existing.startedAt || "";
     $("#completedAt").value = existing.completedAt || "";
+    $("#progress").value = existing.progress ?? "";
+    $("#objectives").value = (existing.objectives || []).map(item => (item.done ? "✓ " : "○ ") + item.title).join("\n");
+    $("#resources").value = (existing.resources || []).map(item => [item.type,item.title,item.url,item.description || ""].join(" | ")).join("\n");
     $("#igdbId").value = game.igdbId || existing.igdbId || "";
     showMessage("El juego ya estaba en tu biblioteca. Se conservarán tus datos personales.");
   } else {
