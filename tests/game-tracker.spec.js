@@ -168,3 +168,39 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
   const restored = page.locator(".ranking-card", { hasText: "Mi top personal" });
   await expect(restored.locator(".ranking-game b").first()).toHaveText("Castlevania: Symphony of the Night");
 });
+
+
+test("guarda progreso, objetivos y recursos externos en la ficha", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con progreso y recursos");
+  await page.locator("#progress").fill("42");
+  await page.locator("#objectives").fill("○ Derrotar al guardián\\n✓ Encontrar el mapa");
+  await page.locator("#resources").fill("Guía | Guía completa | https://example.com/guia | Recorrido\\nMapa | Mapa interactivo | https://example.com/mapa | Zonas");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  const card = page.locator(".card", { hasText: "Juego con progreso y recursos" });
+  await expect(card.locator(".game-progress")).toContainText("42%");
+  await card.getByRole("button", { name: "Ficha" }).click();
+  await expect(page.locator("#detail-content")).toContainText("42%");
+  await expect(page.locator("#detail-content")).toContainText("Derrotar al guardián");
+  await expect(page.locator("#detail-content a")).toHaveCount(2);
+  await page.locator('[data-objective-toggle="0"]').click();
+  await expect(page.locator('[data-objective-toggle="0"]')).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator(".card", { hasText: "Juego con progreso y recursos" }).getByRole("button", { name: "Ficha" }).click();
+  await expect(page.locator("#detail-content")).toContainText("42%");
+  await expect(page.locator('[data-objective-toggle="0"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#detail-content a")).toHaveCount(2);
+});
+
+test("rechaza URLs externas que no sean http o https", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Juego URL inválida");
+  await page.locator("#resources").fill("Truco | URL peligrosa | javascript:alert(1) | No debe guardarse");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#app-notice")).toContainText("URL no válida");
+  await expect(page.locator("#dlg")).toBeVisible();
+});
