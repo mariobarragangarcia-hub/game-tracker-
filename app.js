@@ -27,6 +27,16 @@ function mergeCatalogs(saved) {
  });
  return result;
 }
+function syncLegacyCatalogs() {
+ const add=(key,id,label)=>{if(!id)return;const list=catalogs[key]||(catalogs[key]=[]);if(!list.some(item=>item.id===id))list.push({id,label:label||id,active:true});};
+ games.forEach(game=>{
+  add("statuses",game.status||"untracked",names[game.status]||game.status||"Sin estado");
+  add("platforms",game.platform,game.platform);
+  (Array.isArray(game.genres)?game.genres:[]).forEach(value=>add("genres",value,value));
+  add("developers",game.developer,game.developer);
+  add("publishers",game.publisher,game.publisher);
+ });
+}
 function catalogItems(key,all=false){return (catalogs?.[key]||[]).filter(item=>all||item.active);}
 function catalogOptions(key,selected,empty=false){return (empty?'<option value="">Sin especificar</option>':"")+catalogItems(key).map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label)+'</option>').join("");}
 function readSettings(){return new Promise((resolve,reject)=>{if(!db)return resolve(null);const r=db.transaction(SETTINGS_STORE,"readonly").objectStore(SETTINGS_STORE).get("main");r.onsuccess=()=>resolve(r.result?.catalogs||null);r.onerror=()=>reject(r.error);});}
@@ -145,6 +155,7 @@ async function init() {
     let savedCatalogs = await readSettings();
     if (!savedCatalogs) { try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {} }
     catalogs = mergeCatalogs(savedCatalogs);
+    syncLegacyCatalogs();
     names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
     if (!stored.length || merged.added) await persist(games);
     if (!savedCatalogs) await saveSettings();
@@ -157,6 +168,7 @@ async function init() {
     try {
       let savedCatalogs = null; try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {}
       catalogs = mergeCatalogs(savedCatalogs);
+      syncLegacyCatalogs();
       names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
       localStorage.setItem("gt-games", JSON.stringify(games));
       if (!savedCatalogs) localStorage.setItem("gt-catalogs",JSON.stringify(catalogs));
