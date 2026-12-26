@@ -129,7 +129,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
   await expect(page.locator(".catalog-item", { hasText: "En espera externa" })).toBeVisible();
 
   await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  await page.locator('[data-edit]').last().click();
+  await page.locator(".card", { hasText: "Juego con catálogos propios" }).locator("[data-edit]").click();
   await expect(page.locator("#platform")).toHaveValue("Steam Deck");
   await expect(page.locator("#status")).toHaveValue("en-espera-externa");
 });
