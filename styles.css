@@ -170,3 +170,5 @@
 .status-wishlist{--status-color:#c084fc}
 .hours-value{font-size:11px;font-variant-numeric:tabular-nums}
 .pill.wishlist{background:#40345b;color:#e9d5ff}
+
+.game-card,.ranking-row[data-ranking-game]{cursor:pointer}.game-card:focus-visible,.ranking-row[data-ranking-game]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.game-card:hover{border-color:var(--accent)}.ranking-row[data-ranking-game]:hover .ranking-game b{color:var(--accent)}.export-toolbar{flex-wrap:wrap}
