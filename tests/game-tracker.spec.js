@@ -184,8 +184,7 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   await expect(page.locator('[data-detail-tab="info"]')).toHaveClass(/active/);
   await page.locator('[data-detail-tab="play"]').click();
   await expect(page.locator("#detail-progress")).toHaveValue("42");
-  await page.locator("#detail-progress").fill("67");
-  await page.locator("#detail-progress").dispatchEvent("change");
+  await page.locator("#detail-progress").evaluate(el => { el.value = "67"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect(page.locator("#detail-progress-value")).toHaveText("67%");
   await expect(page.locator('[data-objective-toggle="0"]')).toContainText("Derrotar al guardián");
   await page.locator('[data-detail-tab="annexes"]').click();
