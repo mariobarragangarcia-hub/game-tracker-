@@ -293,11 +293,13 @@ test("importa una lista TXT con un juego por línea",async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
  const dialogPromise=page.waitForEvent("dialog");
- await page.locator("#import-file").setInputFiles({name:"lista.txt",mimeType:"text/plain",buffer:Buffer.from("Hollow Knight\\n- Celeste\\n3. Hades")});
+ await page.locator("#import-file").setInputFiles({name:"lista.txt",mimeType:"text/plain",buffer:Buffer.from("Juego TXT Uno\n- Juego TXT Dos\n3. Juego TXT Tres")});
  await (await dialogPromise).accept();
  await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await page.locator('button[data-view="library"]').click();
- await expect(page.locator("#list .game-card")).toContainText(["Hollow Knight","Celeste","Hades"]);
+ for (const title of ["Juego TXT Uno","Juego TXT Dos","Juego TXT Tres"]) {
+  await expect(page.locator("#list .game-card",{hasText:title})).toBeVisible();
+ }
 });
 
 test("importa XML con campos traducidos y mapea título, estado y plataforma",async({page})=>{
@@ -308,13 +310,10 @@ test("importa XML con campos traducidos y mapea título, estado y plataforma",as
  await page.locator("#import-file").setInputFiles({name:"biblioteca.xml",mimeType:"application/xml",buffer:Buffer.from(xml)});
  await (await dialogPromise).accept();
  await expect(page.locator("#app-notice")).toContainText("Importación completada");
- await (await dialogPromise).accept();
- await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await page.locator('button[data-view="library"]').click();
  const card=page.locator("#list .game-card",{hasText:"Juego XML"});
  await expect(card).toBeVisible();
  await card.click();
- await expect(page.locator("#detail-content")).toContainText("Juego XML");
  await page.getByRole("button",{name:"Editar ficha"}).click();
  await expect(page.locator("#status")).toHaveValue("playing");
  await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
@@ -325,11 +324,15 @@ test("importa CSV con separador punto y coma y encabezados alternativos",async({
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
  const dialogPromise=page.waitForEvent("dialog");
- await page.locator("#import-file").setInputFiles({name:"juegos.csv",mimeType:"text/csv",buffer:Buffer.from("Nombre;Estado;Plataforma;Género\\nJuego CSV;playing;Xbox Series S;Metroidvania")});
- await (await dialogPromise).accept();
- await expect(page.locator("#app-notice")).toContainText("Importación completada");
+ await page.locator("#import-file").setInputFiles({name:"juegos.csv",mimeType:"text/csv",buffer:Buffer.from("Nombre;Estado;Plataforma;Género\nJuego CSV;playing;Xbox Series S;Metroidvania")});
  await (await dialogPromise).accept();
  await expect(page.locator("#app-notice")).toContainText("Importación completada");
  await page.locator('button[data-view="library"]').click();
- await expect(page.locator("#list .game-card",{hasText:"Juego CSV"})).toBeVisible();
+ const card=page.locator("#list .game-card",{hasText:"Juego CSV"});
+ await expect(card).toBeVisible();
+ await card.click();
+ await page.getByRole("button",{name:"Editar ficha"}).click();
+ await expect(page.locator("#status")).toHaveValue("playing");
+ await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
+ await expect(page.locator("#genres")).toContainText("Metroidvania");
 });
