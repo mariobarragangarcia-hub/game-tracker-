@@ -200,13 +200,14 @@ function card(game) {
     game.platform && game.platform !== "Sin especificar" ? game.platform : "",
     game.developer || ""
   ].filter(Boolean).join(" · ");
+  const progress = game.progress == null || game.progress === "" ? "" : '<div class="game-progress"><div class="progress-label"><span>Progreso</span><b>' + Number(game.progress) + '%</b></div><div class="progress-track"><span style="width:' + Math.max(0,Math.min(100,Number(game.progress))) + '%"></span></div></div>';
   return '<article class="card">' + cover +
     '<div class="info"><div class="title">' + esc(game.title) + '</div>' +
     '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div>' +
     '<div class="bottom"><span class="pill ' + esc(game.status) + '">' + esc(names[game.status] || "Sin estado") + '</span>' +
-    (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : "") + '</div>' +
+    (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : "") + '</div>' + progress +
     '<div class="bottom"><span class="meta">' + (game.hours ? esc(game.hours) + " h" : "") + '</span>' +
-    '<span><button class="small" data-edit="' + esc(game.id) + '">Editar</button> ' +
+    '<span><button class="small" data-details="' + esc(game.id) + '">Ficha</button> <button class="small" data-edit="' + esc(game.id) + '">Editar</button> ' +
     '<button class="small" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button></span></div></div></article>';
 }
 
@@ -321,6 +322,42 @@ function render() {
   );
 }
 
+function parseObjectives(value, previous = []) {
+  return String(value || "").split("\n").map(line => line.trim()).filter(Boolean).map(line => {
+    const done = /^[✓✔xX]\s*/.test(line);
+    const title = line.replace(/^[✓✔xX○◯-]\s*/, "").trim();
+    const old = previous.find(item => item.title === title);
+    return { id: old?.id || crypto.randomUUID(), title, done };
+  }).filter(item => item.title);
+}
+function parseResources(value, previous = []) {
+  return String(value || "").split("\n").map(line => line.trim()).filter(Boolean).map(line => {
+    const [type, title, url, ...description] = line.split("|").map(part => part.trim());
+    const old = previous.find(item => item.url === url);
+    return { id: old?.id || crypto.randomUUID(), type: type || "Otro", title: title || url, url: url || "", description: description.join(" | ") };
+  });
+}
+function isSafeExternalUrl(value) {
+  try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol); }
+  catch { return false; }
+}
+function showGameDetails(id) {
+  const game = games.find(item => item.id === id);
+  if (!game) return;
+  const objectives = game.objectives || [], resources = game.resources || [];
+  $("#detail-dialog").dataset.gameId = game.id;
+  const progress = game.progress == null ? "Sin registrar" : Number(game.progress) + "%";
+  $("#detail-content").innerHTML =
+    '<div class="detail-title"><div><h2>' + esc(game.title) + '</h2><span class="pill ' + esc(game.status) + '">' + esc(names[game.status] || "Sin estado") + '</span></div><button class="small" data-edit="' + esc(game.id) + '">Editar ficha</button></div>' +
+    '<section class="detail-section"><div class="progress-label"><h3>Progreso de la partida</h3><b>' + esc(progress) + '</b></div>' +
+    (game.progress == null ? '<p class="muted-note">Todavía no has indicado un porcentaje.</p>' : '<div class="progress-track progress-large"><span style="width:' + Math.max(0,Math.min(100,Number(game.progress))) + '%"></span></div>') + '</section>' +
+    '<section class="detail-section"><h3>Objetivos</h3>' +
+    (objectives.length ? '<div class="objective-list">' + objectives.map((item,index) => '<button class="objective-item" data-objective-toggle="' + index + '" aria-pressed="' + Boolean(item.done) + '"><span>' + (item.done ? "✓" : "○") + '</span><span class="' + (item.done ? "objective-done" : "") + '">' + esc(item.title) + '</span></button>').join("") + '</div>' : '<p class="muted-note">No has añadido objetivos. Puedes incorporarlos al editar la ficha.</p>') + '</section>' +
+    '<section class="detail-section"><h3>Guías y recursos</h3>' +
+    (resources.length ? '<div class="resource-list">' + resources.map(item => '<a class="resource-item" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer"><span><b>' + esc(item.title) + '</b><small>' + esc(item.type) + (item.description ? ' · ' + esc(item.description) : '') + '</small></span><span aria-hidden="true">↗</span></a>').join("") + '</div>' : '<p class="muted-note">Todavía no hay guías ni enlaces guardados.</p>') + '</section>' +
+    (game.notes ? '<section class="detail-section"><h3>Notas personales</h3><p class="detail-notes">' + esc(game.notes) + '</p></section>' : '');
+  $("#detail-dialog").showModal();
+}
 function form(game) {
   $("#game-form").reset();
   $("#id").value = game?.id || "";
@@ -336,6 +373,9 @@ function form(game) {
     if (game && game[key] != null) $("#" + key).value = game[key];
   });
   $("#genres").value = (game?.genres || []).join(", ");
+  $("#progress").value = game?.progress ?? "";
+  $("#objectives").value = (game?.objectives || []).map(item => (item.done ? "✓ " : "○ ") + item.title).join("\n");
+  $("#resources").value = (game?.resources || []).map(item => [item.type,item.title,item.url,item.description || ""].join(" | ")).join("\n");
   $("#genre-options").innerHTML = catalogItems("genres").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
   $("#developer-options").innerHTML = catalogItems("developers").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
   $("#dlg").showModal();
@@ -362,6 +402,9 @@ async function submit(event) {
     genres: $("#genres").value.split(",").map((item) => item.trim()).filter(Boolean),
     rating: ratingText === "" ? null : Number(ratingText),
     hours: hoursText === "" ? null : Number(hoursText),
+    progress: $("#progress").value === "" ? null : Number($("#progress").value),
+    objectives: parseObjectives($("#objectives").value, old?.objectives || []),
+    resources: parseResources($("#resources").value, old?.resources || []),
     cover: $("#cover").value.trim(),
     notes: $("#notes").value,
     createdAt: old?.createdAt || new Date().toISOString(),
@@ -370,6 +413,12 @@ async function submit(event) {
   if (!updated.title) return showMessage("Escribe el título del juego.");
   if (updated.rating != null && (updated.rating < 0 || updated.rating > 10)) {
     return showMessage("La valoración debe estar entre 0 y 10.");
+  }
+  if (updated.progress != null && (!Number.isInteger(updated.progress) || updated.progress < 0 || updated.progress > 100)) {
+    return showMessage("El progreso debe ser un número entero entre 0 y 100.");
+  }
+  if (updated.resources.some(item => !isSafeExternalUrl(item.url))) {
+    return showMessage("Hay una URL no válida. Utiliza una dirección http o https completa.");
   }
   const previous = games;
   games = old ? games.map((game) => game.id === id ? updated : game) : [...games, updated];
@@ -656,12 +705,26 @@ document.addEventListener("click", async (event) => {
     render();
     return;
   }
+  const detailButton = event.target.closest("[data-details]");
+  if (detailButton) { showGameDetails(detailButton.dataset.details); return; }
+  const objectiveButton = event.target.closest("[data-objective-toggle]");
+  if (objectiveButton) {
+    const game = games.find(item => item.id === $("#detail-dialog").dataset.gameId);
+    if (game) {
+      const index = Number(objectiveButton.dataset.objectiveToggle), previous = game.objectives[index]?.done;
+      game.objectives[index].done = !previous;
+      try { await save(); showGameDetails(game.id); }
+      catch (error) { game.objectives[index].done = previous; showMessage("No se pudo guardar el objetivo: " + error.message); }
+    }
+    return;
+  }
   const edit = event.target.closest("[data-edit]");
   if (edit) {
     const game = games.find((item) => item.id === edit.dataset.edit);
-    if (game) form(game);
+    if (game) { $("#detail-dialog").close(); form(game); }
     return;
   }
+  if (event.target.closest("#detail-close")) { $("#detail-dialog").close(); return; }
   const remove = event.target.closest("[data-del]");
   if (remove) {
     const game = games.find((item) => item.id === remove.dataset.del);
