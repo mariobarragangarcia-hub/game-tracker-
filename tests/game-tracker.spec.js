@@ -6,10 +6,11 @@ test("edita un juego y conserva los cambios después de recargar", async ({ page
 
   await page.goto("/");
   await expect(page.locator("#heading")).toHaveText("Resumen");
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator('button[data-view="library"]').click();
   await expect(page.locator(".card").first()).toBeVisible();
 
-  await page.locator("[data-edit]").first().click();
+  await page.locator(".card").first().click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#dlg")).toBeVisible();
   const editedTitle = "Juego editado - prueba automática";
   await page.locator("#title").fill(editedTitle);
@@ -20,7 +21,7 @@ test("edita un juego y conserva los cambios después de recargar", async ({ page
   await expect(page.locator(".card .title", { hasText: editedTitle })).toBeVisible();
 
   await page.reload();
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator('button[data-view="library"]').click();
   await expect(page.locator(".card .title", { hasText: editedTitle })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
@@ -34,11 +35,11 @@ test("añade un juego y lo mantiene tras recargar", async ({ page }) => {
   await page.getByRole("button", { name: "Guardar juego" }).click();
 
   await expect(page.locator("#dlg")).not.toBeVisible();
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator('button[data-view="library"]').click();
   await expect(page.locator(".card .title", { hasText: "Nuevo juego - prueba automática" })).toBeVisible();
 
   await page.reload();
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator('button[data-view="library"]').click();
   await expect(page.locator(".card .title", { hasText: "Nuevo juego - prueba automática" })).toBeVisible();
 });
 
@@ -68,10 +69,11 @@ test("actualiza una biblioteca antigua sin borrar juegos ni duplicar títulos", 
   });
 
   await page.reload();
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator('button[data-view="library"]').click();
   await expect(page.locator(".card")).toHaveCount(15);
   await expect(page.locator(".card .title", { hasText: "Hollow Knight" })).toBeVisible();
-  await page.locator("[data-edit='hollow-knight']").click();
+  await page.locator(".card[data-game-card='hollow-knight']").click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#notes")).toHaveValue("Nota personal conservada");
 });
 
@@ -95,8 +97,9 @@ test("guarda los nuevos campos de ficha y los recupera al editar", async ({ page
   await page.locator("#completedAt").fill("2026-02-01");
   await page.getByRole("button", { name: "Guardar juego" }).click();
 
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  await page.locator("[data-edit]").last().click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Ficha ampliada - prueba" }).click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#developer")).toHaveValue("Estudio de prueba");
   await expect(page.locator("#releaseYear")).toHaveValue("2024");
   await expect(page.locator("#difficulty")).toHaveValue("hard");
@@ -129,8 +132,9 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
   await expect(page.locator(".catalog-item", { hasText: "Steam Deck" })).toBeVisible();
   await expect(page.locator(".catalog-item", { hasText: "En espera externa" })).toBeVisible();
 
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  await page.locator(".card", { hasText: "Juego con catálogos propios" }).locator("[data-edit]").click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego con catálogos propios" }).click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#platform")).toHaveValue("Steam Deck");
   await expect(page.locator("#status")).toHaveValue("en-espera-externa");
 });
@@ -177,10 +181,10 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   await page.locator("#progress").fill("42");
   await page.locator("#objectives").fill("○ Derrotar al guardián\\n✓ Encontrar el mapa");
   await page.getByRole("button", { name: "Guardar juego" }).click();
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator('button[data-view="library"]').click();
   const card = page.locator(".card", { hasText: "Juego con anexos y progreso" });
   await expect(card.locator(".game-progress")).toContainText("42%");
-  await card.getByRole("button", { name: "Ficha" }).click();
+  await card.click();
   await expect(page.locator('[data-detail-tab="info"]')).toHaveClass(/active/);
   await page.locator('[data-detail-tab="play"]').click();
   await expect(page.locator("#detail-progress")).toHaveValue("42");
@@ -197,8 +201,8 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   await expect(page.locator("#detail-content a[href='https://example.com/guia']")).toBeVisible();
   await expect(page.locator("#detail-content")).toContainText("Guía completa");
   await page.reload();
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  await page.locator(".card", { hasText: "Juego con anexos y progreso" }).getByRole("button", { name: "Ficha" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego con anexos y progreso" }).click();
   await page.locator('[data-detail-tab="play"]').click();
   await expect(page.locator("#detail-progress")).toHaveValue("67");
   await page.locator('[data-detail-tab="annexes"]').click();
@@ -210,8 +214,8 @@ test("permite editar y eliminar anexos de una ficha", async ({ page }) => {
   await page.getByRole("button", { name: "＋ Añadir juego" }).click();
   await page.locator("#title").fill("Juego con anexo editable");
   await page.getByRole("button", { name: "Guardar juego" }).click();
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  await page.locator(".card", { hasText: "Juego con anexo editable" }).getByRole("button", { name: "Ficha" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego con anexo editable" }).click();
   await page.locator('[data-detail-tab="annexes"]').click();
   await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
   await page.locator("#annex-title").fill("Recurso inicial");
@@ -231,7 +235,7 @@ test("añade juegos a deseados, muestra icono, avance y horas y los excluye de e
   await page.locator("#hours").fill("0");
   await page.getByRole("button", { name: "Guardar juego" }).click();
 
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
+  await page.locator('button[data-view="library"]').click();
   const card = page.locator(".card", { hasText: "Juego en deseados" });
   await expect(card.locator(".pill")).toContainText("En deseados");
   await expect(card.locator(".status-icon")).toHaveText("⭐");
@@ -242,8 +246,9 @@ test("añade juegos a deseados, muestra icono, avance y horas y los excluye de e
   await expect(page.locator(".overview-card").first()).toContainText("JUEGOS EN COLECCIÓN");
   await expect(page.locator(".overview-card").first()).toContainText("1 en deseados");
 
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  await page.locator(".card", { hasText: "Juego en deseados" }).locator("[data-edit]").click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego en deseados" }).click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
   await page.locator("#status").selectOption("playing");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await expect(page.locator(".card", { hasText: "Juego en deseados" }).locator(".pill")).toContainText("Jugando");
@@ -254,8 +259,8 @@ test("rechaza URLs externas que no sean http o https", async ({ page }) => {
   await page.getByRole("button", { name: "＋ Añadir juego" }).click();
   await page.locator("#title").fill("Juego URL inválida");
   await page.getByRole("button", { name: "Guardar juego" }).click();
-  await page.getByRole("button", { name: /Mi biblioteca/ }).click();
-  await page.locator(".card", { hasText: "Juego URL inválida" }).getByRole("button", { name: "Ficha" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego URL inválida" }).click();
   await page.locator("[data-detail-tab=annexes]").click();
   await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
   await page.locator("#annex-title").fill("URL FTP");
@@ -263,4 +268,22 @@ test("rechaza URLs externas que no sean http o https", async ({ page }) => {
   await page.getByRole("button", { name: "Guardar anexo" }).click();
   await expect(page.locator("#app-notice")).toContainText("URL http o https");
   await expect(page.locator("#annex-form")).toBeVisible();
+});
+
+test("tarjetas abren el detalle directamente",async({page})=>{await page.goto("/");await page.locator('button[data-view="library"]').click();const c=page.locator(".card").first();await expect(c.locator("[data-edit],[data-details]")).toHaveCount(0);await c.click();await expect(page.locator("#detail-dialog")).toBeVisible();});
+test("las filas de ranking abren el detalle",async({page})=>{await page.goto("/");await page.getByRole("button",{name:/Rankings/}).click();await page.locator("#ranking-name").fill("Ranking navegable");await page.locator("#ranking-mode").selectOption("manual");await page.getByRole("button",{name:"＋ Crear ranking"}).click();const r=page.locator(".ranking-card",{hasText:"Ranking navegable"});await r.locator("[data-ranking-select]").selectOption("hollow-knight");await r.locator("[data-ranking-add-game]").click();await r.locator("[data-ranking-game='hollow-knight']").click();await expect(page.locator("#detail-content h2")).toHaveText("Hollow Knight");});
+test("exporta CSV e importa una fila CSV",async({page})=>{await page.goto("/");await page.locator('button[data-view="admin"]').click();const dp=page.waitForEvent("download");await page.locator("[data-export='csv']").click();expect((await dp).suggestedFilename()).toContain(".csv");page.once("dialog",d=>d.accept());await page.locator("#import-file").setInputFiles({name:"games.csv",mimeType:"text/csv",buffer:Buffer.from('title,status,genres\n"Juego importado",playing,Metroidvania')});await page.locator('button[data-view="library"]').click();await expect(page.locator("#list .game-card",{hasText:"Juego importado"})).toBeVisible();});
+
+
+test("importación y exportación solo aparecen en Administración",async({page})=>{
+ await page.goto("/");
+ await expect(page.locator("[data-export],#import-btn,#import-file")).toHaveCount(0);
+ await page.locator('button[data-view="library"]').click();
+ await expect(page.locator("[data-export],#import-btn,#import-file")).toHaveCount(0);
+ await page.getByRole("button",{name:/Estadísticas/}).click();
+ await expect(page.locator("[data-export],#import-btn,#import-file")).toHaveCount(0);
+ await page.getByRole("button",{name:/Administración/}).click();
+ await expect(page.locator("[data-export]")).toHaveCount(4);
+ await expect(page.locator("#import-btn")).toBeVisible();
+ await expect(page.locator("#import-file")).toHaveCount(1);
 });
