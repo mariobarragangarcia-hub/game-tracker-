@@ -201,7 +201,7 @@ const statusIcons = { untracked:"🎮", backlog:"📋", wishlist:"⭐", playing:
 const gamePassLabels = { included:"Incluido actualmente", "not-included":"No incluido", "coming-soon":"Próximamente", removed:"Retirado", unchecked:"Sin comprobar" };
 function gamePassStatus(game){return game?.gamePassStatus || "unchecked";}
 function gamePassBadge(game){const status=gamePassStatus(game);return '<span class="gamepass-badge gp-'+esc(status)+'" title="Disponibilidad de Game Pass">'+(status==="included"?"GP ✓":status==="coming-soon"?"GP ↗":status==="removed"?"GP ↓":status==="not-included"?"GP —":"GP ?")+' · '+esc(gamePassLabels[status]||gamePassLabels.unchecked)+'</span>';}
-function renderGenrePicker(selected=[]){const chosen=new Set(asList(selected).map(value=>String(value).toLocaleLowerCase("es")));return catalogItems("genres").map(item=>'<label class="genre-choice"><input type="checkbox" name="game-genre" value="'+esc(item.id)+'" '+(chosen.has(item.id.toLocaleLowerCase("es"))||chosen.has(item.label.toLocaleLowerCase("es"))?"checked":"")+'><span>'+esc(item.label)+'</span></label>').join("")||'<p class="muted-note">Añade géneros con el campo inferior.</p>';}
+function renderGenrePicker(selected=[]){const chosen=new Set(asList(selected).map(value=>String(value).toLocaleLowerCase("es")));return catalogItems("genres",true).filter(item=>item.active||chosen.has(item.id.toLocaleLowerCase("es"))||chosen.has(item.label.toLocaleLowerCase("es"))).map(item=>'<label class="genre-choice"><input type="checkbox" name="game-genre" value="'+esc(item.id)+'" '+(chosen.has(item.id.toLocaleLowerCase("es"))||chosen.has(item.label.toLocaleLowerCase("es"))?"checked":"")+'><span>'+esc(item.label)+'</span></label>').join("")||'<p class="muted-note">Añade géneros con el campo inferior.</p>';}
 function setGenreSelection(values){$("#genre-picker").innerHTML=renderGenrePicker(values);}
 function statusIcon(status) { return statusIcons[status] || "🎮"; }
 
@@ -727,6 +727,7 @@ function normalizeImportedGame(row){
   g.annexes=asList(g.annexes||g.resources).filter(x=>x&&typeof x==="object");
   if(!Array.isArray(g.resources)&&g.annexes.length)g.resources=g.annexes;
  }
+ if(g.gamePassStatus){const raw=String(g.gamePassStatus).trim().toLocaleLowerCase("es");const aliases={"incluido actualmente":"included","incluido":"included","no incluido":"not-included","proximamente":"coming-soon","próximamente":"coming-soon","retirado":"removed","sin comprobar":"unchecked"};g.gamePassStatus=aliases[raw]||raw;if(!Object.prototype.hasOwnProperty.call(gamePassLabels,g.gamePassStatus))g.gamePassStatus="unchecked";}
  ["rating","hours","progress","releaseYear","igdbRating","igdbRatingCount"].forEach(k=>{if(g[k]!=null&&Number.isFinite(Number(g[k])))g[k]=Number(g[k]);});
  if(!g.title||!String(g.title).trim())return null;
  g.title=String(g.title).trim();g.id=String(g.id||crypto.randomUUID());
