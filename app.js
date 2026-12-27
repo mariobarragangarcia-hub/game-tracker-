@@ -455,9 +455,9 @@ function statistics() {
     ? '<div class="status-chart"><div class="status-donut" role="img" aria-label="Distribución de juegos por estado" style="background:conic-gradient(' + statusSegments.join(",") + ')"><div><strong>' + games.length + '</strong><span>juegos</span></div></div><div class="status-legend">' + statusEntries.map((entry,index) => '<div><i style="background:' + statusPalette[index % statusPalette.length] + '"></i><span>' + esc(entry[0]) + '</span><b>' + entry[1] + '</b></div>').join("") + '</div></div>'
     : '<p class="muted-note">Todavía no hay estados registrados.</p>';
   const genres = countBy((game) => asList(game.genres));
-  const developers = countBy((game) => game.developer ? [game.developer] : []);
+  const developers = countBy((game) => [...new Set([game.company, game.developer].filter(Boolean))]);
   const publishers = countBy((game) => game.publisher ? [game.publisher] : []);
-  const platforms = countBy((game) => game.platform && game.platform !== "Sin especificar" ? [game.platform] : []);
+  const platforms = countBy((game) => [...new Set([...asList(game.platforms), game.platform].filter(value => value && value !== "Sin especificar"))]);
   const difficulties = countBy((game) => game.difficulty ? [{easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"}[game.difficulty] || game.difficulty] : []);
   const completedYears = countBy((game) => game.status === "completed" && game.completedAt ? [game.completedAt.slice(0, 4)] : []);
   const rated = collectionGames.filter((game) => game.rating != null && Number.isFinite(Number(game.rating)));

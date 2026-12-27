@@ -889,3 +889,32 @@ test("guarda y recupera metadatos IGDB ampliados", async ({ page }) => {
   await expect(page.locator("#gameType")).toHaveValue("main_game");
   await expect(page.locator("#gameStatus")).toHaveValue("released");
 });
+
+
+test("incluye compañías y plataformas múltiples en las estadísticas", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "estadisticas-metadatos.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify([{
+      id: "stats-company-platforms",
+      title: "Juego de prueba estadística",
+      status: "completed",
+      developer: "Desarrolladora de prueba",
+      company: "Compañía de prueba",
+      platform: "Xbox Series S",
+      platforms: ["Xbox Series S", "PC"]
+    }]))
+  });
+  await (await confirmation).accept();
+
+  await page.locator('button[data-view="statistics"]').click();
+  const companyPanel = page.locator(".panel", { hasText: "Compañías / desarrolladoras" });
+  const platformPanel = page.locator(".panel", { hasText: "Consolas y plataformas" });
+  await expect(companyPanel).toContainText("Desarrolladora de prueba");
+  await expect(companyPanel).toContainText("Compañía de prueba");
+  await expect(platformPanel).toContainText("Xbox Series S");
+  await expect(platformPanel).toContainText("PC");
+});
