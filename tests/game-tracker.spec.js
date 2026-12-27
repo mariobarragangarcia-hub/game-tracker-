@@ -918,3 +918,68 @@ test("incluye compañías y plataformas múltiples en las estadísticas", async 
   await expect(platformPanel).toContainText("Xbox Series S");
   await expect(platformPanel).toContainText("PC");
 });
+
+
+
+test("la actualización masiva IGDB renueva metadatos y conserva los datos personales", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      const store = tx.objectStore("games");
+      store.clear();
+      store.put({
+        id: "bulk-test", igdbId: "12345", title: "Hollow Knight",
+        status: "playing", platform: "Xbox Series S", rating: 9.5,
+        hours: 42, progress: 77, difficulty: "hard",
+        startedAt: "2026-02-01", completedAt: "",
+        notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }],
+        gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"]
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/search?**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ results: [{
+      igdbId: "12345", title: "Hollow Knight", cover: "https://images.example.test/hollow-knight.jpg",
+      releaseYear: 2017, releaseDate: "2017-02-24", genres: ["Metroidvania", "Acción"],
+      developers: ["Team Cherry"], company: "Team Cherry", publisher: "Team Cherry",
+      summary: "Sinopsis actualizada desde IGDB", igdbRating: 90, igdbRatingCount: 1000,
+      platforms: ["PC", "Xbox Series S"], gameModes: ["Single player"]
+    }] })
+  }));
+  await page.locator('button[data-view="admin"]').click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#igdb-bulk-start").click();
+  await expect(page.locator("#igdb-bulk-progress")).toContainText("1 de 1 consultados");
+  await expect(page.locator("#igdb-bulk-progress")).toContainText("1 actualizados");
+
+  await page.locator('button[data-view="library"]').click();
+  await page.locator('.game-card[data-game-card="bulk-test"] .title').click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await expect(page.locator("#developer")).toHaveValue("Team Cherry");
+  await expect(page.locator("#company")).toHaveValue("Team Cherry");
+  await expect(page.locator("#releaseYear")).toHaveValue("2017");
+  await expect(page.locator("#summary")).toHaveValue("Sinopsis actualizada desde IGDB");
+
+  await expect(page.locator("#status")).toHaveValue("playing");
+  await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
+  await expect(page.locator("#rating")).toHaveValue("9.5");
+  await expect(page.locator("#hours")).toHaveValue("42");
+  await expect(page.locator("#progress")).toHaveValue("77");
+  await expect(page.locator("#difficulty")).toHaveValue("hard");
+  await expect(page.locator("#startedAt")).toHaveValue("2026-02-01");
+  await expect(page.locator("#notes")).toHaveValue("Mi análisis personal");
+  await expect(page.locator("#objectives")).toHaveValue("✓ Derrotar al jefe");
+  await expect(page.locator("#gamepass-status")).toHaveValue("unchecked");
+});
