@@ -932,6 +932,9 @@ async function importData(file) {
 
     const importCatalogs = backup?.catalogs ? mergeCatalogs(backup.catalogs) : catalogs;
     const importNames = Object.fromEntries((importCatalogs?.statuses || []).map(item => [item.id, item.label]));
+    incoming.forEach(item => {
+      if (item.status && !Object.prototype.hasOwnProperty.call(importNames, item.status)) item.status = "untracked";
+    });
     const map = new Map(games.map(game => [String(game.id), game]));
     const titles = new Map(games.map(game => [String(game.title || "").trim().toLocaleLowerCase("es"), String(game.id)]));
     let added = 0, updated = 0;
