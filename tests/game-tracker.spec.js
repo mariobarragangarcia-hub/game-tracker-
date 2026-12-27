@@ -640,3 +640,111 @@ test("cancelar la restauración de una copia completa no modifica juegos ni conf
   await page.locator('button[data-view="library"]').click();
   await expect(page.locator("#list .game-card .title")).toHaveText(beforeTitles);
 });
+
+
+test("importa un Excel XLSX real y conserva campos básicos y multigénero", async ({ page }) => {
+  await page.goto("/");
+  await page.addScriptTag({ url: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" });
+  const base64 = await page.evaluate(() => {
+    const workbook = XLSX.utils.book_new();
+    const sheet = XLSX.utils.json_to_sheet([
+      { Nombre: "Juego desde Excel", Estado: "playing", Plataforma: "Xbox Series S", Géneros: "Metroidvania;Acción", Nota: 8.5, Horas: 12 }
+    ]);
+    XLSX.utils.book_append_sheet(workbook, sheet, "Juegos");
+    const bytes = XLSX.write(workbook, { bookType: "xlsx", type: "base64" });
+    return bytes;
+  });
+
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "biblioteca.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(base64, "base64")
+  });
+  await (await confirmation).accept();
+  await expect(page.locator("#app-notice")).toContainText("Importación completada");
+  await page.locator('button[data-view="library"]').click();
+  const card = page.locator("#list .game-card", { hasText: "Juego desde Excel" });
+  await expect(card).toBeVisible();
+  await card.click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await expect(page.locator("#status")).toHaveValue("playing");
+  await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
+  await expect(page.locator("#rating")).toHaveValue("8.5");
+  await expect(page.locator("#hours")).toHaveValue("12");
+  await expect(page.locator('input[name="game-genre"][value="Metroidvania"]')).toBeChecked();
+  await expect(page.locator('input[name="game-genre"][value="Acción"]')).toBeChecked();
+});
+
+test("exporta e importa una copia JSON completa conservando catálogo, ranking y datos de juego", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Rankings/ }).click();
+  await page.locator("#ranking-name").fill("Ranking de respaldo");
+  await page.locator("#ranking-mode").selectOption("manual");
+  await page.getByRole("button", { name: "＋ Crear ranking" }).click();
+  const ranking = page.locator(".ranking-card", { hasText: "Ranking de respaldo" });
+  await ranking.locator("[data-ranking-select]").selectOption("hollow-knight");
+  await ranking.locator("[data-ranking-add-game]").click();
+
+  await page.locator('button[data-view="admin"]').click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("[data-export='json']").click();
+  const download = await downloadPromise;
+  const stream = await download.createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  const backup = Buffer.concat(chunks);
+  const parsed = JSON.parse(backup.toString("utf8"));
+  expect(parsed.version).toBe(3);
+  expect(parsed.games.some(game => game.title === "Hollow Knight")).toBe(true);
+  expect(parsed.rankings.some(item => item.name === "Ranking de respaldo")).toBe(true);
+
+  await page.locator('button[data-view="library"]').click();
+  const before = await page.locator("#list .game-card").count();
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "backup-roundtrip.json",
+    mimeType: "application/json",
+    buffer: backup
+  });
+  await (await confirmation).accept();
+  await expect(page.locator("#app-notice")).toContainText("Copia completa restaurada");
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator("#list .game-card")).toHaveCount(before);
+  await page.locator('button[data-view="rankings"]').click();
+  await expect(page.locator(".ranking-card", { hasText: "Ranking de respaldo" })).toContainText("Hollow Knight");
+});
+
+test("rechaza XML mal formado y no altera la biblioteca", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  const before = await page.locator("#list .game-card").count();
+  await page.locator('button[data-view="admin"]').click();
+  await page.locator("#import-file").setInputFiles({
+    name: "xml-roto.xml",
+    mimeType: "application/xml",
+    buffer: Buffer.from("<games><game><title>Juego roto</title></games>")
+  });
+  await expect(page.locator("#app-notice")).toContainText("estructura válida");
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator("#list .game-card")).toHaveCount(before);
+  await expect(page.locator("#list")).not.toContainText("Juego roto");
+});
+
+test("rechaza campos complejos JSON mal formados sin modificar la biblioteca", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  const before = await page.locator("#list .game-card").count();
+  await page.locator('button[data-view="admin"]').click();
+  await page.locator("#import-file").setInputFiles({
+    name: "objetivos-invalidos.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from('title,objectives\n"Juego con objetivos rotos","[{mal JSON]"')
+  });
+  await expect(page.locator("#app-notice")).toContainText("datos estructurados");
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator("#list .game-card")).toHaveCount(before);
+  await expect(page.locator("#list")).not.toContainText("Juego con objetivos rotos");
+});
