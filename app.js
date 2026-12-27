@@ -929,9 +929,7 @@ async function importData(file) {
   const oldGames = games, oldCatalogs = catalogs, oldRankings = rankings, oldDataCleared = dataCleared;
   try {
     const { games: incoming, backup } = await readImportFile(file);
-    console.log("[import-diagnostic] archivo leído", incoming.length);
     validateIncomingGames(incoming);
-    console.log("[import-diagnostic] validación terminada");
     const isFullBackup = Boolean(backup && Number(backup.version) >= 3 && backup.catalogs && typeof backup.catalogs === "object" && Array.isArray(backup.rankings));
     if (!incoming.length && !isFullBackup) throw Error("No se han encontrado juegos válidos.");
 
@@ -990,14 +988,12 @@ async function importData(file) {
       else { map.set(item.id, { ...item, status: importNames[item.status] ? item.status : "untracked" }); titles.set(key, item.id); added++; }
     });
     const sample = incoming.slice(0, 5).map(item => "• " + item.title).join("\n");
-    console.log("[import-diagnostic] mostrando confirmación");
     if (!confirm("VISTA PREVIA · " + file.name +
       "\nJuegos válidos: " + incoming.length +
       "\nNuevos: " + added +
       "\nCoincidentes que se actualizarán: " + updated +
       "\n\nPrimeros juegos:\n" + sample + (incoming.length > 5 ? "\n… y " + (incoming.length - 5) + " más" : "") +
       "\n\n¿Continuar? Los demás datos se conservarán.")) return;
-    console.log("[import-diagnostic] confirmación aceptada");
     if (backup?.catalogs) catalogs = importCatalogs;
     if (backup && Array.isArray(backup.rankings)) rankings = backup.rankings
       .filter(item => item && typeof item.name === "string" && ["rating", "hours", "releaseYear", "manual"].includes(item.mode))
@@ -1005,24 +1001,16 @@ async function importData(file) {
     names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
     games = [...map.values()];
     syncLegacyCatalogs();
-    console.log("[import-diagnostic] guardado iniciado");
     await saveSnapshot();
-    console.log("[import-diagnostic] guardado terminado");
-    console.log("[import-diagnostic] render iniciado");
     render();
-    console.log("[import-diagnostic] render terminado");
     showMessage("Importación completada: " + added + " nuevos y " + updated + " actualizados.");
-    console.log("[import-diagnostic] aviso mostrado");
   } catch (error) {
-    console.log("[import-diagnostic] error capturado: " + (error?.stack || error?.message || error));
     games = oldGames; catalogs = oldCatalogs; rankings = oldRankings; dataCleared = oldDataCleared;
     names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
     showMessage("No se pudo importar: " + error.message);
   } finally {
-    console.log("[import-diagnostic] finally iniciado");
     const input = $("#import-file");
     if (input) input.value = "";
-    console.log("[import-diagnostic] finally terminado");
   }
 }
 document.addEventListener("click", async (event) => {
