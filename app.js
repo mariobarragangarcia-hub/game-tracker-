@@ -61,6 +61,7 @@ function syncLegacyCatalogs() {
  games.forEach(game=>{
   add("statuses",game.status||"untracked",names[game.status]||game.status||"Sin estado");
   add("platforms",game.platform,game.platform);
+  asList(game.platforms).forEach(value=>{const platform=normalizePlatform(value);add("platforms",platform,platform);});
   (Array.isArray(game.genres)?game.genres:[]).forEach(value=>add("genres",value,value));
   add("developers",game.developer,game.developer);
   add("companies",game.company,game.company);
