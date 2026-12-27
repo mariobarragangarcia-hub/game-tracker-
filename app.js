@@ -936,9 +936,123 @@ function storageBytes(){
 }
 function formatBytes(bytes){if(bytes<1024)return bytes+" B";if(bytes<1024*1024)return (bytes/1024).toFixed(1)+" KB";return (bytes/1024/1024).toFixed(2)+" MB";}
 function embeddedImageCount(){return games.filter(game=>typeof game.cover==="string"&&/^(data:image\/|blob:)/i.test(game.cover)).length;}
+let bulkEditPreview = null;
+const bulkEditFieldLabels = {
+ status:"Estado", platform:"Plataforma elegida", difficulty:"Dificultad",
+ company:"Compañía", developer:"Desarrolladora", publisher:"Distribuidora",
+ rating:"Valoración personal", hours:"Horas jugadas", progress:"Progreso"
+};
+function bulkEditValueControl(field) {
+ const select=(key,emptyLabel)=>'<select id="bulk-edit-value" required><option value="">'+emptyLabel+'</option>'+catalogItems(key,true).filter(item=>item.active).map(item=>'<option value="'+esc(item.id)+'">'+esc(item.label)+'</option>').join("")+'</select>';
+ if(field==="status")return select("statuses","Selecciona el estado");
+ if(field==="platform")return select("platforms","Selecciona la plataforma");
+ if(field==="difficulty")return select("difficulties","Selecciona la dificultad");
+ if(field==="rating")return '<input id="bulk-edit-value" type="number" min="0" max="10" step="0.1" required placeholder="0 a 10">';
+ if(field==="hours")return '<input id="bulk-edit-value" type="number" min="0" max="99999" step="0.1" required placeholder="Horas (ej. 25,5)">';
+ if(field==="progress")return '<input id="bulk-edit-value" type="number" min="0" max="100" step="1" required placeholder="0 a 100">';
+ return '<input id="bulk-edit-value" type="text" maxlength="120" required placeholder="Nuevo valor">';
+}
+function bulkEditFilterOptions(key,emptyLabel) {
+ return '<option value="">'+emptyLabel+'</option>'+catalogItems(key,true).filter(item=>item.active).map(item=>'<option value="'+esc(item.id)+'">'+esc(item.label)+'</option>').join("");
+}
+function bulkEditGenreOptions() {
+ const values=[...new Set(games.flatMap(game=>asList(game.genres)))].sort((a,b)=>a.localeCompare(b,"es"));
+ return '<option value="">Todos los géneros</option>'+values.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("");
+}
+function bulkEditReadFilters() {
+ return {status:$("#bulk-filter-status")?.value||"",platform:$("#bulk-filter-platform")?.value||"",genre:$("#bulk-filter-genre")?.value||"",query:$("#bulk-filter-query")?.value.trim()||""};
+}
+function bulkEditMatches(game,filters) {
+ if(filters.status&&(game.status||"untracked")!==filters.status)return false;
+ if(filters.platform&&(game.platform||"")!==filters.platform)return false;
+ if(filters.genre&&!asList(game.genres).some(value=>String(value).toLocaleLowerCase("es")===filters.genre.toLocaleLowerCase("es")))return false;
+ if(filters.query){
+  const haystack=normalizeIGDBTitle([game.title,game.developer,game.company,game.publisher].filter(Boolean).join(" "));
+  if(!haystack.includes(normalizeIGDBTitle(filters.query)))return false;
+ }
+ return true;
+}
+function bulkEditInvalidatePreview() {
+ bulkEditPreview=null;
+ const result=$("#bulk-edit-preview-result"),apply=$("#bulk-edit-apply");
+ if(result){result.hidden=true;result.innerHTML="";}
+ if(apply)apply.disabled=true;
+}
+function bulkEditValidateValue(field,raw) {
+ const value=String(raw??"").trim();
+ if(!value)throw new Error("Selecciona o escribe el nuevo valor.");
+ if(["status","platform","difficulty"].includes(field)){
+  const key={status:"statuses",platform:"platforms",difficulty:"difficulties"}[field];
+  if(!catalogItems(key).some(item=>item.id===value))throw new Error("El valor elegido ya no está disponible en el catálogo.");
+  return value;
+ }
+ if(["rating","hours","progress"].includes(field)){
+  if(!/^\d+(?:[.,]\d+)?$/.test(value))throw new Error("Introduce un número válido.");
+  const number=Number(value.replace(",","."));
+  const limits={rating:[0,10],hours:[0,99999],progress:[0,100]}[field];
+  if(!Number.isFinite(number)||number<limits[0]||number>limits[1])throw new Error("El valor está fuera del rango permitido.");
+  if(field==="progress"&&!Number.isInteger(number))throw new Error("El progreso debe ser un número entero.");
+  return number;
+ }
+ if(value.length>120)throw new Error("El texto no puede superar 120 caracteres.");
+ return value;
+}
+function bulkEditPreviewAction() {
+ try {
+  const field=$("#bulk-edit-field").value,value=bulkEditValidateValue(field,$("#bulk-edit-value").value),filters=bulkEditReadFilters();
+  const matches=games.filter(game=>bulkEditMatches(game,filters));
+  if(!matches.length){bulkEditInvalidatePreview();return showMessage("No hay juegos que coincidan con esos filtros.");}
+  bulkEditPreview={ids:matches.map(game=>game.id),field,value,filters};
+  const result=$("#bulk-edit-preview-result");
+  result.innerHTML='<p><b>'+matches.length+' juegos seleccionados</b>. Se cambiará <b>'+esc(bulkEditFieldLabels[field])+'</b> a <b>'+esc(value)+'</b>.</p><ul>'+matches.map(game=>'<li>'+esc(game.title)+'</li>').join("")+'</ul><p class="field-help">Revisa la lista completa antes de aplicar. El resto de los datos de cada ficha se conservará.</p>';
+  result.hidden=false;
+  $("#bulk-edit-apply").disabled=false;
+ }catch(error){bulkEditInvalidatePreview();showMessage(error.message);}
+}
+async function bulkEditApplyAction() {
+ if(!bulkEditPreview)return;
+ const {ids,field,value}=bulkEditPreview;
+ const current=games.filter(game=>bulkEditMatches(game,bulkEditReadFilters())).map(game=>game.id);
+ let currentValue;
+ try{currentValue=bulkEditValidateValue(field,$("#bulk-edit-value")?.value);}catch(error){bulkEditInvalidatePreview();return showMessage(error.message);}
+ if(JSON.stringify(current)!==JSON.stringify(ids)||$("#bulk-edit-field").value!==field||currentValue!==value){
+  bulkEditInvalidatePreview();
+  return showMessage("La biblioteca, los filtros o el valor han cambiado. Genera una nueva vista previa.");
+ }
+ const label=bulkEditFieldLabels[field];
+ if(!confirm("Vas a cambiar "+label+" en "+ids.length+" juegos a «"+value+"». La vista previa muestra exactamente cuáles. ¿Aplicar cambios?"))return;
+ const previousGames=games,previousCatalogs=JSON.parse(JSON.stringify(catalogs));
+ try {
+  games=games.map(game=>ids.includes(game.id)?{...game,[field]:value,updatedAt:new Date().toISOString()}:game);
+  if(["company","developer","publisher"].includes(field))syncLegacyCatalogs();
+  await saveSnapshot();
+  bulkEditInvalidatePreview();
+  render();
+  showMessage("Cambio aplicado a "+ids.length+" juegos. Los demás datos se han conservado.");
+ }catch(error){
+  games=previousGames;catalogs=previousCatalogs;
+  names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
+  showMessage("No se pudo aplicar la edición masiva: "+error.message);
+ }
+}
+function bulkEditPanel() {
+ const fields=Object.entries(bulkEditFieldLabels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("");
+ return '<section class="panel bulk-edit-panel"><div class="catalog-head"><div><h2>Edición masiva de juegos</h2><p class="muted-note">Filtra tu biblioteca, revisa los juegos afectados y aplica un único cambio.</p></div></div>'+
+ '<div class="bulk-edit-filters"><label>Estado actual<select id="bulk-filter-status">'+bulkEditFilterOptions("statuses","Todos los estados")+'</select></label>'+
+ '<label>Plataforma elegida<select id="bulk-filter-platform">'+bulkEditFilterOptions("platforms","Todas las plataformas")+'</select></label>'+
+ '<label>Género<select id="bulk-filter-genre">'+bulkEditGenreOptions()+'</select></label>'+
+ '<label>Buscar por título o estudio<input id="bulk-filter-query" type="search" maxlength="100" placeholder="Opcional"></label></div>'+
+ '<div class="bulk-edit-target"><label>Campo que quieres cambiar<select id="bulk-edit-field">'+fields+'</select></label><label>Nuevo valor<span id="bulk-edit-value-wrap">'+bulkEditValueControl("status")+'</span></label></div>'+
+ '<div class="toolbar"><button type="button" class="secondary" id="bulk-edit-preview">Vista previa</button><button type="button" class="primary" id="bulk-edit-apply" disabled>Aplicar cambios</button></div>'+
+ '<div id="bulk-edit-preview-result" class="bulk-edit-preview" hidden aria-live="polite"></div>'+
+ '<p class="field-help">Solo se modifica el campo elegido. Se mantienen notas, horas, progreso, fechas, objetivos, anexos, portada y metadatos de IGDB, salvo que el campo elegido sea precisamente uno de los anteriores.</p></section>';
+}
+
+
 function administration() {
  const groups={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
  return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder la información de los juegos.</p>'+
+ bulkEditPanel()+
  '<section class="panel igdb-bulk-panel"><div class="catalog-head"><div><h2>Actualizar fichas online</h2><p class="muted-note">Consulta IGDB para renovar metadatos de los juegos de tu biblioteca.</p></div><span class="muted-note">'+games.length+' juegos</span></div><p class="field-help">Se actualizan únicamente datos de catálogo: portada, desarrolladora, compañía, distribuidora, lanzamiento, géneros, plataformas, sinopsis, valoraciones IGDB y otros metadatos. Se conservan tus datos personales: estado, consola elegida, nota, horas, progreso, dificultad, fechas de partida, objetivos, notas, anexos y Game Pass. Solo se aplican resultados con coincidencia exacta de título o ID IGDB; los campos que IGDB no devuelva no se borran.</p><div class="toolbar"><button class="primary" id="igdb-bulk-start" '+(games.length?'':'disabled')+'>Actualizar biblioteca</button><button class="secondary" id="igdb-bulk-cancel" hidden>Cancelar</button></div><p id="igdb-bulk-progress" class="search-status" role="status" aria-live="polite">La actualización se ejecutará con conexión a Internet.</p></section>'+
  '<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>'+
  '<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>'+
@@ -1283,6 +1397,8 @@ document.addEventListener("click", async (event) => {
   if(rankingRemove){const ranking=rankings.find(item=>item.id===rankingRemove.dataset.rankingRemove);if(ranking){ranking.gameIds=ranking.gameIds.filter(id=>id!==rankingRemove.dataset.gameId);await saveSettings();render();}return;}
   const rankingMove=event.target.closest("[data-ranking-up], [data-ranking-down]");
   if(rankingMove){const rankingId=rankingMove.getAttribute("data-ranking-up")||rankingMove.getAttribute("data-ranking-down");const ranking=rankings.find(item=>item.id===rankingId);if(ranking){const ids=[...(ranking.gameIds||[])];const index=ids.indexOf(rankingMove.getAttribute("data-game-id"));const direction=rankingMove.hasAttribute("data-ranking-up")?-1:1;const next=index+direction;if(index>=0&&next>=0&&next<ids.length){[ids[index],ids[next]]=[ids[next],ids[index]];ranking.gameIds=ids;await saveSettings();render();}}return;}
+  if(event.target.closest("#bulk-edit-preview")){bulkEditPreviewAction();return;}
+  if(event.target.closest("#bulk-edit-apply")){await bulkEditApplyAction();return;}
   const addCatalog=event.target.closest("[data-catalog-add]"); if(addCatalog){await catalogAction("add",addCatalog.dataset.catalogAdd);return;}
   const editCatalog=event.target.closest("[data-catalog-edit]"); if(editCatalog){await catalogAction("edit",editCatalog.dataset.catalogEdit,editCatalog.dataset.catalogId);return;}
   const toggleCatalog=event.target.closest("[data-catalog-toggle]"); if(toggleCatalog){await catalogAction("toggle",toggleCatalog.dataset.catalogToggle, toggleCatalog.dataset.catalogId);return;}
@@ -1409,6 +1525,19 @@ async function translateDetailSummary(){
 }
 $("#detail-content").addEventListener("click",event=>{if(event.target.closest("#detail-summary-translate"))translateDetailSummary();});
 
+
+document.addEventListener("change", event => {
+ if(event.target.id==="bulk-edit-field"){
+  bulkEditInvalidatePreview();
+  const wrap=$("#bulk-edit-value-wrap");
+  if(wrap)wrap.innerHTML=bulkEditValueControl(event.target.value);
+  return;
+ }
+ if(["bulk-filter-status","bulk-filter-platform","bulk-filter-genre","bulk-edit-value"].includes(event.target.id))bulkEditInvalidatePreview();
+});
+document.addEventListener("input", event => {
+ if(["bulk-filter-query","bulk-edit-value"].includes(event.target.id))bulkEditInvalidatePreview();
+});
 
 document.addEventListener("change", (event) => {
   if (event.target.id === "import-file" && event.target.files?.[0]) importData(event.target.files[0]);
