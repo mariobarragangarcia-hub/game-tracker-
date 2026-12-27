@@ -682,12 +682,19 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   console.log("[xlsx-test] ficha abierta");
   await page.getByRole("button", { name: "Editar ficha" }).click();
   console.log("[xlsx-test] edición abierta");
+  console.log("[xlsx-test] valores del formulario", await page.locator("#status").inputValue(), await page.locator("#platform").inputValue(), await page.locator("#rating").inputValue(), await page.locator("#hours").inputValue());
   await expect(page.locator("#status")).toHaveValue("playing");
+  console.log("[xlsx-test] estado correcto");
   await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
+  console.log("[xlsx-test] plataforma correcta");
   await expect(page.locator("#rating")).toHaveValue("8.5");
+  console.log("[xlsx-test] nota correcta");
   await expect(page.locator("#hours")).toHaveValue("12");
+  console.log("[xlsx-test] horas correctas");
   await expect(page.locator('input[name="game-genre"][value="Metroidvania"]')).toBeChecked();
+  console.log("[xlsx-test] género Metroidvania correcto");
   await expect(page.locator('input[name="game-genre"][value="Acción"]')).toBeChecked();
+  console.log("[xlsx-test] género Acción correcto");
   // La exportación está en el panel de administración, no en la ficha de edición.
   await page.locator('button[data-view="admin"]').click();
   const downloadPromise = page.waitForEvent("download");
