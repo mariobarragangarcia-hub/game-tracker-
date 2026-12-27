@@ -423,4 +423,10 @@ test("permite traducir la sinopsis desde la ficha sin editar y conserva el origi
  await page.reload();await page.locator('button[data-view="library"]').click();await page.locator(".card",{hasText:"Juego traducible"}).click();
  await page.locator("#detail-summary-translate").click();
  await expect(page.locator("#detail-summary-translation")).toContainText("Un valiente caballero explora un reino olvidado.");
+ await page.locator("#detail-content [data-edit]").click();
+ await page.locator("#summary").fill("A different story about a brave explorer.");
+ await page.getByRole("button",{name:"Guardar juego"}).click();
+ await page.locator(".card",{hasText:"Juego traducible"}).click();
+ await expect(page.locator("#detail-summary-translate")).toHaveText("Traducir al español");
+ await expect(page.locator("#detail-summary-translation")).toBeHidden();
 });
