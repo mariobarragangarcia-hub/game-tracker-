@@ -13,8 +13,8 @@ test("la navegación inferior móvil mantiene objetivos táctiles y no desborda 
   }
   await expect(page.locator('.sidebar nav button[data-view="dashboard"]')).toHaveAttribute("aria-current", "page");
   await page.locator('.sidebar nav button[data-view="library"]').click();
-  await expect(page.locator('[data-view="library"]')).toHaveAttribute("aria-current", "page");
-  await expect(page.locator('[data-view="dashboard"]')).not.toHaveAttribute("aria-current");
+  await expect(page.locator('.sidebar nav button[data-view="library"]')).toHaveAttribute("aria-current", "page");
+  await expect(page.locator('.sidebar nav button[data-view="dashboard"]')).not.toHaveAttribute("aria-current");
   const widths = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth
@@ -42,7 +42,7 @@ test("el formulario largo se puede desplazar dentro del diálogo en móvil", asy
 
 test("la ficha detallada conserva desplazamiento interno en móvil", async ({ page }) => {
   await page.goto("/");
-  await page.locator('[data-view="library"]').click();
+  await page.locator('.sidebar nav button[data-view="library"]').click();
   await page.locator(".game-card").first().click();
   const shell = page.locator("#detail-dialog .detail-shell");
   await expect(shell).toBeVisible();
