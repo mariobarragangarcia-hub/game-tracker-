@@ -86,6 +86,23 @@ test("las tarjetas del resumen abren la biblioteca con el filtro correcto", asyn
   await expect(page.locator(".card")).toHaveCount(2);
 });
 
+test("los filtros de biblioteca son botones y recuerdan la última selección", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  const playing = page.locator('[data-library-status="playing"]');
+  await playing.click();
+  await expect(playing).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#filter")).toHaveValue("playing");
+  const visibleTitles = await page.locator("#list .game-card .title").allTextContents();
+  expect(visibleTitles.length).toBeGreaterThan(0);
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator('[data-library-status="playing"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#filter")).toHaveValue("playing");
+  await expect(page.locator("#list .game-card")).toHaveCount(visibleTitles.length);
+});
+
+
 test("guarda los nuevos campos de ficha y los recupera al editar", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "＋ Añadir juego" }).click();
