@@ -32,7 +32,7 @@ function mergeCatalogs(saved) {
  return result;
 }
 function syncLegacyCatalogs() {
- const add=(key,id,label)=>{if(!id)return;const list=catalogs[key]||(catalogs[key]=[]);if(!list.some(item=>item.id===id))list.push({id,label:label||id,active:true});};
+ const add=(key,id,label)=>{if(!id)return;const list=catalogs[key]||(catalogs[key]=[]);const normalized=String(label||id).trim().toLocaleLowerCase("es");if(!list.some(item=>item.id===id||String(item.label||"").trim().toLocaleLowerCase("es")===normalized))list.push({id,label:label||id,active:true});};
  games.forEach(game=>{
   add("statuses",game.status||"untracked",names[game.status]||game.status||"Sin estado");
   add("platforms",game.platform,game.platform);
