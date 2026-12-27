@@ -1237,3 +1237,102 @@ test("permite editar rápidamente campos visibles de la ficha y conserva los cam
   await page.locator('[data-detail-tab="play"]').click();
   await expect(page.locator('[data-detail-key="status"] [data-detail-value]')).toHaveText("Terminado");
 });
+
+
+test("la edición masiva muestra una vista previa exacta y conserva los demás datos", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      const store = tx.objectStore("games");
+      store.clear();
+      store.put({
+        id: "bulk-edit-one", title: "Juego masivo uno", status: "backlog",
+        platform: "PC", genres: ["Metroidvania"], rating: 8.5, hours: 24,
+        progress: 65, difficulty: "hard", notes: "Mi nota personal",
+        objectives: [{ id: "goal-1", title: "Objetivo conservado", done: true }],
+        igdbId: "igdb-100", summary: "Sinopsis original", cover: "https://example.test/cover.jpg"
+      });
+      store.put({
+        id: "bulk-edit-two", title: "Juego masivo dos", status: "backlog",
+        platform: "Xbox Series S", genres: ["Acción"], rating: 7,
+        hours: 12, progress: 30, notes: "Otra nota"
+      });
+      store.put({
+        id: "bulk-edit-excluded", title: "Juego excluido", status: "playing",
+        platform: "PC", genres: ["Metroidvania"], rating: 9
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+  await page.locator("#bulk-filter-status").selectOption("backlog");
+  await page.locator("#bulk-edit-value").selectOption("playing");
+  await page.locator("#bulk-edit-preview").click();
+
+  const preview = page.locator("#bulk-edit-preview-result");
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText("2 juegos seleccionados");
+  await expect(preview).toContainText("Juego masivo uno");
+  await expect(preview).toContainText("Juego masivo dos");
+  await expect(preview).not.toContainText("Juego excluido");
+  await expect(page.locator("#bulk-edit-apply")).toBeEnabled();
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#bulk-edit-apply").click();
+  await expect(page.locator("#app-notice")).toContainText("Cambio aplicado a 2 juegos");
+
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const games = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return games;
+  });
+  const first = saved.find(game => game.id === "bulk-edit-one");
+  const second = saved.find(game => game.id === "bulk-edit-two");
+  const excluded = saved.find(game => game.id === "bulk-edit-excluded");
+  expect(first.status).toBe("playing");
+  expect(second.status).toBe("playing");
+  expect(excluded.status).toBe("playing");
+  expect(first).toMatchObject({
+    platform: "PC", rating: 8.5, hours: 24, progress: 65,
+    difficulty: "hard", notes: "Mi nota personal", igdbId: "igdb-100",
+    summary: "Sinopsis original", cover: "https://example.test/cover.jpg"
+  });
+  expect(first.objectives).toEqual([{ id: "goal-1", title: "Objetivo conservado", done: true }]);
+  expect(second).toMatchObject({ platform: "Xbox Series S", rating: 7, hours: 12, progress: 30, notes: "Otra nota" });
+});
+
+test("la edición masiva invalida la vista previa al cambiar filtros y valida valores numéricos", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  await page.locator("#bulk-edit-value").selectOption("completed");
+  await page.locator("#bulk-edit-preview").click();
+  await expect(page.locator("#bulk-edit-apply")).toBeEnabled();
+
+  await page.locator("#bulk-filter-status").selectOption("playing");
+  await expect(page.locator("#bulk-edit-apply")).toBeDisabled();
+  await expect(page.locator("#bulk-edit-preview-result")).toBeHidden();
+
+  await page.locator("#bulk-edit-field").selectOption("rating");
+  await page.locator("#bulk-edit-value").fill("11");
+  await page.locator("#bulk-edit-preview").click();
+  await expect(page.locator("#app-notice")).toContainText("fuera del rango permitido");
+  await expect(page.locator("#bulk-edit-apply")).toBeDisabled();
+});
