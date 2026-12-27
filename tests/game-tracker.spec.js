@@ -1305,7 +1305,10 @@ test("la edición masiva muestra una vista previa exacta y conserva los demás d
   });
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
-  await page.locator("#bulk-filter-status").selectOption("backlog");
+  await page.locator("#igdb-bulk-filter-status").selectOption("backlog");
+  await page.locator('[data-igdb-bulk-game="bulk-edit-one"]').check();
+  await page.locator('[data-igdb-bulk-game="bulk-edit-two"]').check();
+  await page.locator("#bulk-update-mode").selectOption("manual");
   await page.locator("#bulk-edit-value").selectOption("playing");
   await page.locator("#bulk-edit-preview").click();
 
@@ -1350,16 +1353,16 @@ test("la edición masiva muestra una vista previa exacta y conserva los demás d
   expect(second).toMatchObject({ platform: "Xbox Series S", rating: 7, hours: 12, progress: 30, notes: "Otra nota" });
 });
 
-test("la edición masiva invalida la vista previa al cambiar filtros y valida valores numéricos", async ({ page }) => {
+test("la edición manual usa la selección compartida y valida valores numéricos", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
+  await page.locator('[data-igdb-bulk-game="hollow-knight"]').check();
+  await page.locator("#bulk-update-mode").selectOption("manual");
   await page.locator("#bulk-edit-value").selectOption("completed");
   await page.locator("#bulk-edit-preview").click();
   await expect(page.locator("#bulk-edit-apply")).toBeEnabled();
-
-  await page.locator("#bulk-filter-status").selectOption("playing");
-  await expect(page.locator("#bulk-edit-apply")).toBeDisabled();
-  await expect(page.locator("#bulk-edit-preview-result")).toBeHidden();
+  await expect(page.locator("#bulk-edit-preview-result")).toContainText("1 juegos seleccionados");
 
   await page.locator("#bulk-edit-field").selectOption("rating");
   await page.locator("#bulk-edit-value").fill("11");
@@ -1458,4 +1461,28 @@ test("sincroniza y conserva en el catálogo las distribuidoras introducidas en l
   const persistedPublishers = page.locator('[data-catalog-section="publishers"]');
   await persistedPublishers.locator("summary").click();
   await expect(persistedPublishers).toContainText("Devolver Digital");
+});
+
+
+test("la actualización manual masiva modifica solo los juegos marcados y sincroniza catálogos", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
+  await page.locator('[data-igdb-bulk-game="hollow-knight"]').check();
+  await page.locator("#bulk-update-mode").selectOption("manual");
+  await page.locator("#bulk-edit-field").selectOption("developer");
+  await page.locator("#bulk-edit-value").fill("Estudio actualizado manualmente");
+  await page.locator("#bulk-edit-preview").click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#bulk-edit-apply").click();
+  await expect(page.locator("#app-notice")).toContainText("Cambio aplicado a 1 juegos");
+  await page.locator('[data-catalog-section="developers"] summary').click();
+  await expect(page.locator('[data-catalog-section="developers"]')).toContainText("Estudio actualizado manualmente");
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const rows = await new Promise((resolve, reject) => { const request = db.transaction("games", "readonly").objectStore("games").getAll(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    db.close(); return rows;
+  });
+  expect(saved.find(game => game.id === "hollow-knight").developer).toBe("Estudio actualizado manualmente");
+  expect(saved.find(game => game.id === "aeterna").developer).not.toBe("Estudio actualizado manualmente");
 });
