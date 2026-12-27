@@ -589,7 +589,7 @@ test("la importación incremental actualiza por título sin duplicar y conserva 
   await page.locator("#import-file").setInputFiles({
     name: "actualizacion.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from("title,rating\\nHOLLOW KNIGHT,9.5")
+    buffer: Buffer.from("title,rating\nHOLLOW KNIGHT,9.5")
   });
   await (await confirmation).accept();
   await expect(page.locator("#app-notice")).toContainText("1 actualizados");
