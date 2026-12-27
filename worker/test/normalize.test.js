@@ -20,12 +20,15 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
     rating_count: 1200,
     aggregated_rating: 90,
     aggregated_rating_count: 30,
+    total_rating: 88.2,
+    total_rating_count: 1230,
     franchises: [{ name: "Hollow Knight" }],
     collections: [{ name: "Hollow Knight Collection" }],
     game_modes: [{ name: "Single player" }],
     themes: [{ name: "Fantasy" }],
     player_perspectives: [{ name: "Side view" }],
-    age_ratings: [{ organization: { name: "PEGI" }, rating_category: { name: "PEGI 12" } }],
+    age_ratings: [{ organization: { name: "PEGI" }, rating_category: { name: "PEGI 12" }, synopsis: "Fantasy violence", rating_cover_url: "https://example.test/pegi.png" }],
+    game_status: { id: 0, name: "Released" },
     websites: [{ url: "https://example.test", type: 1 }],
     videos: [{ name: "Trailer", video_id: "abc123" }],
     game_engines: [{ name: "Unity" }],
@@ -44,6 +47,9 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
   assert.equal(result.igdbRatingCount, 1200);
   assert.equal(result.aggregatedRating, 90);
   assert.equal(result.aggregatedRatingCount, 30);
+  assert.equal(result.totalRating, 88.2);
+  assert.equal(result.totalRatingCount, 1230);
+  assert.equal(result.gameStatus, "Released");
   assert.equal(result.storyline, "A longer story.");
   assert.equal(result.ageRatings[0].system, "PEGI");
   assert.equal(result.ageRatings[0].rating, "PEGI 12");
