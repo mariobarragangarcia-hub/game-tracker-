@@ -270,7 +270,7 @@ test("añade juegos a deseados, muestra icono, avance y horas y los excluye de e
   await page.getByRole("button", { name: "Editar ficha" }).click();
   await page.locator("#status").selectOption("playing");
   await page.getByRole("button", { name: "Guardar juego" }).click();
-  await expect(page.locator(".card", { hasText: "Juego en deseados" }).locator(".pill")).toContainText("Jugando");
+  await expect(page.locator(".card", { hasText: "Juego en deseados" }).locator(".card-status-icon")).toHaveAttribute("aria-label", "Estado: Jugando");
 });
 
 test("rechaza URLs externas que no sean http o https", async ({ page }) => {
