@@ -318,3 +318,21 @@
 .igdb-bulk-selection-toolbar .toolbar{margin:0}
 @media(max-width:900px){.igdb-bulk-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.igdb-bulk-filters,.igdb-bulk-games-list{grid-template-columns:1fr}.igdb-bulk-selection-toolbar{align-items:flex-start;flex-direction:column}.igdb-bulk-selection-toolbar .toolbar{width:100%}.igdb-bulk-selection-toolbar .toolbar button{flex:1}.igdb-bulk-games-list{max-height:420px}}
+
+
+/* Identidad visual coherente del estado en biblioteca y ficha */
+.game-card.status-playing{--status-color:#60a5fa;border-left:3px solid var(--status-color);background:linear-gradient(105deg,rgba(96,165,250,.075),var(--panel) 38%)}
+.game-card.status-paused{--status-color:#fbbf24;border-left:3px solid var(--status-color);background:linear-gradient(105deg,rgba(251,191,36,.075),var(--panel) 38%)}
+.game-card.status-completed{--status-color:#4ade80;border-left:3px solid var(--status-color);background:linear-gradient(105deg,rgba(74,222,128,.075),var(--panel) 38%)}
+.game-card.status-dropped{--status-color:#f87171;border-left:3px solid var(--status-color);background:linear-gradient(105deg,rgba(248,113,113,.075),var(--panel) 38%)}
+.game-card.status-backlog{--status-color:#a1a1aa;border-left:3px solid var(--status-color)}
+.game-card.status-wishlist{--status-color:#c084fc;border-left:3px solid var(--status-color)}
+.detail-title{border-left:4px solid var(--status-color,#64748b);padding:10px 0 10px 12px;border-radius:4px}
+.detail-title.status-playing{--status-color:#60a5fa}
+.detail-title.status-paused{--status-color:#fbbf24}
+.detail-title.status-completed{--status-color:#4ade80}
+.detail-title.status-dropped{--status-color:#f87171}
+.detail-title.status-backlog{--status-color:#a1a1aa}
+.detail-title.status-wishlist{--status-color:#c084fc}
+.detail-title.status-untracked{--status-color:#64748b}
+.status-pill{display:inline-flex;align-items:center;gap:5px}
