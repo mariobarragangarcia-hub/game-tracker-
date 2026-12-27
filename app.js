@@ -840,7 +840,7 @@ function administration() {
 }
 let bulkIGDBCancelled = false;
 function normalizeIGDBTitle(value) {
- return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
+ return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
 }
 function mergeIGDBMetadata(existing, online) {
  const updated={...existing};
