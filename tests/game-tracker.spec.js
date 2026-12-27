@@ -130,6 +130,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
   await page.goto("/");
   await page.getByRole("button", { name: /Administración/ }).click();
 
+  await page.locator('[data-catalog-section="platforms"] summary').click();
   page.once("dialog", dialog => dialog.accept("Steam Deck"));
   await page.locator('[data-catalog-add="platforms"]').click();
   await expect(page.locator(".catalog-item", { hasText: "Steam Deck" })).toBeVisible();
@@ -147,6 +148,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
 
   await page.reload();
   await page.getByRole("button", { name: /Administración/ }).click();
+  await page.locator('[data-catalog-section="platforms"] summary').click();
   await expect(page.locator(".catalog-item", { hasText: "Steam Deck" })).toBeVisible();
   await expect(page.locator(".catalog-item", { hasText: "En espera externa" })).toBeVisible();
 
@@ -1019,6 +1021,7 @@ test("administra compañías por separado y las estadísticas las distinguen de 
   await page.goto("/");
   await page.getByRole("button", { name: /Administración/ }).click();
 
+  await page.locator('[data-catalog-section="companies"] summary').click();
   page.once("dialog", dialog => dialog.accept("Compañía de prueba"));
   await page.locator('[data-catalog-add="companies"]').click();
   await expect(page.locator(".catalog-item", { hasText: "Compañía de prueba" })).toBeVisible();
@@ -1042,6 +1045,7 @@ test("administra compañías por separado y las estadísticas las distinguen de 
   await expect(developerPanel).not.toContainText("Compañía de prueba");
 
   await page.getByRole("button", { name: /Administración/ }).click();
+  await page.locator('[data-catalog-section="companies"] summary').click();
   page.once("dialog", dialog => dialog.accept("Compañía renombrada"));
   await page.locator('[data-catalog-edit="companies"]').click();
   await expect(page.locator(".catalog-item", { hasText: "Compañía renombrada" })).toBeVisible();
@@ -1334,4 +1338,38 @@ test("la edición masiva invalida la vista previa al cambiar filtros y valida va
   await page.locator("#bulk-edit-preview").click();
   await expect(page.locator("#app-notice")).toContainText("fuera del rango permitido");
   await expect(page.locator("#bulk-edit-apply")).toBeDisabled();
+});
+
+
+test("los controles de edición usan iconos accesibles y los catálogos se pueden contraer", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Juego de iconos de edición");
+  await page.locator("#company").fill("Compañía editable");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".game-card", { hasText: "Juego de iconos de edición" }).click();
+  const editCard = page.getByRole("button", { name: "Editar ficha" });
+  await expect(editCard.locator("svg.edit-icon")).toBeVisible();
+  await expect(editCard).toHaveText("");
+  const fieldEdit = page.locator('[data-inline-edit="company"]');
+  await expect(fieldEdit.locator("svg.edit-icon")).toBeVisible();
+  await expect(fieldEdit).toHaveAttribute("aria-label", "Editar Compañía");
+  await page.locator("#detail-close").click();
+
+  await page.locator('button[data-view="admin"]').click();
+  const sections = page.locator(".catalog-accordion");
+  await expect(sections).toHaveCount(8);
+  const platforms = page.locator('[data-catalog-section="platforms"]');
+  await expect(platforms).not.toHaveAttribute("open", "");
+  await platforms.locator("summary").click();
+  await expect(platforms).toHaveAttribute("open", "");
+  await platforms.locator("summary").click();
+  await expect(platforms).not.toHaveAttribute("open", "");
+  await page.locator('[data-catalog-section="companies"] summary').click();
+  page.once("dialog", dialog => dialog.accept("Compañía editable de prueba"));
+  await page.locator('[data-catalog-add="companies"]').click();
+  const companyEdit = page.locator('[data-catalog-section="companies"] [data-catalog-edit]').first();
+  await expect(companyEdit.locator("svg.edit-icon")).toBeVisible();
+  await expect(companyEdit).toHaveAttribute("aria-label", /Editar/);
 });
