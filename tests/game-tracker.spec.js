@@ -409,3 +409,18 @@ test("ofrece traducción manual y conserva el original solo al solicitarla",asyn
  await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();await page.locator("#summary").fill("A brave knight explores a forgotten kingdom.");
  await expect(page.locator("#summary-translate")).toBeVisible();await expect(page.locator("#summary-original")).toHaveValue("");
 });
+
+test("permite traducir la sinopsis desde la ficha sin editar y conserva el original",async({page})=>{
+ await page.route("https://api.mymemory.translated.net/**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({responseStatus:200,responseData:{translatedText:"Un valiente caballero explora un reino olvidado."}})}));
+ await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();
+ await page.locator("#title").fill("Juego traducible");await page.locator("#summary").fill("A brave knight explores a forgotten kingdom.");
+ await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
+ await page.locator(".card",{hasText:"Juego traducible"}).click();
+ await expect(page.locator("#detail-summary-translate")).toHaveText("Traducir al español");
+ await page.locator("#detail-summary-translate").click();
+ await expect(page.locator("#detail-summary-translation")).toContainText("Un valiente caballero explora un reino olvidado.");
+ await expect(page.locator(".detail-summary").first()).toContainText("A brave knight explores a forgotten kingdom.");
+ await page.reload();await page.locator('button[data-view="library"]').click();await page.locator(".card",{hasText:"Juego traducible"}).click();
+ await page.locator("#detail-summary-translate").click();
+ await expect(page.locator("#detail-summary-translation")).toContainText("Un valiente caballero explora un reino olvidado.");
+});
