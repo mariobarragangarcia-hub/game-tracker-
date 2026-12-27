@@ -838,7 +838,7 @@ function administration() {
   '<section class="panel catalog-panel"><div class="catalog-head"><h2>'+groups[key]+'</h2><button class="small" data-catalog-add="'+key+'">＋ Añadir</button></div>'+
   (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button class="small" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'">Editar</button> <button class="small" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'">'+(item.active?"Desactivar":"Activar")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</section>').join("")+'</div>';
 }
-async let bulkIGDBCancelled = false;
+let bulkIGDBCancelled = false;
 function normalizeIGDBTitle(value) {
  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
 }
@@ -934,7 +934,6 @@ async function refreshIGDBLibrary() {
   games=working;
   await save();
   await saveSettings();
-  render();
   const stopped=bulkIGDBCancelled?" · cancelada por el usuario":"";
   const finalMessage="Proceso finalizado: "+processed+" de "+eligible.length+" consultados. "+updatedCount+" actualizados, "+notFound+" sin coincidencia y "+errors+" errores."+ (bulkIGDBCancelled?" Se guardaron los cambios completados.":"");
   render();
@@ -951,7 +950,7 @@ async function refreshIGDBLibrary() {
   if($("#igdb-bulk-cancel"))$("#igdb-bulk-cancel").hidden=true;
  }
 }
-function catalogAction(action,key,id) {
+async function catalogAction(action,key,id) {
  const list=catalogs[key]||[];const item=list.find(x=>x.id===id);
  if(action==="add"||action==="edit"){
   const value=prompt(action==="add"?"Nombre del nuevo valor:":"Nuevo nombre:",item?.label||"");if(value===null)return;
