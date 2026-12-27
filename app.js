@@ -15,7 +15,7 @@ let names = {
 };
 const defaultCatalogs = {
  statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"wishlist",label:"En deseados",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
- platforms: ["Sin especificar","Xbox Series S","Xbox","PC","PlayStation","Nintendo Switch","Otra"].map(label=>({id:label,label,active:true})),
+ platforms: ["Sin especificar","PC","macOS","Linux","Android","iOS","Xbox Series X|S","Xbox One","Xbox 360","Xbox","PlayStation 5","PlayStation 4","PlayStation 3","PlayStation 2","PlayStation","PSP","PlayStation Vita","Nintendo Switch 2","Nintendo Switch","Wii U","Wii","GameCube","Nintendo 64","Super Nintendo (SNES)","Nintendo Entertainment System (NES)","Nintendo 3DS","Nintendo DS","Game Boy Advance","Game Boy Color","Game Boy","Steam Deck","Playdate","Atari 2600","Atari 7800","Atari Lynx","Atari Jaguar","Atari ST","Commodore 64","Amiga","Sega Dreamcast","Sega Saturn","Sega Mega Drive / Genesis","Sega Master System","Game Gear","Neo Geo","Neo Geo Pocket","Arcade","MSX","WonderSwan","Virtual Boy","Oculus Quest","Meta Quest","Google Stadia","Amazon Luna","Otra"].map(label=>({id:label,label,active:true})),
  genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
  developers: [], companies: [], publishers: [],
  difficulties: [{id:"easy",label:"Fácil",active:true},{id:"normal",label:"Normal",active:true},{id:"hard",label:"Difícil",active:true},{id:"very-hard",label:"Muy difícil",active:true}],
@@ -30,6 +30,32 @@ function mergeCatalogs(saved) {
   if(Array.isArray(saved[key])){const map=new Map(result[key].map(item=>[item.id,item]));saved[key].forEach(item=>{if(item&&typeof item.id==="string"&&typeof item.label==="string")map.set(item.id,{id:item.id,label:item.label,active:item.active!==false});});result[key]=[...map.values()];}
  });
  return result;
+}
+const platformAliases = new Map([
+ ["xbox series s","Xbox Series X|S"],["xbox series x","Xbox Series X|S"],["xbox series x s","Xbox Series X|S"],
+ ["playstation 5 pro","PlayStation 5"],["ps5","PlayStation 5"],["ps4","PlayStation 4"],["ps3","PlayStation 3"],["ps2","PlayStation 2"],["ps1","PlayStation"],
+ ["switch oled","Nintendo Switch"],["switch lite","Nintendo Switch"],["nintendo switch oled","Nintendo Switch"],["nintendo switch lite","Nintendo Switch"],
+ ["snes","Super Nintendo (SNES)"],["super nintendo","Super Nintendo (SNES)"],["nes","Nintendo Entertainment System (NES)"],["nintendo entertainment system","Nintendo Entertainment System (NES)"],
+ ["n64","Nintendo 64"],["nintendo 64","Nintendo 64"],["3ds","Nintendo 3DS"],["ds","Nintendo DS"],["gba","Game Boy Advance"],["gbc","Game Boy Color"],
+ ["megadrive","Sega Mega Drive / Genesis"],["mega drive","Sega Mega Drive / Genesis"],["genesis","Sega Mega Drive / Genesis"],["master system","Sega Master System"],["dreamcast","Sega Dreamcast"],["saturn","Sega Saturn"]
+]);
+function normalizePlatform(value) {
+ const text=String(value||"").trim();if(!text)return "";
+ const key=text.toLocaleLowerCase("es").replace(/[™®]/g,"").replace(/\s+/g," ");
+ return platformAliases.get(key)||catalogItems("platforms",true).find(item=>item.label.toLocaleLowerCase("es")===key)?.label||text;
+}
+function normalizePlatformCatalog() {
+ const unique=new Map();
+ (catalogs.platforms||[]).forEach(item=>{
+  const label=normalizePlatform(item.label||item.id),key=label.toLocaleLowerCase("es");
+  if(!unique.has(key))unique.set(key,{id:label,label,active:item.active!==false});
+  else if(item.active===false)unique.get(key).active=false;
+ });
+ catalogs.platforms=[...unique.values()];
+ games.forEach(game=>{
+  if(game.platform)game.platform=normalizePlatform(game.platform);
+  if(Array.isArray(game.platforms))game.platforms=[...new Set(game.platforms.map(normalizePlatform).filter(Boolean))];
+ });
 }
 function syncLegacyCatalogs() {
  const add=(key,id,label)=>{if(!id)return;const list=catalogs[key]||(catalogs[key]=[]);const normalized=String(label||id).trim().toLocaleLowerCase("es");if(!list.some(item=>item.id===id||String(item.label||"").trim().toLocaleLowerCase("es")===normalized))list.push({id,label:label||id,active:true});};
