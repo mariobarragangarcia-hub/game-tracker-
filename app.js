@@ -210,7 +210,7 @@ function card(game) {
     ? '<div class="cover"><img src="' + esc(game.cover) + '" alt="Portada de ' + esc(game.title) + '" loading="lazy" onerror="this.parentElement.textContent=\'Sin portada\'"></div>'
     : '<div class="cover">' + esc(game.title.slice(0, 2).toUpperCase()) + "</div>";
   const meta = [
-    (game.genres || []).join(" · "),
+    asList(game.genres).join(" · "),
     game.platform && game.platform !== "Sin especificar" ? game.platform : "",
     game.company || game.developer || "",
     game.publisher || ""
@@ -314,7 +314,7 @@ function statistics() {
     '<div class="overview-card"><small>COMPLETADOS</small><strong>' + collectionGames.filter((game) => game.status === "completed").length + '</strong></div></div>' +
     '<div class="statistics-grid">' +
     '<div class="panel"><h2>Distribución por estado</h2>' + statusChart + '</div>' +
-    panel("Géneros", genres, "Añade géneros a tus juegos.", 8, true) +
+    panel("Géneros", genres, "Añade géneros a tus juegos.", Math.max(8,genres.length), true) +
     panel("Compañías / desarrolladoras", developers, "Añade desarrolladoras a tus juegos.") +
     panel("Distribuidoras", publishers, "Añade distribuidoras a tus juegos.") +
     panel("Consolas y plataformas", platforms, "Añade plataformas a tus juegos.") +
@@ -534,7 +534,7 @@ async function searchIGDB() {
   }
 }
 
-function applyIGDBGame(index) {
+async function applyIGDBGame(index) {
   const game = igdbResults[index];
   if (!game) return;
   const normalizedTitle = String(game.title || "").trim().toLocaleLowerCase("es");
@@ -565,7 +565,10 @@ function applyIGDBGame(index) {
   $("#title").value = game.title || "";
   $("#developer").value = (game.developers || [])[0] || (existing?.developer || "");
   $("#releaseYear").value = game.releaseYear || "";
-  setGenreSelection(game.genres || []);
+  const igdbGenres=asList(game.genres);
+  for(const label of igdbGenres){if(!catalogItems("genres",true).some(item=>item.label.toLocaleLowerCase("es")===String(label).toLocaleLowerCase("es")))catalogs.genres.push({id:String(label),label:String(label),active:true});}
+  if(igdbGenres.length)try{await saveSettings();}catch(error){showMessage("No se pudieron guardar los géneros de IGDB: "+error.message);}
+  setGenreSelection(igdbGenres);
   $("#cover").value = game.cover || existing?.cover || "";
   const igdbDeveloper=(game.developers||[])[0]||existing?.developer||"";
   const metadata={company:game.company||existing?.company||igdbDeveloper,publisher:game.publisher||existing?.publisher,releaseDate:game.releaseDate||existing?.releaseDate,summary:game.summary||existing?.summary,summaryOriginal:existing?.summaryOriginal||existing?.summary||"",igdbRating:game.igdbRating??existing?.igdbRating,igdbRatingCount:game.igdbRatingCount??existing?.igdbRatingCount,franchise:game.franchise||existing?.franchise,gameSeries:game.gameSeries||existing?.gameSeries};
@@ -820,7 +823,7 @@ document.addEventListener("click", async (event) => {
   }
   const igdbPick = event.target.closest("[data-igdb-index]");
   if (igdbPick) {
-    applyIGDBGame(Number(igdbPick.dataset.igdbIndex));
+    await applyIGDBGame(Number(igdbPick.dataset.igdbIndex));
     return;
   }
   if (event.target.closest("#igdb-search")) {
@@ -885,6 +888,7 @@ $("#detail-content").addEventListener("click",event=>{if(event.target.closest("#
 
 document.addEventListener("change", (event) => {
   if (event.target.id === "import-file" && event.target.files?.[0]) importData(event.target.files[0]);
+  if (event.target.id === "gamepass-filter") event.target.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
 document.addEventListener("input", (event) => {
@@ -897,7 +901,7 @@ document.addEventListener("input", (event) => {
     (!status || game.status === status) &&
     (!passStatus || gamePassStatus(game) === passStatus) &&
     (!query || game.title.toLowerCase().includes(query) ||
-      (game.genres || []).join(" ").toLowerCase().includes(query))
+      asList(game.genres).join(" ").toLowerCase().includes(query))
   );
   filtered.sort(sort === "rating"
     ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1)
