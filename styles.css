@@ -253,3 +253,21 @@
 .inline-editor input,.inline-editor select{width:100%;min-width:0}
 .inline-editor-actions{display:flex;gap:8px;flex-wrap:wrap}
 .inline-editor-actions button{min-height:36px;padding:7px 12px}
+
+
+/* Edición masiva: filtros, objetivo y vista previa */
+.bulk-edit-panel{margin-bottom:18px}
+.bulk-edit-filters,.bulk-edit-target{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.bulk-edit-panel label{display:grid;gap:6px;min-width:0;font-size:12px;font-weight:650;color:var(--text)}
+.bulk-edit-panel input,.bulk-edit-panel select{width:100%;min-width:0}
+.bulk-edit-preview{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.bulk-edit-preview[hidden]{display:none}
+.bulk-edit-preview ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 18px;max-height:260px;overflow:auto;margin:10px 0;padding-left:20px}
+.bulk-edit-preview li{font-size:12px;overflow-wrap:anywhere}
+.bulk-edit-panel .field-help{line-height:1.5}
+@media(max-width:600px){
+ .bulk-edit-filters,.bulk-edit-target{grid-template-columns:1fr;gap:10px}
+ .bulk-edit-preview ul{grid-template-columns:1fr;max-height:220px}
+ .bulk-edit-panel .toolbar{display:grid;grid-template-columns:1fr 1fr}
+ .bulk-edit-panel .toolbar button{min-width:0;padding:10px 8px}
+}
