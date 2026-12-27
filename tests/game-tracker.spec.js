@@ -939,10 +939,13 @@ test("incluye compañías y plataformas múltiples en las estadísticas", async 
   await (await confirmation).accept();
 
   await page.locator('button[data-view="statistics"]').click();
-  const companyPanel = page.locator(".panel", { hasText: "Compañías / desarrolladoras" });
+  const companyPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
+  const developerPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
   const platformPanel = page.locator(".panel", { hasText: "Consolas y plataformas" });
-  await expect(companyPanel).toContainText("Desarrolladora de prueba");
   await expect(companyPanel).toContainText("Compañía de prueba");
+  await expect(companyPanel).not.toContainText("Desarrolladora de prueba");
+  await expect(developerPanel).toContainText("Desarrolladora de prueba");
+  await expect(developerPanel).not.toContainText("Compañía de prueba");
   await expect(platformPanel).toContainText("Xbox Series S");
   await expect(platformPanel).toContainText("PC");
 });
@@ -1016,8 +1019,9 @@ test("administra compañías por separado y las estadísticas las distinguen de 
   await page.goto("/");
   await page.getByRole("button", { name: /Administración/ }).click();
 
-  page.once("dialog", dialog => dialog.accept("Compañía de prueba"));
+  const addCompanyPrompt = page.waitForEvent("dialog");
   await page.locator('[data-catalog-add="companies"]').click();
+  await (await addCompanyPrompt).accept("Compañía de prueba");
   await expect(page.locator(".catalog-item", { hasText: "Compañía de prueba" })).toBeVisible();
 
   await page.getByRole("button", { name: "＋ Añadir juego" }).click();
