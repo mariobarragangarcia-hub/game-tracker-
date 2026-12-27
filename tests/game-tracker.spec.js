@@ -1068,9 +1068,9 @@ test("inicia los catálogos de desarrolladoras, compañías y distribuidoras con
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
 
-  const developerGroup = page.locator(".catalog-group").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
-  const companyGroup = page.locator(".catalog-group").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
-  const publisherGroup = page.locator(".catalog-group").filter({ has: page.locator("h2", { hasText: "Distribuidoras" }) });
+  const developerGroup = page.locator(".catalog-panel").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
+  const companyGroup = page.locator(".catalog-panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
+  const publisherGroup = page.locator(".catalog-panel").filter({ has: page.locator("h2", { hasText: "Distribuidoras" }) });
   await expect(developerGroup).toContainText("Estudio inicial");
   await expect(companyGroup).toContainText("Compañía inicial");
   await expect(publisherGroup).toContainText("Distribuidora inicial");
