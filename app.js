@@ -22,6 +22,14 @@ const defaultCatalogs = {
  tags: []
 };
 let catalogs = null;
+const openCatalogSections = new Set(["statuses"]);
+document.addEventListener("toggle", event => {
+ const section=event.target;
+ if(section instanceof HTMLDetailsElement && section.matches("[data-catalog-section]")){
+  if(section.open)openCatalogSections.add(section.dataset.catalogSection);
+  else openCatalogSections.delete(section.dataset.catalogSection);
+ }
+}, true);
 let rankings = [];
 let dataCleared = false;
 function mergeCatalogs(saved) {
@@ -1058,7 +1066,7 @@ function administration() {
  '<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>'+
  '<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>'+
  '<div class="admin-grid">'+Object.keys(groups).map((key,index)=>
-  '<section class="panel catalog-panel"><details class="catalog-accordion" data-catalog-section="'+key+'" '+(index===0?'open':'')+'><summary class="catalog-summary"><h2>'+groups[key]+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><button class="small" data-catalog-add="'+key+'">＋ Añadir</button></div>'+
+  '<section class="panel catalog-panel"><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+groups[key]+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><button class="small" data-catalog-add="'+key+'">＋ Añadir</button></div>'+
   (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button type="button" class="icon-button catalog-edit-icon" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="Editar '+esc(item.label)+'" title="Editar '+esc(item.label)+'">'+editIconMarkup("Editar "+item.label)+'</button> <button class="small" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'">'+(item.active?"Desactivar":"Activar")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</div></details></section>').join("")+'</div>';
 }
 let bulkIGDBCancelled = false;
