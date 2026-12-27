@@ -869,6 +869,12 @@ test("guarda y recupera metadatos IGDB ampliados", async ({ page }) => {
 
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Metadatos IGDB ampliados - prueba" }).click();
+  await page.locator("details.detail-extra summary").click();
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Argumento de prueba");
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("91.2/100");
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("89.4/100");
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("PEGI: 12");
+  await expect(page.locator("[data-detail-panel=info] a[href=\"https://www.youtube.com/watch?v=abc123\"]")).toBeVisible();
   await page.getByRole("button", { name: "Editar ficha" }).click();
   await page.locator("details.metadata-details summary").click();
   await expect(page.locator("#storyline")).toHaveValue("Argumento de prueba");
