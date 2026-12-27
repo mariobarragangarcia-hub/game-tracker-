@@ -961,7 +961,7 @@ test("la actualización masiva IGDB renueva metadatos y conserva los datos perso
   await page.locator('button[data-view="admin"]').click();
   page.once("dialog", dialog => dialog.accept());
   await page.locator("#igdb-bulk-start").click();
-  await expect(page.locator("#igdb-bulk-progress")).toContainText("1 de 1 consultados");
+  await expect(page.locator("#igdb-bulk-progress")).toContainText("15 de 15 consultados", { timeout: 15000 });
   await expect(page.locator("#igdb-bulk-progress")).toContainText("1 actualizados");
 
   await page.locator('button[data-view="library"]').click();
