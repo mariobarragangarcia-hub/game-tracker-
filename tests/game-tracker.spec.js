@@ -1019,9 +1019,8 @@ test("administra compañías por separado y las estadísticas las distinguen de 
   await page.goto("/");
   await page.getByRole("button", { name: /Administración/ }).click();
 
-  const addCompanyPrompt = page.waitForEvent("dialog");
+  page.once("dialog", dialog => dialog.accept("Compañía de prueba"));
   await page.locator('[data-catalog-add="companies"]').click();
-  await (await addCompanyPrompt).accept("Compañía de prueba");
   await expect(page.locator(".catalog-item", { hasText: "Compañía de prueba" })).toBeVisible();
 
   await page.getByRole("button", { name: "＋ Añadir juego" }).click();
@@ -1047,4 +1046,32 @@ test("administra compañías por separado y las estadísticas las distinguen de 
   await expect(page.locator(".catalog-item", { hasText: "Compañía renombrada" })).toBeVisible();
   await page.locator('button[data-view="statistics"]').click();
   await expect(page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) })).toContainText("Compañía renombrada");
+});
+
+
+test("inicia los catálogos de desarrolladoras, compañías y distribuidoras con los juegos existentes", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "catalogos-iniciales.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify([{
+      id: "catalog-seed-test",
+      title: "Juego para sembrar catálogos",
+      developer: "Estudio inicial",
+      company: "Compañía inicial",
+      publisher: "Distribuidora inicial"
+    }]))
+  });
+  await (await confirmation).accept();
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+
+  const developerGroup = page.locator(".catalog-group").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
+  const companyGroup = page.locator(".catalog-group").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
+  const publisherGroup = page.locator(".catalog-group").filter({ has: page.locator("h2", { hasText: "Distribuidoras" }) });
+  await expect(developerGroup).toContainText("Estudio inicial");
+  await expect(companyGroup).toContainText("Compañía inicial");
+  await expect(publisherGroup).toContainText("Distribuidora inicial");
 });
