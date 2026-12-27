@@ -354,7 +354,7 @@
 .card-status-icon.status-dropped{color:#f87171}
 .card-status-icon.status-backlog,.card-status-icon.status-untracked{color:#c4b5fd}
 .card-status-icon.status-wishlist{color:#e9a8ff}
-.stat-row-button{display:block;width:100%;border:0;border-radius:7px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;transition:background .15s,padding .15s}
+.stat-row-button{display:block;width:100%;padding:10px 8px;border:0;border-bottom:1px solid var(--line);border-radius:7px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;transition:background .15s,padding .15s}
 .stat-row-button:hover,.stat-row-button:focus-visible{background:color-mix(in srgb,var(--accent) 10%,transparent);outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
 .stat-row-button .distribution-label{width:100%;align-items:center}
 .stat-row-button .bar{display:block;width:100%}
