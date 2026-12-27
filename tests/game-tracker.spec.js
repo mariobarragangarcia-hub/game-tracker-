@@ -1204,3 +1204,36 @@ test("un filtro procedente de estadísticas limpia filtros anteriores de bibliot
   await expect(page.locator("#list .game-card[data-game-card='hollow-knight']")).toBeVisible();
   await expect(page.locator("#list .game-card[data-game-card='aeterna']")).toBeVisible();
 });
+
+
+test("permite editar rápidamente campos visibles de la ficha y conserva los cambios", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Edición rápida de ficha");
+  await page.locator("#company").fill("Compañía original");
+  await page.locator("#status").selectOption("playing");
+  await page.locator("#rating").fill("8");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.locator('button[data-view="library"]').click();
+  await page.locator('.game-card[data-game-card]').filter({ hasText: "Edición rápida de ficha" }).click();
+
+  await page.locator('[data-inline-edit="company"]').click();
+  await page.locator('[data-inline-editor="company"] input').fill("Compañía actualizada");
+  await page.locator('[data-inline-editor="company"] button[type="submit"]').click();
+  await expect(page.locator('[data-detail-key="company"] [data-detail-value]')).toHaveText("Compañía actualizada");
+  await expect(page.locator("#app-notice")).toHaveText("Cambio guardado.");
+
+  await page.locator('[data-detail-tab="play"]').click();
+  await page.locator('[data-inline-edit="status"]').click();
+  await page.locator('[data-inline-editor="status"] select').selectOption("completed");
+  await page.locator('[data-inline-editor="status"] button[type="submit"]').click();
+  await expect(page.locator('[data-detail-key="status"] [data-detail-value]')).toHaveText("Terminado");
+
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator('.game-card[data-game-card]').filter({ hasText: "Edición rápida de ficha" }).click();
+  await expect(page.locator('[data-detail-key="company"] [data-detail-value]')).toHaveText("Compañía actualizada");
+  await page.locator('[data-detail-tab="play"]').click();
+  await expect(page.locator('[data-detail-key="status"] [data-detail-value]')).toHaveText("Terminado");
+});
