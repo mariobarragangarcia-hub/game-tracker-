@@ -430,3 +430,22 @@ test("permite traducir la sinopsis desde la ficha sin editar y conserva el origi
  await expect(page.locator("#detail-summary-translate")).toHaveText("Traducir al español");
  await expect(page.locator("#detail-summary-translation")).toBeHidden();
 });
+
+
+test("guarda disponibilidad Game Pass y permite filtrar la biblioteca por estado",async({page})=>{
+ await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();
+ await page.locator("#title").fill("Juego Game Pass");await page.locator("#gamepass-status").selectOption("included");await page.locator("#gamepass-plan").fill("Ultimate");await page.locator("#gamepass-last-checked").fill("2026-12-27");
+ await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
+ const card=page.locator(".game-card",{hasText:"Juego Game Pass"});await expect(card).toContainText("GP · Incluido actualmente");
+ await page.locator("#gamepass-filter").selectOption("included");await expect(page.locator("#list .game-card")).toHaveCount(1);await expect(page.locator("#list .game-card")).toContainText("Juego Game Pass");
+ await card.click();await page.getByRole("button",{name:"Editar ficha"}).click();await expect(page.locator("#gamepass-status")).toHaveValue("included");await expect(page.locator("#gamepass-plan")).toHaveValue("Ultimate");await expect(page.locator("#gamepass-last-checked")).toHaveValue("2026-12-27");
+});
+
+test("permite seleccionar varios géneros, añadir uno nuevo y filtrar desde estadísticas",async({page})=>{
+ await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();
+ await page.locator("#title").fill("Juego multigénero");await page.locator('input[name="game-genre"][value="Metroidvania"]').check();await page.locator("#genre-new-name").fill("Prueba género");await page.locator("[data-genre-add]").click();await page.locator('input[name="game-genre"][value="Prueba género"]').check();
+ await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
+ const card=page.locator(".game-card",{hasText:"Juego multigénero"});await expect(card.locator(".meta")).toContainText("Metroidvania");await expect(card.locator(".meta")).toContainText("Prueba género");
+ await page.locator('button[data-view="statistics"]').click();await page.locator('[data-genre-filter="Prueba género"]').click();
+ await expect(page.locator("#heading")).toHaveText("Mi biblioteca");await expect(page.locator("#list .game-card")).toHaveCount(1);await expect(page.locator("#list .game-card")).toContainText("Juego multigénero");
+});
