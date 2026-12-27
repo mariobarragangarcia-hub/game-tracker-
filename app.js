@@ -430,6 +430,8 @@ async function submit(event) {
   const old = games.find((game) => game.id === id);
   const ratingText = $("#rating").value;
   const hoursText = $("#hours").value;
+  const summary = $("#summary").value.trim();
+  const hasCurrentTranslation = Boolean(old?.summaryEs && old.summaryTranslatedFrom === summary && old.summary === summary);
   const updated = {
     ...(old || {}),
     id,
@@ -437,7 +439,7 @@ async function submit(event) {
     title: $("#title").value.trim(),
     platform: $("#platform").value,
     developer: $("#developer").value.trim(),
-    company: $("#company").value.trim(), publisher: $("#publisher").value.trim(), releaseDate: $("#releaseDate").value.trim(), summary: $("#summary").value.trim(), summaryOriginal: $("#summary-original")?.value || old?.summaryOriginal || "",
+    company: $("#company").value.trim(), publisher: $("#publisher").value.trim(), releaseDate: $("#releaseDate").value.trim(), summary, summaryEs: hasCurrentTranslation ? old.summaryEs : "", summaryTranslatedFrom: hasCurrentTranslation ? old.summaryTranslatedFrom : "", summaryOriginal: $("#summary-original")?.value || old?.summaryOriginal || "",
     gameModes: $("#gameModes").value.split(",").map(x=>x.trim()).filter(Boolean), themes: $("#themes").value.split(",").map(x=>x.trim()).filter(Boolean), playerPerspectives: $("#playerPerspectives").value.split(",").map(x=>x.trim()).filter(Boolean), platforms: $("#platforms").value.split(",").map(x=>x.trim()).filter(Boolean),
     igdbRating: $("#igdbRating").value===""?null:Number($("#igdbRating").value), igdbRatingCount: $("#igdbRatingCount").value===""?null:Number($("#igdbRatingCount").value), franchise: $("#franchise").value.trim(), gameSeries: $("#gameSeries").value.trim(), websites: $("#websites").value.split("\n").map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url})),
     releaseYear: $("#releaseYear").value === "" ? null : Number($("#releaseYear").value),
@@ -848,8 +850,8 @@ document.addEventListener("click",event=>{if(event.target.closest("#summary-tran
 async function translateDetailSummary(){
  const id=$("#detail-dialog").dataset.gameId,game=games.find(item=>item.id===id),button=$("#detail-summary-translate"),output=$("#detail-summary-translation");
  if(!game||!button||!output)return;
- if(game.summaryEs){output.hidden=false;button.textContent="Traducción disponible";return;}
- const original=(game.summary||"").trim();if(!original)return showMessage("Este juego no tiene sinopsis para traducir.");
+ const original=(game.summary||"").trim();
+ if(game.summaryEs && game.summaryTranslatedFrom===original){output.hidden=false;button.textContent="Traducción disponible";return;}if(!original)return showMessage("Este juego no tiene sinopsis para traducir.");
  if(original.length>4500)return showMessage("La sinopsis supera el límite gratuito recomendado de 4.500 caracteres.");
  const label=button.textContent;button.disabled=true;button.textContent="Traduciendo…";
  try{
