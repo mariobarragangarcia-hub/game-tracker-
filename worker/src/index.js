@@ -43,6 +43,11 @@ function normalizeAgeRatings(ageRatings) {
   })).filter(item => item.system || item.rating !== null);
 }
 
+function normalizeGameType(value) {
+  const name = typeof value === "string" ? value : value?.name;
+  return name ? name.trim().toLocaleLowerCase().replace(/[\s-]+/g, "_") : "";
+}
+
 function normalizeGame(game) {
   const companies = asArray(game.involved_companies);
   const developers = companies.filter(item => item.developer).map(item => item.company?.name).filter(Boolean);
@@ -89,7 +94,7 @@ function normalizeGame(game) {
     videos,
     gameEngines: relationNames(game.game_engines),
     keywords: relationNames(game.keywords),
-    gameType: ({ 0: "main_game", 1: "dlc_addon", 2: "expansion", 3: "bundle", 4: "standalone_expansion", 5: "mod", 6: "episode", 7: "season", 8: "remake", 9: "remaster", 10: "expanded_game", 11: "port", 12: "fork", 13: "pack", 14: "update", 15: "game_accessory" })[game.game_type] || ""
+    gameType: normalizeGameType(game.game_type)
   };
 }
 
@@ -101,7 +106,7 @@ function rankResults(results, query) {
     if (title === wanted) value += 1000;
     else if (title.startsWith(wanted)) value += 500;
     else if (title.includes(wanted)) value += 200;
-    if (game.game_type === 0) value += 50;
+    if (normalizeGameType(game.game_type) === "main_game") value += 50;
     if (game.cover?.url) value += 10;
     if (game.first_release_date) value += 5;
     return value;
@@ -134,7 +139,7 @@ async function searchGames(query, env) {
     "summary,storyline,rating,rating_count,aggregated_rating,aggregated_rating_count,",
     "franchises.name,collections.name,game_modes.name,themes.name,player_perspectives.name,",
     "age_ratings.organization.name,age_ratings.rating_category.name,websites.url,websites.type,",
-    "videos.name,videos.video_id,game_engines.name,keywords.name,game_type;",
+    "videos.name,videos.video_id,game_engines.name,keywords.name,game_type.name;",
     `search "${safeQuery}";`,
     "where version_parent = null;",
     "limit 20;"
@@ -156,7 +161,7 @@ async function searchGames(query, env) {
   return rankResults(asArray(games), query).map(normalizeGame);
 }
 
-export { normalizeGame, rankResults };
+export { normalizeGame, normalizeGameType, rankResults };
 
 export default {
   async fetch(request, env) {
