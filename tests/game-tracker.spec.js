@@ -647,32 +647,6 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   await page.goto("/");
   await page.waitForFunction(() => Boolean(window.XLSX));
   expect(await page.locator('script[src*="xlsx.full.min.js"]').getAttribute("src")).toContain("/vendor/xlsx.full.min.js");
-  // Instrumenta las fases del parser en Chromium para localizar el bloqueo sin alterar su resultado.
-  page.on("console", message => {
-    if (message.text().startsWith("[xlsx-diagnostic]") || message.text().startsWith("[import-diagnostic]")) console.log(message.text());
-  });
-  await page.evaluate(() => {
-    const originalRead = window.XLSX.read;
-    window.XLSX.read = function (...args) {
-      console.log("[xlsx-diagnostic] XLSX.read iniciado");
-      const start = performance.now();
-      try {
-        const result = originalRead.apply(this, args);
-        console.log("[xlsx-diagnostic] XLSX.read terminado en " + Math.round(performance.now() - start) + " ms");
-        return result;
-      } catch (error) {
-        console.log("[xlsx-diagnostic] XLSX.read error: " + error.message);
-        throw error;
-      }
-    };
-    const originalSheetToJson = window.XLSX.utils.sheet_to_json;
-    window.XLSX.utils.sheet_to_json = function (...args) {
-      console.log("[xlsx-diagnostic] sheet_to_json iniciado");
-      const result = originalSheetToJson.apply(this, args);
-      console.log("[xlsx-diagnostic] sheet_to_json terminado: " + result.length + " filas");
-      return result;
-    };
-  });
   const externalRequests = [];
   page.on("request", request => { if (!request.url().startsWith(new URL(page.url()).origin)) externalRequests.push(request.url()); });
   await context.setOffline(true);
@@ -697,7 +671,10 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer
   });
-  await expect(page.locator("#app-notice")).toContainText("Importación completada", { timeout: 10000 });
+  await page.waitForFunction(() => {
+    const notice = document.querySelector("#app-notice");
+    return Boolean(notice && !notice.hidden && notice.textContent.includes("Importación completada"));
+  }, null, { timeout: 10000 });
   await page.locator('button[data-view="library"]').click();
   const card = page.locator("#list .game-card", { hasText: "Juego desde Excel" });
   await expect(card).toBeVisible();
