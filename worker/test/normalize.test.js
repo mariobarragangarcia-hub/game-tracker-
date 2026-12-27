@@ -21,16 +21,16 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
     aggregated_rating: 90,
     aggregated_rating_count: 30,
     franchises: [{ name: "Hollow Knight" }],
-    collection: { name: "Hollow Knight Collection" },
+    collections: [{ name: "Hollow Knight Collection" }],
     game_modes: [{ name: "Single player" }],
     themes: [{ name: "Fantasy" }],
     player_perspectives: [{ name: "Side view" }],
-    age_ratings: [{ category: 2, rating: 12 }],
-    websites: [{ name: "Official", url: "https://example.test", category: 1 }],
+    age_ratings: [{ organization: { name: "PEGI" }, rating_category: { name: "PEGI 12" } }],
+    websites: [{ url: "https://example.test", type: 1 }],
     videos: [{ name: "Trailer", video_id: "abc123" }],
     game_engines: [{ name: "Unity" }],
     keywords: [{ name: "metroidvania" }],
-    game_type: 0
+    game_type: { name: "main_game" }
   });
 
   assert.equal(result.igdbId, 14593);
@@ -46,13 +46,15 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
   assert.equal(result.aggregatedRatingCount, 30);
   assert.equal(result.storyline, "A longer story.");
   assert.equal(result.ageRatings[0].system, "PEGI");
+  assert.equal(result.ageRatings[0].rating, "PEGI 12");
+  assert.equal(result.gameSeries, "Hollow Knight Collection");
   assert.equal(result.videos[0].url, "https://www.youtube.com/watch?v=abc123");
   assert.deepEqual(result.gameEngines, ["Unity"]);
 });
 
 test("prioriza coincidencia exacta y juego principal en resultados", () => {
   const results = rankResults([
-    { id: 1, name: "Hollow Knight: Godmaster", game_type: 1 },
+    { id: 1, name: "Hollow Knight: Godmaster", game_type: { name: "dlc_addon" } },
     { id: 2, name: "Hollow Knight", game_type: { name: "main_game" } },
     { id: 3, name: "Hollow Knight", game_type: { name: "dlc_addon" } }
   ], "Hollow Knight");
