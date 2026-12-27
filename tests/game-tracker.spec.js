@@ -966,7 +966,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   });
   await page.reload();
   let requests = 0;
-  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/search?**", route => { requests++; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [{ igdbId: "12345", title: "Hollow Knight", cover: "https://images.example.test/hollow-knight.jpg", releaseYear: 2017, releaseDate: "2017-02-24", genres: ["Metroidvania", "Acción"], developers: ["Team Cherry"], company: "Team Cherry", publisher: "Team Cherry", summary: "Sinopsis actualizada desde IGDB", igdbRating: 90, igdbRatingCount: 1000, platforms: ["PC", "Xbox Series S"], gameModes: ["Single player"] }] }) }); });
+  await page.route("**/search**", route => { requests++; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [{ igdbId: "12345", title: "Hollow Knight", cover: "https://images.example.test/hollow-knight.jpg", releaseYear: 2017, releaseDate: "2017-02-24", genres: ["Metroidvania", "Acción"], developers: ["Team Cherry"], company: "Team Cherry", publisher: "Team Cherry", summary: "Sinopsis actualizada desde IGDB", igdbRating: 90, igdbRatingCount: 1000, platforms: ["PC", "Xbox Series S"], gameModes: ["Single player"] }] }) }); });
   await page.locator('button[data-view="admin"]').click();
   await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 16 visibles");
   await expect(page.locator("#igdb-bulk-start")).toBeDisabled();
@@ -977,7 +977,8 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await page.locator("#igdb-bulk-filter-query").fill("Juego no seleccionado");
   await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("1 seleccionados · 1 visibles");
   await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
-  page.once("dialog", dialog => dialog.accept());
+  await expect(page.locator("#igdb-bulk-start")).toBeEnabled();
+  page.on("dialog", dialog => dialog.accept());
   await page.locator("#igdb-bulk-start").click();
   await expect(page.locator("#igdb-bulk-progress")).toContainText("1 de 1 consultados", { timeout: 15000 });
   await expect(page.locator("#igdb-bulk-progress")).toContainText("1 actualizados");
