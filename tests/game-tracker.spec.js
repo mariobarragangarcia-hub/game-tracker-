@@ -1030,6 +1030,7 @@ test("administra compañías por separado y las estadísticas las distinguen de 
   await expect(page.locator("#company")).toHaveAttribute("list", "company-options");
   await expect(page.locator("#company-options option[value='Compañía de prueba']")).toHaveCount(1);
   await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#app-notice")).toHaveText("Juego guardado correctamente.");
 
   await page.reload();
   await page.getByRole("button", { name: /Estadísticas/ }).click();
@@ -1074,4 +1075,64 @@ test("inicia los catálogos de desarrolladoras, compañías y distribuidoras con
   await expect(developerGroup).toContainText("Estudio inicial");
   await expect(companyGroup).toContainText("Compañía inicial");
   await expect(publisherGroup).toContainText("Distribuidora inicial");
+});
+
+
+test("el catálogo ofrece plataformas actuales y clásicas y normaliza alias conocidos", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  const platformOptions = await page.locator("#platform option").allTextContents();
+  for (const platform of ["Xbox Series S", "Xbox Series X", "PlayStation 5", "PlayStation 4", "Nintendo Switch 2", "Nintendo Switch", "Steam Deck", "Game Boy Advance", "Sega Dreamcast", "PC"]) {
+    expect(platformOptions).toContain(platform);
+  }
+  await page.locator("#title").fill("Prueba de plataforma histórica");
+  await page.locator("#platform").selectOption("Xbox Series S");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator(".card .title", { hasText: "Prueba de plataforma histórica" })).toBeVisible();
+});
+
+test("todas las categorías estadísticas abren la biblioteca filtrada y permiten quitar el filtro", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Juego para probar filtros estadísticos");
+  await page.locator("#platform").selectOption("Steam Deck");
+  await page.locator("#platforms").fill("Steam Deck, PC");
+  await page.locator("#developer").fill("Estudio Filtros");
+  await page.locator("#company").fill("Compañía Filtros");
+  await page.locator("#publisher").fill("Distribuidora Filtros");
+  await page.locator("#status").selectOption("completed");
+  await page.locator("#difficulty").selectOption("hard");
+  await page.locator("#rating").fill("9.5");
+  await page.locator("#hours").fill("12");
+  await page.locator("#completedAt").fill("2026-05-12");
+  await page.locator('input[name="game-genre"][value="Metroidvania"]').check();
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
+
+  await page.locator('button[data-view="statistics"]').click();
+  const checks = [
+    ["company", "Compañía Filtros"],
+    ["developer", "Estudio Filtros"],
+    ["publisher", "Distribuidora Filtros"],
+    ["platform", "Steam Deck"],
+    ["genre", "Metroidvania"],
+    ["status", "completed"],
+    ["difficulty", "Difícil"],
+    ["completedYear", "2026"],
+    ["ratingBand", "9–10"],
+    ["rated", "Valorados"],
+    ["hasHours", "Con horas registradas"],
+    ["collection", "En colección"]
+  ];
+  for (const [type, value] of checks) {
+    await page.locator('[data-stat-filter="' + type + '"][data-stat-value="' + value + '"]').first().click();
+    await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+    await expect(page.locator(".card .title", { hasText: "Juego para probar filtros estadísticos" })).toBeVisible();
+    await expect(page.locator(".active-stat-filter")).toContainText(value === "completed" ? "Terminado" : value);
+    await page.locator("[data-clear-stats-filter]").click();
+    await expect(page.locator(".active-stat-filter")).toHaveCount(0);
+    await page.locator('button[data-view="statistics"]').click();
+  }
 });

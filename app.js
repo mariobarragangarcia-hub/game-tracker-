@@ -15,7 +15,7 @@ let names = {
 };
 const defaultCatalogs = {
  statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"wishlist",label:"En deseados",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
- platforms: ["Sin especificar","Xbox Series S","Xbox","PC","PlayStation","Nintendo Switch","Otra"].map(label=>({id:label,label,active:true})),
+ platforms: ["Sin especificar","PC","macOS","Linux","Android","iOS","Xbox Series X|S","Xbox Series X","Xbox Series S","Xbox One","Xbox 360","Xbox","PlayStation 5","PlayStation 4","PlayStation 3","PlayStation 2","PlayStation","PSP","PlayStation Vita","Nintendo Switch 2","Nintendo Switch","Wii U","Wii","GameCube","Nintendo 64","Super Nintendo (SNES)","Nintendo Entertainment System (NES)","Nintendo 3DS","Nintendo DS","Game Boy Advance","Game Boy Color","Game Boy","Steam Deck","Playdate","Atari 2600","Atari 7800","Atari Lynx","Atari Jaguar","Atari ST","Commodore 64","Amiga","Sega Dreamcast","Sega Saturn","Sega Mega Drive / Genesis","Sega Master System","Game Gear","Neo Geo","Neo Geo Pocket","Arcade","MSX","WonderSwan","Virtual Boy","Oculus Quest","Meta Quest","Google Stadia","Amazon Luna","Otra"].map(label=>({id:label,label,active:true})),
  genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
  developers: [], companies: [], publishers: [],
  difficulties: [{id:"easy",label:"Fácil",active:true},{id:"normal",label:"Normal",active:true},{id:"hard",label:"Difícil",active:true},{id:"very-hard",label:"Muy difícil",active:true}],
@@ -31,11 +31,37 @@ function mergeCatalogs(saved) {
  });
  return result;
 }
+const platformAliases = new Map([
+ ["playstation 5 pro","PlayStation 5"],["ps5","PlayStation 5"],["ps4","PlayStation 4"],["ps3","PlayStation 3"],["ps2","PlayStation 2"],["ps1","PlayStation"],
+ ["switch oled","Nintendo Switch"],["switch lite","Nintendo Switch"],["nintendo switch oled","Nintendo Switch"],["nintendo switch lite","Nintendo Switch"],
+ ["snes","Super Nintendo (SNES)"],["super nintendo","Super Nintendo (SNES)"],["nes","Nintendo Entertainment System (NES)"],["nintendo entertainment system","Nintendo Entertainment System (NES)"],
+ ["n64","Nintendo 64"],["nintendo 64","Nintendo 64"],["3ds","Nintendo 3DS"],["ds","Nintendo DS"],["gba","Game Boy Advance"],["gbc","Game Boy Color"],
+ ["megadrive","Sega Mega Drive / Genesis"],["mega drive","Sega Mega Drive / Genesis"],["genesis","Sega Mega Drive / Genesis"],["master system","Sega Master System"],["dreamcast","Sega Dreamcast"],["saturn","Sega Saturn"]
+]);
+function normalizePlatform(value) {
+ const text=String(value||"").trim();if(!text)return "";
+ const key=text.toLocaleLowerCase("es").replace(/[™®]/g,"").replace(/\s+/g," ");
+ return platformAliases.get(key)||catalogItems("platforms",true).find(item=>item.label.toLocaleLowerCase("es")===key)?.label||text;
+}
+function normalizePlatformCatalog() {
+ const unique=new Map();
+ (catalogs.platforms||[]).forEach(item=>{
+  const label=normalizePlatform(item.label||item.id),key=label.toLocaleLowerCase("es");
+  if(!unique.has(key))unique.set(key,{id:label,label,active:item.active!==false});
+  else if(item.active===false)unique.get(key).active=false;
+ });
+ catalogs.platforms=[...unique.values()];
+ games.forEach(game=>{
+  if(game.platform)game.platform=normalizePlatform(game.platform);
+  if(Array.isArray(game.platforms))game.platforms=[...new Set(game.platforms.map(normalizePlatform).filter(Boolean))];
+ });
+}
 function syncLegacyCatalogs() {
  const add=(key,id,label)=>{if(!id)return;const list=catalogs[key]||(catalogs[key]=[]);const normalized=String(label||id).trim().toLocaleLowerCase("es");if(!list.some(item=>item.id===id||String(item.label||"").trim().toLocaleLowerCase("es")===normalized))list.push({id,label:label||id,active:true});};
  games.forEach(game=>{
   add("statuses",game.status||"untracked",names[game.status]||game.status||"Sin estado");
   add("platforms",game.platform,game.platform);
+  asList(game.platforms).forEach(value=>{const platform=normalizePlatform(value);add("platforms",platform,platform);});
   (Array.isArray(game.genres)?game.genres:[]).forEach(value=>add("genres",value,value));
   add("developers",game.developer,game.developer);
   add("companies",game.company,game.company);
@@ -77,15 +103,48 @@ function readLibraryFilters() {
     const saved = JSON.parse(localStorage.getItem(LIBRARY_FILTERS_KEY) || "{}");
     return {
       status: typeof saved.status === "string" ? saved.status : "",
-      gamePass: typeof saved.gamePass === "string" ? saved.gamePass : ""
+      gamePass: typeof saved.gamePass === "string" ? saved.gamePass : "",
+      stats: saved.stats && typeof saved.stats.type === "string" && typeof saved.stats.value === "string" ? saved.stats : null
     };
   } catch { return { status: "", gamePass: "" }; }
 }
 let libraryFilters = readLibraryFilters();
 function saveLibraryFilters() {
-  libraryFilters = { status: $("#filter")?.value || "", gamePass: $("#gamepass-filter")?.value || "" };
+  libraryFilters = { ...libraryFilters, status: $("#filter")?.value || "", gamePass: $("#gamepass-filter")?.value || "" };
   try { localStorage.setItem(LIBRARY_FILTERS_KEY, JSON.stringify(libraryFilters)); }
   catch (error) { console.warn("No se pudieron recordar los filtros de biblioteca.", error); }
+}
+function setStatsFilter(type,value) {
+ libraryFilters={...libraryFilters,stats:type&&value?{type:String(type),value:String(value)}:null};
+ try{localStorage.setItem(LIBRARY_FILTERS_KEY,JSON.stringify(libraryFilters));}catch(error){console.warn("No se pudo recordar el filtro estadístico.",error);}
+}
+function statFilterLabel(filter) {
+ if(!filter)return "";
+ const labels={status:"Estado",genre:"Género",company:"Compañía",developer:"Desarrolladora",publisher:"Distribuidora",platform:"Plataforma",difficulty:"Dificultad",completedYear:"Año de finalización",ratingBand:"Valoración",rated:"Juegos valorados",hasHours:"Juegos con horas",collection:"Colección"};
+ return (labels[filter.type]||"Filtro")+": "+(filter.type==="status"?(names[filter.value]||filter.value):filter.value);
+}
+function statValues(game,type) {
+ if(type==="status")return [game.status||"untracked"];
+ if(type==="genre")return asList(game.genres);
+ if(type==="company")return game.company?[catalogLabel("companies",game.company)]:[];
+ if(type==="developer")return game.developer?[catalogLabel("developers",game.developer)]:[];
+ if(type==="publisher")return game.publisher?[catalogLabel("publishers",game.publisher)]:[];
+ if(type==="platform")return [...new Set([game.platform,...asList(game.platforms)].filter(Boolean).map(normalizePlatform))].filter(value=>value!=="Sin especificar");
+ if(type==="difficulty")return game.difficulty?[({easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"})[game.difficulty]||game.difficulty]:[];
+ if(type==="completedYear")return game.status==="completed"&&game.completedAt?[game.completedAt.slice(0,4)]:[];
+ if(type==="ratingBand"){if(game.rating==null)return [];const rating=Number(game.rating);return [rating>=9?"9–10":rating>=7?"7–8,9":rating>=5?"5–6,9":"0–4,9"];}
+ if(type==="rated")return game.rating==null?[]:["Valorados"];
+ if(type==="hasHours")return Number(game.hours)>0?["Con horas registradas"]:[];
+ if(type==="collection")return game.status==="wishlist"?[]:["En colección"];
+ return [];
+}
+function matchesStatsFilter(game,filter) {
+ if(!filter)return true;
+ return statValues(game,filter.type).some(value=>String(value).toLocaleLowerCase("es")===String(filter.value).toLocaleLowerCase("es"));
+}
+function statLink(type,value,label) {
+ const legacy=type==="genre"?' data-genre-filter="'+esc(value)+'"':"";
+ return '<button type="button" class="genre-stat-link" data-stat-filter="'+esc(type)+'" data-stat-value="'+esc(value)+'"'+legacy+' aria-label="Ver juegos: '+esc(label||value)+'">'+esc(label||value)+'</button>';
 }
 function syncLibraryFilterButtons() {
   document.querySelectorAll("[data-library-status]").forEach(button => {
@@ -294,6 +353,7 @@ async function init() {
     } catch { rankings = []; }
     if (!Array.isArray(rankings)) rankings = [];
     catalogs = mergeCatalogs(savedCatalogs);
+    normalizePlatformCatalog();
     syncLegacyCatalogs();
     names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
 
@@ -331,6 +391,7 @@ async function init() {
         if (!localSnapshot) { try { rankings = JSON.parse(localStorage.getItem("gt-rankings") || "[]"); } catch { rankings = []; } }
         if (!Array.isArray(rankings)) rankings = [];
         catalogs = mergeCatalogs(savedCatalogs);
+        normalizePlatformCatalog();
         syncLegacyCatalogs();
         names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
         if (!localSnapshot) localStorage.setItem("gt-games", JSON.stringify(games));
@@ -406,94 +467,71 @@ function dashboard() {
 }
 
 function library() {
-  const statusValue = libraryFilters.status;
-  const gamePassValue = libraryFilters.gamePass;
-  const statusButtons = '<div class="filter-group" role="group" aria-label="Filtrar por estado"><span class="filter-caption">Estado</span><div class="filter-chips">' +
-    '<button type="button" class="filter-chip" data-library-status="" aria-pressed="'+(!statusValue)+'">Todos</button>' +
-    Object.keys(names).map(key => '<button type="button" class="filter-chip" data-library-status="'+esc(key)+'" aria-pressed="'+(statusValue===key)+'">'+esc(names[key])+'</button>').join("") +
-    '</div></div>';
-  const gamePassButtons = '<div class="filter-group" role="group" aria-label="Filtrar por Game Pass"><span class="filter-caption">Game Pass</span><div class="filter-chips">' +
-    '<button type="button" class="filter-chip" data-library-gamepass="" aria-pressed="'+(!gamePassValue)+'">Todos</button>' +
-    Object.entries(gamePassLabels).map(([key,label]) => '<button type="button" class="filter-chip" data-library-gamepass="'+key+'" aria-pressed="'+(gamePassValue===key)+'">'+esc(label)+'</button>').join("") +
-    '</div></div>';
-  return '<div class="library-tools"><div class="toolbar"><input id="search" placeholder="Buscar título o género..." aria-label="Buscar juegos">' +
-    '<select id="filter" aria-label="Estado seleccionado" hidden><option value="">Todos los estados</option>' +
-    Object.keys(names).map(key => '<option value="'+esc(key)+'" '+(statusValue===key?'selected':'')+'>'+esc(names[key])+'</option>').join("") +
-    '</select><select id="gamepass-filter" aria-label="Game Pass seleccionado" hidden><option value="">Todos los estados de Game Pass</option>'+Object.entries(gamePassLabels).map(([key,label])=>'<option value="'+key+'" '+(gamePassValue===key?'selected':'')+'>'+esc(label)+'</option>').join("")+'</select><select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option></select></div>' +
-    statusButtons + gamePassButtons + '</div>' +
-    '<div id="list" class="grid">' + games.filter(game => (!statusValue || game.status===statusValue) && (!gamePassValue || gamePassStatus(game)===gamePassValue)).sort((a,b)=>a.title.localeCompare(b.title,"es")).map(card).join("") + '</div>';
+  const statusValue=libraryFilters.status,gamePassValue=libraryFilters.gamePass,statsFilter=libraryFilters.stats;
+  const statusButtons='<div class="filter-group" role="group" aria-label="Filtrar por estado"><span class="filter-caption">Estado</span><div class="filter-chips">'+
+    '<button type="button" class="filter-chip" data-library-status="" aria-pressed="'+(!statusValue)+'">Todos</button>'+
+    Object.keys(names).map(key=>'<button type="button" class="filter-chip" data-library-status="'+esc(key)+'" aria-pressed="'+(statusValue===key)+'">'+esc(names[key])+'</button>').join("")+'</div></div>';
+  const gamePassButtons='<div class="filter-group" role="group" aria-label="Filtrar por Game Pass"><span class="filter-caption">Game Pass</span><div class="filter-chips">'+
+    '<button type="button" class="filter-chip" data-library-gamepass="" aria-pressed="'+(!gamePassValue)+'">Todos</button>'+
+    Object.entries(gamePassLabels).map(([key,label])=>'<button type="button" class="filter-chip" data-library-gamepass="'+key+'" aria-pressed="'+(gamePassValue===key)+'">'+esc(label)+'</button>').join("")+'</div></div>';
+  const filtered=games.filter(game=>(!statusValue||game.status===statusValue)&&(!gamePassValue||gamePassStatus(game)===gamePassValue)&&matchesStatsFilter(game,statsFilter)).sort((a,b)=>a.title.localeCompare(b.title,"es"));
+  const activeFilter=statsFilter?'<div class="active-stat-filter"><span>Filtro estadístico: <b>'+esc(statFilterLabel(statsFilter))+'</b></span><button type="button" class="small" data-clear-stats-filter>Quitar filtro</button></div>':"";
+  return '<div class="library-tools"><div class="toolbar"><input id="search" placeholder="Buscar título o género..." aria-label="Buscar juegos">'+
+    '<select id="filter" aria-label="Estado seleccionado" hidden><option value="">Todos los estados</option>'+Object.keys(names).map(key=>'<option value="'+esc(key)+'" '+(statusValue===key?'selected':'')+'>'+esc(names[key])+'</option>').join("")+'</select>'+
+    '<select id="gamepass-filter" aria-label="Game Pass seleccionado" hidden><option value="">Todos los estados de Game Pass</option>'+Object.entries(gamePassLabels).map(([key,label])=>'<option value="'+key+'" '+(gamePassValue===key?'selected':'')+'>'+esc(label)+'</option>').join("")+'</select>'+
+    '<select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option><option value="rating">Mejor valoración</option></select></div>'+statusButtons+gamePassButtons+'</div>'+activeFilter+
+    '<p class="muted-note" id="library-result-count">'+filtered.length+' juegos encontrados</p><div id="list" class="grid">'+filtered.map(card).join("")+'</div>';
 }
 
 function statistics() {
-  const collectionGames = games.filter(game => game.status !== "wishlist");
-  const countBy = (selector) => {
-    const counts = {};
-    collectionGames.forEach((game) => {
-      const values = selector(game) || [];
-      [...new Set(values.map((value) => String(value || "").trim()).filter(Boolean))]
-        .forEach((value) => { counts[value] = (counts[value] || 0) + 1; });
-    });
-    return Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
-  };
-  const panel = (title, entries, emptyText, limit = 8, interactive = false) => {
-    const rows = entries.slice(0, limit);
-    const max = Math.max(1, ...rows.map((entry) => entry[1]));
-    return '<div class="panel"><h2>' + title + '</h2>' +
-      (rows.length ? rows.map((entry) => '<div class="distribution-row"><div class="distribution-label">'+(interactive?'<button type="button" class="genre-stat-link" data-genre-filter="'+esc(entry[0])+'">'+esc(entry[0])+'</button>':'<span>'+esc(entry[0])+'</span>')+'<b>' + entry[1] + '</b></div><div class="bar"><span style="width:' +
-        (entry[1] / max * 100) + '%"></span></div></div>').join("") :
-        '<p class="muted-note">' + emptyText + '</p>') + '</div>';
-  };
-  const statusEntries = Object.keys(names).map((key) => [names[key], games.filter((game) => (game.status || "untracked") === key).length])
-    .filter((entry) => entry[1] > 0).sort((a, b) => b[1] - a[1]);
-  const statusPalette = ["#60a5fa","#a1a1aa","#fbbf24","#4ade80","#f87171","#a78bfa","#5eead4","#fb923c"];
-  let statusAngle = 0;
-  const statusSegments = statusEntries.map((entry,index) => {
-    const start = statusAngle;
-    statusAngle += entry[1] / Math.max(1,games.length) * 360;
-    return statusPalette[index % statusPalette.length] + " " + start.toFixed(2) + "deg " + statusAngle.toFixed(2) + "deg";
-  });
-  const statusChart = statusEntries.length
-    ? '<div class="status-chart"><div class="status-donut" role="img" aria-label="Distribución de juegos por estado" style="background:conic-gradient(' + statusSegments.join(",") + ')"><div><strong>' + games.length + '</strong><span>juegos</span></div></div><div class="status-legend">' + statusEntries.map((entry,index) => '<div><i style="background:' + statusPalette[index % statusPalette.length] + '"></i><span>' + esc(entry[0]) + '</span><b>' + entry[1] + '</b></div>').join("") + '</div></div>'
-    : '<p class="muted-note">Todavía no hay estados registrados.</p>';
-  const genres = countBy((game) => asList(game.genres));
-  const developers = countBy((game) => game.developer ? [catalogLabel("developers",game.developer)] : []);
-  const companies = countBy((game) => game.company ? [catalogLabel("companies",game.company)] : []);
-  const publishers = countBy((game) => game.publisher ? [game.publisher] : []);
-  const platforms = countBy((game) => [...new Set([...asList(game.platforms), game.platform].filter(value => value && value !== "Sin especificar"))]);
-  const difficulties = countBy((game) => game.difficulty ? [{easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"}[game.difficulty] || game.difficulty] : []);
-  const completedYears = countBy((game) => game.status === "completed" && game.completedAt ? [game.completedAt.slice(0, 4)] : []);
-  const rated = collectionGames.filter((game) => game.rating != null && Number.isFinite(Number(game.rating)));
-  const average = rated.length ? (rated.reduce((sum, game) => sum + Number(game.rating), 0) / rated.length).toFixed(1) : "—";
-  const totalHours = collectionGames.reduce((sum, game) => sum + (Number(game.hours) || 0), 0);
-  const ratedBands = [["9–10", rated.filter((game) => Number(game.rating) >= 9).length],
-    ["7–8,9", rated.filter((game) => Number(game.rating) >= 7 && Number(game.rating) < 9).length],
-    ["5–6,9", rated.filter((game) => Number(game.rating) >= 5 && Number(game.rating) < 7).length],
-    ["0–4,9", rated.filter((game) => Number(game.rating) < 5).length]].filter((entry) => entry[1] > 0);
-  return '<div class="stats-overview">' +
-    '<div class="overview-card"><small>JUEGOS EN COLECCIÓN</small><strong>' + collectionGames.length + '</strong><span>' + games.filter(game => game.status === "wishlist").length + ' en deseados</span></div>' +
-    '<div class="overview-card"><small>VALORACIÓN MEDIA</small><strong>' + average + '<em>/10</em></strong><span>' + rated.length + ' valorados</span></div>' +
-    '<div class="overview-card"><small>HORAS REGISTRADAS</small><strong>' + totalHours.toFixed(1) + '<em>h</em></strong></div>' +
-    '<div class="overview-card"><small>COMPLETADOS</small><strong>' + collectionGames.filter((game) => game.status === "completed").length + '</strong></div></div>' +
-    '<div class="statistics-grid">' +
-    '<div class="panel"><h2>Distribución por estado</h2>' + statusChart + '</div>' +
-    panel("Géneros", genres, "Añade géneros a tus juegos.", Math.max(8,genres.length), true) +
-    panel("Compañías", companies, "Añade compañías a tus juegos.") +
-    panel("Desarrolladoras", developers, "Añade desarrolladoras a tus juegos.") +
-    panel("Distribuidoras", publishers, "Añade distribuidoras a tus juegos.") +
-    panel("Consolas y plataformas", platforms, "Añade plataformas a tus juegos.") +
-    panel("Dificultad", difficulties, "No hay dificultades registradas.") +
-    panel("Completados por año", completedYears, "Añade fechas de finalización.") +
-    panel("Tus valoraciones", ratedBands, "Todavía no has valorado juegos.", 4) +
-    '</div>';
+ const collectionGames=games.filter(game=>game.status!=="wishlist");
+ const countBy=(selector)=>{const counts={};collectionGames.forEach(game=>{const values=selector(game)||[];[...new Set(values.map(value=>String(value||"").trim()).filter(Boolean))].forEach(value=>{counts[value]=(counts[value]||0)+1;});});return Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"es"));};
+ const panel=(title,entries,emptyText,type,limit=8)=>{
+  const rows=entries.slice(0,limit),max=Math.max(1,...rows.map(entry=>entry[1]));
+  return '<div class="panel"><h2>'+title+'</h2>'+(rows.length?rows.map(entry=>'<div class="distribution-row"><div class="distribution-label">'+statLink(type,entry[0],entry[0])+'<b>'+entry[1]+'</b></div><div class="bar"><span style="width:'+(entry[1]/max*100)+'%"></span></div></div>').join(""):'<p class="muted-note">'+emptyText+'</p>')+'</div>';
+ };
+ const statusEntries=Object.keys(names).map(key=>[key,games.filter(game=>(game.status||"untracked")===key).length]).filter(entry=>entry[1]>0).sort((a,b)=>b[1]-a[1]);
+ const statusPalette=["#60a5fa","#a1a1aa","#fbbf24","#4ade80","#f87171","#a78bfa","#5eead4","#fb923c"];
+ let statusAngle=0;
+ const statusSegments=statusEntries.map((entry,index)=>{const start=statusAngle;statusAngle+=entry[1]/Math.max(1,games.length)*360;return statusPalette[index%statusPalette.length]+" "+start.toFixed(2)+"deg "+statusAngle.toFixed(2)+"deg";});
+ const statusChart=statusEntries.length?'<div class="status-chart"><div class="status-donut" role="img" aria-label="Distribución de juegos por estado" style="background:conic-gradient('+statusSegments.join(",")+')"><div><strong>'+games.length+'</strong><span>juegos</span></div></div><div class="status-legend">'+statusEntries.map((entry,index)=>'<div><i style="background:'+statusPalette[index%statusPalette.length]+'"></i>'+statLink("status",entry[0],names[entry[0]])+'<b>'+entry[1]+'</b></div>').join("")+'</div></div>':'<p class="muted-note">Todavía no hay estados registrados.</p>';
+ const genres=countBy(game=>asList(game.genres));
+ const developers=countBy(game=>game.developer?[catalogLabel("developers",game.developer)]:[]);
+ const companies=countBy(game=>game.company?[catalogLabel("companies",game.company)]:[]);
+ const publishers=countBy(game=>game.publisher?[catalogLabel("publishers",game.publisher)]:[]);
+ const platforms=countBy(game=>[...new Set([game.platform,...asList(game.platforms)].filter(Boolean).map(normalizePlatform))].filter(value=>value!=="Sin especificar"));
+ const difficulties=countBy(game=>game.difficulty?[({easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"})[game.difficulty]||game.difficulty]:[]);
+ const completedYears=countBy(game=>game.status==="completed"&&game.completedAt?[game.completedAt.slice(0,4)]:[]);
+ const rated=collectionGames.filter(game=>game.rating!=null&&Number.isFinite(Number(game.rating)));
+ const average=rated.length?(rated.reduce((sum,game)=>sum+Number(game.rating),0)/rated.length).toFixed(1):"—";
+ const totalHours=collectionGames.reduce((sum,game)=>sum+(Number(game.hours)||0),0);
+ const ratedBands=[["9–10",rated.filter(game=>Number(game.rating)>=9).length],["7–8,9",rated.filter(game=>Number(game.rating)>=7&&Number(game.rating)<9).length],["5–6,9",rated.filter(game=>Number(game.rating)>=5&&Number(game.rating)<7).length],["0–4,9",rated.filter(game=>Number(game.rating)<5).length]].filter(entry=>entry[1]>0);
+ const overview='<div class="stats-overview">'+
+ '<button type="button" class="overview-card stat-overview-link" data-stat-filter="collection" data-stat-value="En colección"><small>JUEGOS EN COLECCIÓN</small><strong>'+collectionGames.length+'</strong><span>'+games.filter(game=>game.status==="wishlist").length+' en deseados · Ver juegos</span></button>'+
+ '<button type="button" class="overview-card stat-overview-link" data-stat-filter="rated" data-stat-value="Valorados"><small>VALORACIÓN MEDIA</small><strong>'+average+'<em>/10</em></strong><span>'+rated.length+' valorados · Ver juegos</span></button>'+
+ '<button type="button" class="overview-card stat-overview-link" data-stat-filter="hasHours" data-stat-value="Con horas registradas"><small>HORAS REGISTRADAS</small><strong>'+totalHours.toFixed(1)+'<em>h</em></strong><span>Ver juegos con horas</span></button>'+
+ '<button type="button" class="overview-card stat-overview-link" data-stat-filter="status" data-stat-value="completed"><small>COMPLETADOS</small><strong>'+collectionGames.filter(game=>game.status==="completed").length+'</strong><span>Ver juegos completados</span></button></div>';
+ return overview+'<div class="statistics-grid"><div class="panel"><h2>Distribución por estado</h2>'+statusChart+'</div>'+
+ panel("Géneros",genres,"Añade géneros a tus juegos.","genre",Math.max(8,genres.length))+
+ panel("Compañías",companies,"Añade compañías a tus juegos.","company")+
+ panel("Desarrolladoras",developers,"Añade desarrolladoras a tus juegos.","developer")+
+ panel("Distribuidoras",publishers,"Añade distribuidoras a tus juegos.","publisher")+
+ panel("Consolas y plataformas",platforms,"Añade plataformas a tus juegos.","platform",Math.max(8,platforms.length))+
+ panel("Dificultad",difficulties,"No hay dificultades registradas.","difficulty")+
+ panel("Completados por año",completedYears,"Añade fechas de finalización.","completedYear")+
+ panel("Tus valoraciones",ratedBands,"Todavía no has valorado juegos.","ratingBand",4)+'</div>';
 }
 
 function render() {
   const titles = { dashboard: "Resumen", library: "Mi biblioteca", rankings: "Rankings", statistics: "Estadísticas", admin:"Administración" };
   $("#heading").textContent = titles[view];
   $("#content").innerHTML = view === "dashboard" ? dashboard() : view === "library" ? library() : view === "rankings" ? rankingsView() : view === "statistics" ? statistics() : administration();
-  document.querySelectorAll("[data-view]").forEach((button) =>
-    button.classList.toggle("active", button.dataset.view === view)
-  );
+  document.querySelectorAll("[data-view]").forEach((button) => {
+    const active = button.dataset.view === view;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
 }
 
 async function removeEmbeddedImages(){
@@ -1148,8 +1186,9 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
-  const genreFilter = event.target.closest("[data-genre-filter]");
-  if(genreFilter){view="library";render();$("#search").value="";$("#filter").value="";$("#gamepass-filter").value="";const query=genreFilter.dataset.genreFilter.toLocaleLowerCase("es");const filtered=games.filter(game=>asList(game.genres).some(value=>String(value).toLocaleLowerCase("es")===query));$("#list").innerHTML=filtered.map(card).join("")||'<div class="empty">No hay juegos de este género.</div>';showMessage("Biblioteca filtrada por género: "+genreFilter.dataset.genreFilter);return;}
+  const statFilter=event.target.closest("[data-stat-filter]");
+  if(statFilter){setStatsFilter(statFilter.dataset.statFilter,statFilter.dataset.statValue);view="library";render();$("#search").value="";$("#filter").value="";$("#gamepass-filter").value="";const filtered=games.filter(game=>matchesStatsFilter(game,libraryFilters.stats));$("#list").innerHTML=filtered.map(card).join("")||'<div class="empty">No hay juegos para este criterio.</div>';$("#library-result-count").textContent=filtered.length+" juegos encontrados";showMessage("Biblioteca filtrada: "+statFilterLabel(libraryFilters.stats));return;}
+  if(event.target.closest("[data-clear-stats-filter]")){setStatsFilter("","");render();return;}
   const addGenre=event.target.closest("[data-genre-add]");
   if(addGenre){const input=$("#genre-new-name"),label=input.value.trim();if(!label)return showMessage("Escribe el nombre del género.");const existing=catalogItems("genres",true).find(item=>item.label.toLocaleLowerCase("es")===label.toLocaleLowerCase("es"));if(!existing){catalogs.genres.push({id:label,label,active:true});try{await saveSettings();}catch(error){catalogs.genres.pop();return showMessage("No se pudo guardar el género: "+error.message);}}const selected=[...document.querySelectorAll('input[name="game-genre"]:checked')].map(node=>node.value);selected.push(existing?.id||label);setGenreSelection(selected);input.value="";showMessage("Género añadido al catálogo y seleccionado.");return;}
   const shortcut = event.target.closest("[data-shortcut]");
@@ -1317,13 +1356,14 @@ document.addEventListener("input", (event) => {
   const filtered = games.filter((game) =>
     (!status || game.status === status) &&
     (!passStatus || gamePassStatus(game) === passStatus) &&
+    matchesStatsFilter(game,libraryFilters.stats) &&
     (!query || game.title.toLowerCase().includes(query) ||
       asList(game.genres).join(" ").toLowerCase().includes(query))
-  );
-  filtered.sort(sort === "rating"
+  );  filtered.sort(sort === "rating"
     ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1)
     : (a, b) => a.title.localeCompare(b.title, "es"));
   $("#list").innerHTML = filtered.map(card).join("") || '<div class="empty">No hay resultados</div>';
+  if($("#library-result-count"))$("#library-result-count").textContent=filtered.length+" juegos encontrados";
 });
 
 if ("serviceWorker" in navigator) {
