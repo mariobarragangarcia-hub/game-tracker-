@@ -953,49 +953,35 @@ test("incluye compañías y plataformas múltiples en las estadísticas", async 
 });
 
 
-test("la actualización masiva IGDB renueva metadatos y conserva los datos personales", async ({ page }) => {
+test("la actualización masiva IGDB actualiza solo los juegos seleccionados y conserva los datos personales", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
-    const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open("gt-db");
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+    const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     await new Promise((resolve, reject) => {
-      const tx = db.transaction("games", "readwrite");
-      const store = tx.objectStore("games");
-      store.clear();
-      store.put({
-        id: "bulk-test", igdbId: "12345", title: "Hollow Knight",
-        status: "playing", platform: "Xbox Series S", rating: 9.5,
-        hours: 42, progress: 77, difficulty: "hard",
-        startedAt: "2026-02-01", completedAt: "",
-        notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }],
-        gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"]
-      });
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
+      const tx = db.transaction("games", "readwrite"); const store = tx.objectStore("games"); store.clear();
+      store.put({ id: "bulk-test", igdbId: "12345", title: "Hollow Knight", status: "playing", platform: "Xbox Series S", rating: 9.5, hours: 42, progress: 77, difficulty: "hard", startedAt: "2026-02-01", completedAt: "", notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }], gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"] });
+      store.put({ id: "not-selected", title: "Juego no seleccionado", status: "completed", platform: "PC", genres: ["RPG"], developer: "Otro estudio" });
+      tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+    }); db.close();
   });
   await page.reload();
-  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/search?**", route => route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ results: [{
-      igdbId: "12345", title: "Hollow Knight", cover: "https://images.example.test/hollow-knight.jpg",
-      releaseYear: 2017, releaseDate: "2017-02-24", genres: ["Metroidvania", "Acción"],
-      developers: ["Team Cherry"], company: "Team Cherry", publisher: "Team Cherry",
-      summary: "Sinopsis actualizada desde IGDB", igdbRating: 90, igdbRatingCount: 1000,
-      platforms: ["PC", "Xbox Series S"], gameModes: ["Single player"]
-    }] })
-  }));
+  let requests = 0;
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/search?**", route => { requests++; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [{ igdbId: "12345", title: "Hollow Knight", cover: "https://images.example.test/hollow-knight.jpg", releaseYear: 2017, releaseDate: "2017-02-24", genres: ["Metroidvania", "Acción"], developers: ["Team Cherry"], company: "Team Cherry", publisher: "Team Cherry", summary: "Sinopsis actualizada desde IGDB", igdbRating: 90, igdbRatingCount: 1000, platforms: ["PC", "Xbox Series S"], gameModes: ["Single player"] }] }) }); });
   await page.locator('button[data-view="admin"]').click();
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 16 visibles");
+  await expect(page.locator("#igdb-bulk-start")).toBeDisabled();
+  await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
+  await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).toHaveCount(1);
+  await page.locator('[data-igdb-bulk-game="bulk-test"]').check();
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("1 seleccionados · 1 visibles");
+  await page.locator("#igdb-bulk-filter-query").fill("Juego no seleccionado");
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("1 seleccionados · 1 visibles");
+  await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
   page.once("dialog", dialog => dialog.accept());
   await page.locator("#igdb-bulk-start").click();
-  await expect(page.locator("#igdb-bulk-progress")).toContainText("15 de 15 consultados", { timeout: 15000 });
+  await expect(page.locator("#igdb-bulk-progress")).toContainText("1 de 1 consultados", { timeout: 15000 });
   await expect(page.locator("#igdb-bulk-progress")).toContainText("1 actualizados");
-
+  expect(requests).toBe(1);
   await page.locator('button[data-view="library"]').click();
   await page.locator('.game-card[data-game-card="bulk-test"] .title').click();
   await page.getByRole("button", { name: "Editar ficha" }).click();
@@ -1003,7 +989,6 @@ test("la actualización masiva IGDB renueva metadatos y conserva los datos perso
   await expect(page.locator("#company")).toHaveValue("Team Cherry");
   await expect(page.locator("#releaseYear")).toHaveValue("2017");
   await expect(page.locator("#summary")).toHaveValue("Sinopsis actualizada desde IGDB");
-
   await expect(page.locator("#status")).toHaveValue("playing");
   await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
   await expect(page.locator("#rating")).toHaveValue("9.5");
@@ -1014,8 +999,28 @@ test("la actualización masiva IGDB renueva metadatos y conserva los datos perso
   await expect(page.locator("#notes")).toHaveValue("Mi análisis personal");
   await expect(page.locator("#objectives")).toHaveValue("✓ Derrotar al jefe");
   await expect(page.locator("#gamepass-status")).toHaveValue("unchecked");
+  await page.locator('button[data-view="admin"]').click();
+  await page.locator("#igdb-bulk-filter-query").fill("Juego no seleccionado");
+  await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).toHaveCount(1);
+  await expect(page.locator('[data-igdb-bulk-game="not-selected"]')).not.toBeChecked();
 });
 
+test("los filtros IGDB no seleccionan registros automáticamente y las acciones masivas respetan los visibles", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 15 visibles");
+  await page.locator("#igdb-bulk-filter-status").selectOption("playing");
+  await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).toHaveCount(2);
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 2 visibles");
+  await page.locator("#igdb-bulk-select-visible").click();
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("2 seleccionados · 2 visibles");
+  await page.locator("#igdb-bulk-filter-status").selectOption("completed");
+  await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).toHaveCount(2);
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("2 seleccionados · 2 visibles");
+  await page.locator("#igdb-bulk-clear-selection").click();
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 2 visibles");
+  await expect(page.locator("#igdb-bulk-start")).toBeDisabled();
+});
 
 test("administra compañías por separado y las estadísticas las distinguen de las desarrolladoras", async ({ page }) => {
   await page.goto("/");
