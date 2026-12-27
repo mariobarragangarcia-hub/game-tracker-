@@ -675,8 +675,13 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   const card = page.locator("#list .game-card", { hasText: "Juego desde Excel" });
   await expect(card).toBeVisible({ timeout: 15000 });
   await expect(card).toBeVisible();
-  await card.click();
+  console.log("[xlsx-test] tarjeta visible");
+  await card.locator(".title").click();
+  console.log("[xlsx-test] título pulsado");
+  await expect(page.locator(".detail-title")).toBeVisible();
+  console.log("[xlsx-test] ficha abierta");
   await page.getByRole("button", { name: "Editar ficha" }).click();
+  console.log("[xlsx-test] edición abierta");
   await expect(page.locator("#status")).toHaveValue("playing");
   await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
   await expect(page.locator("#rating")).toHaveValue("8.5");
