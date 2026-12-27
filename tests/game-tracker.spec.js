@@ -30,7 +30,7 @@ test("edita un juego y conserva los cambios después de recargar", async ({ page
 
 test("añade un juego y lo mantiene tras recargar", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Nuevo juego - prueba automática");
   await page.locator("#status").selectOption("playing");
   await page.getByRole("button", { name: "Guardar juego" }).click();
@@ -106,7 +106,7 @@ test("los filtros de biblioteca son botones y recuerdan la última selección", 
 
 test("guarda los nuevos campos de ficha y los recupera al editar", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Ficha ampliada - prueba");
   await page.locator("#developer").fill("Estudio de prueba");
   await page.locator("#releaseYear").fill("2024");
@@ -139,7 +139,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
   await page.locator('[data-catalog-add="statuses"]').click();
   await expect(page.locator(".catalog-item", { hasText: "En espera externa" })).toBeVisible();
 
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego con catálogos propios");
   await page.locator("#platform").selectOption("Steam Deck");
   await page.locator("#status").selectOption("en-espera-externa");
@@ -167,7 +167,7 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
   await page.locator("#ranking-name").fill("Mejores metroidvania");
   await page.locator("#ranking-mode").selectOption("rating");
   await page.locator("#ranking-genre").selectOption("Metroidvania");
-  await page.getByRole("button", { name: "＋ Crear ranking" }).click();
+  await page.getByRole("button", { name: "Crear ranking" }).click();
   const automatic = page.locator(".ranking-card", { hasText: "Mejores metroidvania" });
   await expect(automatic).toContainText("Hollow Knight");
   await expect(automatic).not.toContainText("Cuphead");
@@ -175,7 +175,7 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
   await page.locator("#ranking-name").fill("Mi top personal");
   await page.locator("#ranking-mode").selectOption("manual");
   await page.locator("#ranking-genre").selectOption("");
-  await page.getByRole("button", { name: "＋ Crear ranking" }).click();
+  await page.getByRole("button", { name: "Crear ranking" }).click();
   const manual = page.locator(".ranking-card", { hasText: "Mi top personal" });
   await manual.locator("[data-ranking-select]").selectOption("hollow-knight");
   await manual.locator("[data-ranking-add-game]").click();
@@ -196,7 +196,7 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
 
 test("organiza la ficha por pestañas y permite gestionar anexos y progreso interactivo", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego con anexos y progreso");
   await page.locator("#progress").fill("42");
   await page.locator("#objectives").fill("○ Derrotar al guardián\\n✓ Encontrar el mapa");
@@ -212,7 +212,7 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   await expect(page.locator("#detail-progress-value")).toHaveText("67%");
   await expect(page.locator('[data-objective-toggle="0"]')).toContainText("Derrotar al guardián");
   await page.locator('[data-detail-tab="annexes"]').click();
-  await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
+  await page.getByRole("button", { name: "Añadir anexo" }).click();
   await page.locator("#annex-type").selectOption({ label: "Guía" });
   await page.locator("#annex-title").fill("Guía completa");
   await page.locator("#annex-url").fill("https://example.com/guia");
@@ -231,13 +231,13 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
 
 test("permite editar y eliminar anexos de una ficha", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego con anexo editable");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Juego con anexo editable" }).click();
   await page.locator('[data-detail-tab="annexes"]').click();
-  await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
+  await page.getByRole("button", { name: "Añadir anexo" }).click();
   await page.locator("#annex-title").fill("Recurso inicial");
   await page.locator("#annex-url").fill("https://example.com/recurso");
   await page.getByRole("button", { name: "Guardar anexo" }).click();
@@ -248,7 +248,7 @@ test("permite editar y eliminar anexos de una ficha", async ({ page }) => {
 
 test("añade juegos a deseados, muestra icono, avance y horas y los excluye de estadísticas de colección", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego en deseados");
   await page.locator("#status").selectOption("wishlist");
   await page.locator("#progress").fill("25");
@@ -276,13 +276,13 @@ test("añade juegos a deseados, muestra icono, avance y horas y los excluye de e
 
 test("rechaza URLs externas que no sean http o https", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego URL inválida");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Juego URL inválida" }).click();
   await page.locator("[data-detail-tab=annexes]").click();
-  await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
+  await page.getByRole("button", { name: "Añadir anexo" }).click();
   await page.locator("#annex-title").fill("URL FTP");
   await page.locator("#annex-url").fill("ftp://example.com/file");
   await page.getByRole("button", { name: "Guardar anexo" }).click();
@@ -291,7 +291,7 @@ test("rechaza URLs externas que no sean http o https", async ({ page }) => {
 });
 
 test("tarjetas abren el detalle directamente",async({page})=>{await page.goto("/");await page.locator('button[data-view="library"]').click();const c=page.locator(".card").first();await expect(c.locator("[data-edit],[data-details]")).toHaveCount(0);await c.click();await expect(page.locator("#detail-dialog")).toBeVisible();});
-test("las filas de ranking abren el detalle",async({page})=>{await page.goto("/");await page.getByRole("button",{name:/Rankings/}).click();await page.locator("#ranking-name").fill("Ranking navegable");await page.locator("#ranking-mode").selectOption("manual");await page.getByRole("button",{name:"＋ Crear ranking"}).click();const r=page.locator(".ranking-card",{hasText:"Ranking navegable"});await r.locator("[data-ranking-select]").selectOption("hollow-knight");await r.locator("[data-ranking-add-game]").click();await r.locator("[data-ranking-game='hollow-knight']").click();await expect(page.locator("#detail-content h2")).toHaveText("Hollow Knight");});
+test("las filas de ranking abren el detalle",async({page})=>{await page.goto("/");await page.getByRole("button",{name:/Rankings/}).click();await page.locator("#ranking-name").fill("Ranking navegable");await page.locator("#ranking-mode").selectOption("manual");await page.getByRole("button",{name:"Crear ranking"}).click();const r=page.locator(".ranking-card",{hasText:"Ranking navegable"});await r.locator("[data-ranking-select]").selectOption("hollow-knight");await r.locator("[data-ranking-add-game]").click();await r.locator("[data-ranking-game='hollow-knight']").click();await expect(page.locator("#detail-content h2")).toHaveText("Hollow Knight");});
 test("exporta CSV e importa una fila CSV",async({page})=>{await page.goto("/");await page.locator('button[data-view="admin"]').click();const dp=page.waitForEvent("download");await page.locator("[data-export='csv']").click();expect((await dp).suggestedFilename()).toContain(".csv");const dialogPromise=page.waitForEvent("dialog");await page.locator("#import-file").setInputFiles({name:"games.csv",mimeType:"text/csv",buffer:Buffer.from('title,status,genres\n"Juego importado",playing,Metroidvania')});await (await dialogPromise).accept();await expect(page.locator("#app-notice")).toContainText("Importación completada");await page.locator('button[data-view="library"]').click();await expect(page.locator("#list .game-card",{hasText:"Juego importado"})).toBeVisible();});
 
 
@@ -418,7 +418,7 @@ test("permite borrar la caché offline desde Administración",async({page})=>{
 });
 
 test("muestra la compañía en tarjeta y guarda el progreso al cambiarlo",async({page})=>{
- await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();
+ await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
  await page.locator("#title").fill("Juego con compañía");await page.locator("#developer").fill("Estudio de prueba");await page.locator("#company").fill("Compañía de prueba");
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
  const card=page.locator(".card",{hasText:"Juego con compañía"});await expect(card.locator(".info > .meta")).toContainText("Compañía de prueba");await card.click();
@@ -426,13 +426,13 @@ test("muestra la compañía en tarjeta y guarda el progreso al cambiarlo",async(
  await page.reload();await page.locator('button[data-view="library"]').click();await page.locator(".card",{hasText:"Juego con compañía"}).click();await page.locator('[data-detail-tab="play"]').click();await expect(page.locator("#detail-progress")).toHaveValue("73");
 });
 test("ofrece traducción manual y conserva el original solo al solicitarla",async({page})=>{
- await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();await page.locator("#summary").fill("A brave knight explores a forgotten kingdom.");
+ await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();await page.locator("#summary").fill("A brave knight explores a forgotten kingdom.");
  await expect(page.locator("#summary-translate")).toBeVisible();await expect(page.locator("#summary-original")).toHaveValue("");
 });
 
 test("permite traducir la sinopsis desde la ficha sin editar y conserva el original",async({page})=>{
  await page.route("https://api.mymemory.translated.net/**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({responseStatus:200,responseData:{translatedText:"Un valiente caballero explora un reino olvidado."}})}));
- await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();
+ await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
  await page.locator("#title").fill("Juego traducible");await page.locator("#summary").fill("A brave knight explores a forgotten kingdom.");
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
  await page.locator(".card",{hasText:"Juego traducible"}).click();
@@ -453,7 +453,7 @@ test("permite traducir la sinopsis desde la ficha sin editar y conserva el origi
 
 
 test("guarda disponibilidad Game Pass y permite filtrar la biblioteca por estado",async({page})=>{
- await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();
+ await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
  await page.locator("#title").fill("Juego Game Pass");await page.locator("#gamepass-status").selectOption("included");await page.locator("#gamepass-plan").fill("Ultimate");await page.locator("#gamepass-last-checked").fill("2026-12-27");
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
  const card=page.locator(".game-card",{hasText:"Juego Game Pass"});await expect(card).toContainText("Incluido actualmente");
@@ -462,7 +462,7 @@ test("guarda disponibilidad Game Pass y permite filtrar la biblioteca por estado
 });
 
 test("permite seleccionar varios géneros, añadir uno nuevo y filtrar desde estadísticas",async({page})=>{
- await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();
+ await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
  await page.locator("#title").fill("Juego multigénero");await page.locator('input[name="game-genre"][value="Metroidvania"]').check();await page.locator("#genre-new-name").fill("Prueba género");await page.locator("[data-genre-add]").click();await page.locator('input[name="game-genre"][value="Prueba género"]').check();
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
  const card=page.locator(".game-card",{hasText:"Juego multigénero"});await expect(card.locator(".info > .meta").first()).toContainText("Metroidvania");await expect(card.locator(".info > .meta").first()).toContainText("Prueba género");
@@ -473,7 +473,7 @@ test("permite seleccionar varios géneros, añadir uno nuevo y filtrar desde est
 
 test("recupera la versión más reciente si IndexedDB falla y evita volver a una copia antigua", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego guardado en respaldo local");
   await page.evaluate(() => {
     const nativeTransaction = IDBDatabase.prototype.transaction;
@@ -712,7 +712,7 @@ test("exporta e importa una copia JSON completa conservando catálogo, ranking y
   await page.getByRole("button", { name: /Rankings/ }).click();
   await page.locator("#ranking-name").fill("Ranking de respaldo");
   await page.locator("#ranking-mode").selectOption("manual");
-  await page.getByRole("button", { name: "＋ Crear ranking" }).click();
+  await page.getByRole("button", { name: "Crear ranking" }).click();
   const ranking = page.locator(".ranking-card", { hasText: "Ranking de respaldo" });
   await ranking.locator("[data-ranking-select]").selectOption("hollow-knight");
   await ranking.locator("[data-ranking-add-game]").click();
@@ -881,7 +881,7 @@ test("cancelar una importación incremental no modifica la biblioteca", async ({
 
 test("guarda y recupera metadatos IGDB ampliados", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Metadatos IGDB ampliados - prueba");
   await page.locator("details.metadata-details summary").click();
   await page.locator("#storyline").fill("Argumento de prueba");
@@ -1026,7 +1026,7 @@ test("administra compañías por separado y las estadísticas las distinguen de 
   await page.locator('[data-catalog-add="companies"]').click();
   await expect(page.locator(".catalog-item", { hasText: "Compañía de prueba" })).toBeVisible();
 
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego de compañía diferenciada");
   await page.locator("#developer").fill("Estudio desarrollador");
   await page.locator("#company").fill("Compañía de prueba");
@@ -1084,7 +1084,7 @@ test("inicia los catálogos de desarrolladoras, compañías y distribuidoras con
 
 test("el catálogo ofrece plataformas actuales y clásicas y normaliza alias conocidos", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   const platformOptions = await page.locator("#platform option").allTextContents();
   for (const platform of ["Xbox Series S", "Xbox Series X", "PlayStation 5", "PlayStation 4", "Nintendo Switch 2", "Nintendo Switch", "Steam Deck", "Game Boy Advance", "Sega Dreamcast", "PC"]) {
     expect(platformOptions).toContain(platform);
@@ -1099,7 +1099,7 @@ test("el catálogo ofrece plataformas actuales y clásicas y normaliza alias con
 
 test("todas las categorías estadísticas abren la biblioteca filtrada y permiten quitar el filtro", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego para probar filtros estadísticos");
   await page.locator("#platform").selectOption("Steam Deck");
   await page.locator("#platforms").fill("Steam Deck, PC");
@@ -1144,7 +1144,7 @@ test("todas las categorías estadísticas abren la biblioteca filtrada y permite
 
 test("la búsqueda de biblioteca encuentra por metadatos y no distingue tildes", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("ZZZ Biblioteca avanzada");
   await page.locator("#company").fill("Estudio Lunar");
   await page.locator("#developer").fill("Equipo Galáctico");
@@ -1168,7 +1168,7 @@ test("la búsqueda de biblioteca encuentra por metadatos y no distingue tildes",
 
 test("la biblioteca ofrece ordenación por título, valoración, horas, progreso y actualización", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("ZZZ Juego de prueba");
   await page.locator("#rating").fill("2");
   await page.locator("#hours").fill("30");
@@ -1212,7 +1212,7 @@ test("un filtro procedente de estadísticas limpia filtros anteriores de bibliot
 
 test("permite editar rápidamente campos visibles de la ficha y conserva los cambios", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Edición rápida de ficha");
   await page.locator("#company").fill("Compañía original");
   await page.locator("#status").selectOption("playing");
@@ -1343,7 +1343,7 @@ test("la edición masiva invalida la vista previa al cambiar filtros y valida va
 
 test("los controles de edición usan iconos accesibles y los catálogos se pueden contraer", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego de iconos de edición");
   await page.locator("#company").fill("Compañía editable");
   await page.getByRole("button", { name: "Guardar juego" }).click();
