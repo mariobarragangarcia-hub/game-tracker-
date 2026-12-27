@@ -39,7 +39,9 @@ function dateString(timestamp) {
 function normalizeAgeRatings(ageRatings) {
   return asArray(ageRatings).map(item => ({
     system: item?.organization?.name || String(item?.organization ?? ""),
-    rating: item?.rating_category?.name || item?.rating_category || null
+    rating: item?.rating_category?.name || item?.rating_category || null,
+    synopsis: item?.synopsis || "",
+    coverUrl: item?.rating_cover_url || ""
   })).filter(item => item.system || item.rating !== null);
 }
 
@@ -55,7 +57,7 @@ function normalizeGame(game) {
   const websites = asArray(game.websites).filter(item => item?.url).map(item => ({
     name: item.name || item.url,
     url: item.url,
-    category: item.type ?? item.category ?? null
+    category: item.type?.name || item.type || item.category || null
   }));
   const videos = asArray(game.videos).filter(item => item?.video_id).map(item => ({
     name: item.name || "Vídeo",
