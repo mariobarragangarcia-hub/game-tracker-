@@ -154,8 +154,8 @@ async function init() {
     const legacy = readLocal();
     const savedSettings = await readSettings();
     try { dataCleared = savedSettings?.dataCleared === true || localStorage.getItem("gt-data-cleared") === "true"; } catch { dataCleared = savedSettings?.dataCleared === true; }
-    const source = stored.length ? stored : legacy.length ? legacy : dataCleared ? [] : seed;
-    const merged = dataCleared && !stored.length && !legacy.length ? { games: [], added: 0 } : mergeStarterGames(source);
+    const source = stored.length ? stored : dataCleared ? [] : legacy.length ? legacy : seed;
+    const merged = dataCleared ? { games: source, added: 0 } : mergeStarterGames(source);
     games = merged.games;
     let savedCatalogs = savedSettings?.catalogs;
     if (!savedCatalogs) { try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {} }
@@ -347,7 +347,7 @@ async function clearAllData(){
  if(prompt("Para confirmar definitivamente, escribe BORRAR:")!=="BORRAR")return showMessage("Operación cancelada.");
  const previous={games,catalogs,rankings,dataCleared};
  games=[];catalogs=mergeCatalogs(null);rankings=[];dataCleared=true;
- try{await save();await saveSettings();try{localStorage.setItem("gt-data-cleared","true");}catch{}names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));render();showMessage("Se han borrado todos los datos de este dispositivo.");}
+ try{await save();await saveSettings();try{localStorage.setItem("gt-data-cleared","true");localStorage.removeItem("gt-games");localStorage.removeItem("gt-catalogs");localStorage.removeItem("gt-rankings");}catch{}names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));render();showMessage("Se han borrado todos los datos de este dispositivo.");}
  catch(error){games=previous.games;catalogs=previous.catalogs;rankings=previous.rankings;dataCleared=previous.dataCleared;showMessage("No se pudieron borrar los datos: "+error.message);}
 }
 function parseObjectives(value, previous = []) {
