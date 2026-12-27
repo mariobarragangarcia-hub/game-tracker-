@@ -55,7 +55,7 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
   assert.equal(result.ageRatings[0].rating, "PEGI 12");
   assert.equal(result.ageRatings[0].synopsis, "Fantasy violence");
   assert.equal(result.ageRatings[0].coverUrl, "https://example.test/pegi.png");
-  assert.equal(result.websites[0].category, 1);
+  assert.equal(result.websites[0].category, "Official");
   assert.equal(result.gameSeries, "Hollow Knight Collection");
   assert.equal(result.videos[0].url, "https://www.youtube.com/watch?v=abc123");
   assert.deepEqual(result.gameEngines, ["Unity"]);
