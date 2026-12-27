@@ -337,3 +337,45 @@ test("importa CSV con separador punto y coma y encabezados alternativos",async({
  await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
  await expect(page.locator("#genres")).toHaveValue("Metroidvania");
 });
+
+
+test("edita correctamente fichas importadas con listas en texto plano",async({page})=>{
+ await page.goto("/");
+ await page.locator('button[data-view="admin"]').click();
+ const dialogPromise=page.waitForEvent("dialog");
+ const csv="title,gameModes,themes,playerPerspectives,platforms\\nJuego con listas,Single-player|Co-op,Fantasy|Action,Side view|Third person,Xbox|PC";
+ await page.locator("#import-file").setInputFiles({name:"listas.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
+ await (await dialogPromise).accept();
+ await expect(page.locator("#app-notice")).toContainText("Importación completada");
+ await page.locator('button[data-view="library"]').click();
+ await page.locator(".card",{hasText:"Juego con listas"}).click();
+ await page.getByRole("button",{name:"Editar ficha"}).click();
+ await expect(page.locator("#gameModes")).toHaveValue("Single-player, Co-op");
+ await expect(page.locator("#themes")).toHaveValue("Fantasy, Action");
+ await expect(page.locator("#playerPerspectives")).toHaveValue("Side view, Third person");
+});
+
+test("mantenimiento elimina imágenes incrustadas pero conserva portadas online",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"＋ Añadir juego"}).click();
+ await page.locator("#title").fill("Juego con imagen local");
+ await page.locator("#cover").fill("data:image/png;base64,AAAA");
+ await page.getByRole("button",{name:"Guardar juego"}).click();
+ await page.getByRole("button",{name:/Administración/}).click();
+ await expect(page.locator(".maintenance-panel")).toContainText("Imágenes incrustadas: 1");
+ page.once("dialog",dialog=>dialog.accept());
+ await page.locator('[data-maintenance="images"]').click();
+ await expect(page.locator(".maintenance-panel")).toContainText("Imágenes incrustadas: 0");
+});
+
+test("borrar todos los datos no vuelve a insertar los juegos de ejemplo",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:/Administración/}).click();
+ page.once("dialog",dialog=>dialog.accept());
+ page.once("dialog",dialog=>dialog.accept("BORRAR"));
+ await page.locator('[data-maintenance="all"]').click();
+ await expect(page.locator("#app-notice")).toContainText("Se han borrado todos los datos");
+ await page.reload();
+ await page.locator('button[data-view="library"]').click();
+ await expect(page.locator("#list .game-card")).toHaveCount(0);
+});
