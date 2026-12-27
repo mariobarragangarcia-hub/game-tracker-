@@ -396,3 +396,16 @@ test("permite borrar la caché offline desde Administración",async({page})=>{
  await page.locator('[data-maintenance="cache"]').click();
  await expect.poll(()=>page.evaluate(async()=>(await caches.keys()).includes("game-tracker-test-cache"))).toBe(false);
 });
+
+test("muestra la compañía en tarjeta y guarda el progreso al cambiarlo",async({page})=>{
+ await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();
+ await page.locator("#title").fill("Juego con compañía");await page.locator("#developer").fill("Estudio de prueba");await page.locator("#company").fill("Compañía de prueba");
+ await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
+ const card=page.locator(".card",{hasText:"Juego con compañía"});await expect(card.locator(".info > .meta")).toContainText("Compañía de prueba");await card.click();
+ await page.locator('[data-detail-tab="play"]').click();await page.locator("#detail-progress").evaluate(el=>{el.value="73";el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));});
+ await page.reload();await page.locator('button[data-view="library"]').click();await page.locator(".card",{hasText:"Juego con compañía"}).click();await page.locator('[data-detail-tab="play"]').click();await expect(page.locator("#detail-progress")).toHaveValue("73");
+});
+test("ofrece traducción manual y conserva el original solo al solicitarla",async({page})=>{
+ await page.goto("/");await page.getByRole("button",{name:"＋ Añadir juego"}).click();await page.locator("#summary").fill("A brave knight explores a forgotten kingdom.");
+ await expect(page.locator("#summary-translate")).toBeVisible();await expect(page.locator("#summary-original")).toHaveValue("");
+});

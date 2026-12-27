@@ -37,6 +37,7 @@ function syncLegacyCatalogs() {
   add("platforms",game.platform,game.platform);
   (Array.isArray(game.genres)?game.genres:[]).forEach(value=>add("genres",value,value));
   add("developers",game.developer,game.developer);
+  add("developers",game.company,game.company);
   add("publishers",game.publisher,game.publisher);
  });
 }
@@ -206,7 +207,8 @@ function card(game) {
   const meta = [
     (game.genres || []).join(" · "),
     game.platform && game.platform !== "Sin especificar" ? game.platform : "",
-    game.developer || ""
+    game.company || game.developer || "",
+    game.publisher || ""
   ].filter(Boolean).join(" · ");
   const progressValue = Math.max(0,Math.min(100,Number(game.progress)||0));
   const progress = '<div class="game-progress"><div class="progress-label"><span>Avance</span><b>' + progressValue + '%</b></div><div class="progress-track"><span style="width:' + progressValue + '%"></span></div></div>';
@@ -414,6 +416,7 @@ function form(game) {
   ["gameModes","themes","playerPerspectives","platforms"].forEach(key=>{if($("#"+key))$("#"+key).value=asList(game?.[key]).join(", ");});
   $("#websites").value=asList(game?.websites).map(x=>typeof x==="string"?x:(x?.url||"")).join("\n");
   $("#progress").value = game?.progress ?? "";
+  if($("#summary-original"))$("#summary-original").value=game?.summaryOriginal||"";
   $("#objectives").value = asList(game?.objectives).map(item => (item.done ? "✓ " : "○ ") + (item.title || item)).join("\n");
   $("#resources").value = asList(game?.annexes || game?.resources).map(item => [item.type || "Otro",item.title || item.url || "",item.url || "",item.description || ""].join(" | ")).join("\n");
   $("#genre-options").innerHTML = catalogItems("genres").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
@@ -434,7 +437,7 @@ async function submit(event) {
     title: $("#title").value.trim(),
     platform: $("#platform").value,
     developer: $("#developer").value.trim(),
-    company: $("#company").value.trim(), publisher: $("#publisher").value.trim(), releaseDate: $("#releaseDate").value.trim(), summary: $("#summary").value.trim(),
+    company: $("#company").value.trim(), publisher: $("#publisher").value.trim(), releaseDate: $("#releaseDate").value.trim(), summary: $("#summary").value.trim(), summaryOriginal: $("#summary-original")?.value || old?.summaryOriginal || "",
     gameModes: $("#gameModes").value.split(",").map(x=>x.trim()).filter(Boolean), themes: $("#themes").value.split(",").map(x=>x.trim()).filter(Boolean), playerPerspectives: $("#playerPerspectives").value.split(",").map(x=>x.trim()).filter(Boolean), platforms: $("#platforms").value.split(",").map(x=>x.trim()).filter(Boolean),
     igdbRating: $("#igdbRating").value===""?null:Number($("#igdbRating").value), igdbRatingCount: $("#igdbRatingCount").value===""?null:Number($("#igdbRatingCount").value), franchise: $("#franchise").value.trim(), gameSeries: $("#gameSeries").value.trim(), websites: $("#websites").value.split("\n").map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url})),
     releaseYear: $("#releaseYear").value === "" ? null : Number($("#releaseYear").value),
@@ -554,7 +557,8 @@ function applyIGDBGame(index) {
   $("#releaseYear").value = game.releaseYear || "";
   $("#genres").value = (game.genres || []).join(", ");
   $("#cover").value = game.cover || existing?.cover || "";
-  const metadata={company:game.company||existing?.company,publisher:game.publisher||existing?.publisher,releaseDate:game.releaseDate||existing?.releaseDate,summary:game.summary||existing?.summary,igdbRating:game.igdbRating??existing?.igdbRating,igdbRatingCount:game.igdbRatingCount??existing?.igdbRatingCount,franchise:game.franchise||existing?.franchise,gameSeries:game.gameSeries||existing?.gameSeries};
+  const igdbDeveloper=(game.developers||[])[0]||existing?.developer||"";
+  const metadata={company:game.company||existing?.company||igdbDeveloper,publisher:game.publisher||existing?.publisher,releaseDate:game.releaseDate||existing?.releaseDate,summary:game.summary||existing?.summary,summaryOriginal:existing?.summaryOriginal||existing?.summary||"",igdbRating:game.igdbRating??existing?.igdbRating,igdbRatingCount:game.igdbRatingCount??existing?.igdbRatingCount,franchise:game.franchise||existing?.franchise,gameSeries:game.gameSeries||existing?.gameSeries};
   for(const [key,value] of Object.entries(metadata)) if(value!=null && $("#"+key)) $("#"+key).value=value;
   for(const key of ["gameModes","themes","playerPerspectives"]) if($("#"+key)) $("#"+key).value=(game[key]||existing?.[key]||[]).join(", ");
   $("#platforms").value=(game.platforms||existing?.platforms||[]).join(", ");
@@ -816,8 +820,30 @@ document.addEventListener("click", async (event) => {
 
 $("#game-form").addEventListener("submit", submit);
 $("#detail-content").addEventListener("submit",async event=>{if(event.target.id!=="annex-form")return;event.preventDefault();const g=games.find(x=>x.id===$("#detail-dialog").dataset.gameId);if(!g)return;const url=$("#annex-url").value.trim();if(!isSafeExternalUrl(url))return showMessage("Introduce una URL http o https válida.");const prev=g.annexes||g.resources||[],id=$("#annex-id").value||crypto.randomUUID(),item={id,type:$("#annex-type").value,title:$("#annex-title").value.trim(),url,description:$("#annex-description").value.trim()},next=prev.some(x=>x.id===id)?prev.map(x=>x.id===id?item:x):[...prev,item];g.annexes=next;g.resources=next;try{await save();showGameDetails(g.id,"annexes");showMessage("Anexo guardado.");}catch(e){g.annexes=prev;g.resources=prev;showMessage("No se pudo guardar: "+e.message);}});
-$("#detail-content").addEventListener("input",event=>{if(event.target.id==="detail-progress"){$("#detail-progress-value").textContent=event.target.value+"%";$("#detail-progress-fill").style.width=event.target.value+"%";}});
-$("#detail-content").addEventListener("change",async event=>{if(event.target.id!=="detail-progress")return;const g=games.find(x=>x.id===$("#detail-dialog").dataset.gameId);if(!g)return;const old=g.progress;g.progress=Number(event.target.value);try{await save();showGameDetails(g.id,"play");}catch(e){g.progress=old;showMessage("No se pudo guardar: "+e.message);}});
+let progressSaveTimer=null;
+async function persistDetailProgress(showFeedback=false){
+ const input=$("#detail-progress"),g=games.find(x=>x.id===$("#detail-dialog").dataset.gameId);if(!input||!g)return;
+ const previous=g.progress,next=Math.max(0,Math.min(100,Number(input.value)||0));g.progress=next;
+ try{await save();if(showFeedback)showMessage("Progreso guardado: "+next+"%.");}
+ catch(error){g.progress=previous;showMessage("No se pudo guardar el progreso: "+error.message);}
+}
+$("#detail-content").addEventListener("input",event=>{if(event.target.id!=="detail-progress")return;$("#detail-progress-value").textContent=event.target.value+"%";$("#detail-progress-fill").style.width=event.target.value+"%";clearTimeout(progressSaveTimer);progressSaveTimer=setTimeout(()=>persistDetailProgress(false),450);});
+$("#detail-content").addEventListener("change",async event=>{if(event.target.id!=="detail-progress")return;clearTimeout(progressSaveTimer);await persistDetailProgress(true);showGameDetails($("#detail-dialog").dataset.gameId,"play");});
+$("#detail-content").addEventListener("pointerup",event=>{if(event.target.id!=="detail-progress")return;clearTimeout(progressSaveTimer);progressSaveTimer=setTimeout(()=>persistDetailProgress(false),150);});
+async function translateSummary(){
+ const field=$("#summary"),button=$("#summary-translate"),original=field?.value.trim();if(!original)return showMessage("Escribe o carga una sinopsis antes de traducirla.");
+ if(original.length>4500)return showMessage("La sinopsis supera el límite gratuito recomendado de 4.500 caracteres. Reduce el texto para traducirla.");
+ const label=button.textContent;button.disabled=true;button.textContent="Traduciendo…";
+ try{
+  const chunks=[];let remaining=original;
+  while(remaining.length){if(remaining.length<=400){chunks.push(remaining);break;}let cut=remaining.lastIndexOf(". ",400);if(cut<180)cut=remaining.lastIndexOf(" ",400);if(cut<1)cut=400;else if(remaining[cut]===".")cut+=1;chunks.push(remaining.slice(0,cut).trim());remaining=remaining.slice(cut).trim();}
+  const translated=[];
+  for(const chunk of chunks){const url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(chunk)+"&langpair=autodetect|es";const response=await fetch(url,{headers:{Accept:"application/json"}});if(!response.ok)throw new Error("Servicio no disponible ("+response.status+").");const data=await response.json();if(data.responseStatus!==200||!data.responseData?.translatedText)throw new Error(data.responseDetails||"No se pudo traducir.");translated.push(data.responseData.translatedText);}
+  $("#summary-original").value=original;field.value=translated.join(" ");showMessage("Traducción preparada. Revisa el texto y guarda la ficha para conservarla.");
+ }catch(error){showMessage("No se pudo traducir: "+error.message+". La sinopsis original se ha conservado.");}
+ finally{button.disabled=false;button.textContent=label;}
+}
+document.addEventListener("click",event=>{if(event.target.closest("#summary-translate"))translateSummary();});
 
 document.addEventListener("change", (event) => {
   if (event.target.id === "import-file" && event.target.files?.[0]) importData(event.target.files[0]);
