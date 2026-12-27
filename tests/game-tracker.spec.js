@@ -1587,3 +1587,54 @@ test("todas las categorías principales de estadísticas ofrecen filtros acciona
     await page.locator('button[data-view="statistics"]').click();
   }
 });
+
+
+test("restaura backups completos con vídeos en formato URL antiguo o lista de objetos", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const backup = {
+    version: 3,
+    exportedAt: "2026-12-28T12:00:00.000Z",
+    games: [
+      { id: "video-url-antigua", title: "Juego con vídeo URL antiguo", status: "untracked", videos: "https://www.youtube.com/watch?v=abc123" },
+      { id: "video-lista-objetos", title: "Juego con vídeos estructurados", status: "untracked", videos: [{ name: "Tráiler", url: "https://youtu.be/xyz789" }] }
+    ],
+    catalogs: {},
+    rankings: []
+  };
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "backup-videos-legacy.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await (await confirmation).accept();
+  await expect(page.locator("#app-notice")).toContainText("Copia completa restaurada: 2 juegos");
+
+  const restored = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const rows = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return Object.fromEntries(rows.map(game => [game.id, game.videos]));
+  });
+  expect(restored["video-url-antigua"]).toEqual([{ name: "https://www.youtube.com/watch?v=abc123", url: "https://www.youtube.com/watch?v=abc123" }]);
+  expect(restored["video-lista-objetos"]).toEqual([{ name: "Tráiler", url: "https://youtu.be/xyz789" }]);
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("[data-export='json']").click();
+  const download = await downloadPromise;
+  const stream = await download.createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  const exported = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  expect(exported.games.find(game => game.id === "video-url-antigua").videos).toEqual(restored["video-url-antigua"]);
+  expect(exported.games.find(game => game.id === "video-lista-objetos").videos).toEqual(restored["video-lista-objetos"]);
+});
