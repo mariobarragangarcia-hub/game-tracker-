@@ -538,7 +538,7 @@ function statistics() {
  };
  const panel=(title,entries,emptyText,type,limit=8)=>{
   const rows=entries.slice(0,limit),max=Math.max(1,...rows.map(entry=>entry[1]));
-  return '<div class="panel"><h2>'+title+'</h2>'+(rows.length?rows.map(entry=>'<button type="button" class="distribution-row stat-row-button" data-stat-filter="'+esc(type)+'" data-stat-value="'+esc(entry[0])+'" aria-label="Ver juegos: '+esc(entry[0])+'"><span class="distribution-label"><span>'+esc(entry[0])+'</span><b>'+entry[1]+'</b></span><span class="bar"><span style="width:'+(entry[1]/max*100)+'%"></span></span></button>').join(""):'<p class="muted-note">'+emptyText+'</p>')+'</div>';
+  return '<div class="panel"><h2>'+title+'</h2>'+(rows.length?rows.map(entry=>'<button type="button" class="distribution-row stat-row-button" data-stat-filter="'+esc(type)+'" data-stat-value="'+esc(entry[0])+'"'+(type==="genre"?' data-genre-filter="'+esc(entry[0])+'"':"")+' aria-label="Ver juegos: '+esc(entry[0])+'"><span class="distribution-label"><span>'+esc(entry[0])+'</span><b>'+entry[1]+'</b></span><span class="bar"><span style="width:'+(entry[1]/max*100)+'%"></span></span></button>').join(""):'<p class="muted-note">'+emptyText+'</p>')+'</div>';
  };
  const statusEntries=Object.keys(names).map(key=>[key,games.filter(game=>(game.status||"untracked")===key).length]).filter(entry=>entry[1]>0).sort((a,b)=>b[1]-a[1]);
  const statusPalette=["#60a5fa","#a1a1aa","#fbbf24","#4ade80","#f87171","#a78bfa","#5eead4","#fb923c"];
