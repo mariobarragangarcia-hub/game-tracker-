@@ -77,7 +77,8 @@ function syncLegacyCatalogs() {
  });
 }
 function catalogItems(key,all=false){return (catalogs?.[key]||[]).filter(item=>all||item.active);}
-function catalogLabel(key,value){const text=String(value||"").trim();if(!text)return "";const normalized=text.toLocaleLowerCase("es");const item=(catalogs?.[key]||[]).find(entry=>entry.id.toLocaleLowerCase("es")===normalized||entry.label.toLocaleLowerCase("es")===normalized);return item?.label||text;}
+function normalizeCatalogText(value){return String(value||"").trim().replace(/\s+/g," ").toLocaleLowerCase("es");}
+function catalogLabel(key,value){const text=String(value||"").trim().replace(/\s+/g," ");if(!text)return "";const normalized=normalizeCatalogText(text);const item=(catalogs?.[key]||[]).find(entry=>normalizeCatalogText(entry.id)===normalized||normalizeCatalogText(entry.label)===normalized);return item?.label||text;}
 function catalogOptions(key,selected,empty=false){const items=(catalogs?.[key]||[]).filter(item=>item.active||item.id===selected);return (empty?'<option value="">Sin especificar</option>':"")+items.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label+(item.active?"":" (inactivo)"))+'</option>').join("");}
 function readSettings(){return new Promise((resolve,reject)=>{if(!db)return resolve(null);const r=db.transaction(SETTINGS_STORE,"readonly").objectStore(SETTINGS_STORE).get("main");r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
 async function saveSettings() {
@@ -439,13 +440,14 @@ function card(game) {
   ].filter(Boolean).join(" · ");
   const progressValue = Math.max(0,Math.min(100,Number(game.progress)||0));
   const progress = '<div class="game-progress"><div class="progress-label"><span>Avance</span><b>' + progressValue + '%</b></div><div class="progress-track"><span style="width:' + progressValue + '%"></span></div></div>';
-  return '<article class="card game-card status-' + esc(game.status || "untracked") + '" data-game-card="' + esc(game.id) + '" tabindex="0" role="link" aria-label="Abrir ficha de ' + esc(game.title) + '">' + cover +
+  const statusKey=game.status||"untracked",statusLabel=names[game.status]||"Sin estado";
+  return '<article class="card game-card status-' + esc(statusKey) + '" data-game-card="' + esc(game.id) + '" tabindex="0" role="link" aria-label="Abrir ficha de ' + esc(game.title) + '">' + cover +
     '<div class="info"><div class="title">' + esc(game.title) + '</div>' +
     '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div>' +
-    '<div class="bottom"><span class="pill ' + esc(game.status || "untracked") + '"><span class="status-icon" aria-hidden="true">' + statusIcon(game.status || "untracked") + '</span> ' + esc(names[game.status] || "Sin estado") + '</span>' +
-    (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : "") + '</div>' + gamePassBadge(game) + progress +
-    '<div class="bottom"><span class="meta hours-value">⏱ ' + (Number(game.hours)||0).toFixed(1) + ' h</span>' +
-    '<button class="small danger" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button></div></div></article>';
+    '<div class="bottom">' + (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : '<span></span>') + '</div>' + gamePassBadge(game) + progress +
+    '<div class="bottom card-footer"><span class="meta hours-value">⏱ ' + (Number(game.hours)||0).toFixed(1) + ' h</span>' +
+    '<span class="card-footer-actions"><button class="small danger" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button>' +
+    '<span class="card-status-icon status-' + esc(statusKey) + '" role="img" aria-label="Estado: ' + esc(statusLabel) + '" title="Estado: ' + esc(statusLabel) + '">' + statusIcon(statusKey) + '</span></span></div></div></article>';
 }
 
 function statusStat(key) {
@@ -517,10 +519,26 @@ function library() {
 
 function statistics() {
  const collectionGames=games.filter(game=>game.status!=="wishlist");
- const countBy=(selector)=>{const counts={};collectionGames.forEach(game=>{const values=selector(game)||[];[...new Set(values.map(value=>String(value||"").trim()).filter(Boolean))].forEach(value=>{counts[value]=(counts[value]||0)+1;});});return Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"es"));};
+ const countBy=(selector)=>{
+  const counts=new Map();
+  collectionGames.forEach(game=>{
+   const unique=new Map();
+   (selector(game)||[]).forEach(value=>{
+    const label=String(value||"").trim().replace(/\s+/g," ");
+    if(!label)return;
+    const key=normalizeCatalogText(label);
+    if(!unique.has(key))unique.set(key,label);
+   });
+   unique.forEach((label,key)=>{
+    const entry=counts.get(key)||{label,count:0};
+    entry.count+=1;counts.set(key,entry);
+   });
+  });
+  return [...counts.values()].map(entry=>[entry.label,entry.count]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"es"));
+ };
  const panel=(title,entries,emptyText,type,limit=8)=>{
   const rows=entries.slice(0,limit),max=Math.max(1,...rows.map(entry=>entry[1]));
-  return '<div class="panel"><h2>'+title+'</h2>'+(rows.length?rows.map(entry=>'<div class="distribution-row"><div class="distribution-label">'+statLink(type,entry[0],entry[0])+'<b>'+entry[1]+'</b></div><div class="bar"><span style="width:'+(entry[1]/max*100)+'%"></span></div></div>').join(""):'<p class="muted-note">'+emptyText+'</p>')+'</div>';
+  return '<div class="panel"><h2>'+title+'</h2>'+(rows.length?rows.map(entry=>'<button type="button" class="distribution-row stat-row-button" data-stat-filter="'+esc(type)+'" data-stat-value="'+esc(entry[0])+'"'+(type==="genre"?' data-genre-filter="'+esc(entry[0])+'"':"")+' aria-label="Ver juegos: '+esc(entry[0])+'"><span class="distribution-label"><span>'+esc(entry[0])+'</span><b>'+entry[1]+'</b></span><span class="bar"><span style="width:'+(entry[1]/max*100)+'%"></span></span></button>').join(""):'<p class="muted-note">'+emptyText+'</p>')+'</div>';
  };
  const statusEntries=Object.keys(names).map(key=>[key,games.filter(game=>(game.status||"untracked")===key).length]).filter(entry=>entry[1]>0).sort((a,b)=>b[1]-a[1]);
  const statusPalette=["#60a5fa","#a1a1aa","#fbbf24","#4ade80","#f87171","#a78bfa","#5eead4","#fb923c"];
@@ -564,6 +582,7 @@ function render() {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
+  if(view==="admin")syncAdminMoveButtons();
 }
 
 async function removeEmbeddedImages(){
@@ -1094,14 +1113,61 @@ function igdbBulkPanel() {
  '<div id="bulk-update-igdb-panel"><p class="field-help">IGDB actualizará metadatos online: portada, desarrolladora, compañía, distribuidora, lanzamiento, géneros, plataformas, sinopsis y valoraciones. Se conservan tus datos personales de partida. Solo se aplican coincidencias exactas de título o ID IGDB; los campos que IGDB no devuelva no se borran.</p><div class="toolbar"><button class="primary" id="igdb-bulk-start" '+(selectedCount?'':'disabled')+'>Actualizar seleccionados desde IGDB</button><button class="secondary" id="igdb-bulk-cancel" hidden>Cancelar</button></div><p id="igdb-bulk-progress" class="search-status" role="status" aria-live="polite">Marca uno o varios juegos para iniciar la actualización.</p></div>'+
  '<div id="bulk-update-manual-panel" hidden><div class="bulk-edit-target"><label>Campo que quieres cambiar<select id="bulk-edit-field">'+fields+'</select></label><label>Nuevo valor<span id="bulk-edit-value-wrap">'+bulkEditValueControl("status")+'</span></label></div><div id="bulk-edit-array-operation-wrap" class="bulk-edit-target" hidden><label>Operación sobre la lista<select id="bulk-edit-array-operation"><option value="replace">Sustituir la lista completa</option><option value="add">Añadir este valor</option><option value="remove">Quitar este valor</option></select></label></div><div class="toolbar"><button type="button" class="secondary" id="bulk-edit-preview">Vista previa</button><button type="button" class="primary" id="bulk-edit-apply" disabled>Aplicar cambios</button></div><div id="bulk-edit-preview-result" class="bulk-edit-preview" hidden aria-live="polite"></div><p class="field-help">Solo se modifica el campo elegido. En géneros y plataformas puedes sustituir la lista, añadir un valor o quitarlo. En los demás campos se reemplaza el valor existente. La operación afecta exclusivamente a los juegos marcados.</p></div></section>';
 }
+const ADMIN_SECTION_ORDER_KEY="gt-admin-section-order";
+function getAdminSectionOrder(groups){
+ const valid=Object.keys(groups);let saved=[];
+ try{const parsed=JSON.parse(localStorage.getItem(ADMIN_SECTION_ORDER_KEY)||"[]");if(Array.isArray(parsed))saved=parsed.filter((key,index)=>valid.includes(key)&&parsed.indexOf(key)===index);}catch{}
+ return [...saved,...valid.filter(key=>!saved.includes(key))];
+}
+function persistAdminSectionOrder(){
+ const order=[...document.querySelectorAll("#admin-sections [data-admin-section]")].map(node=>node.dataset.adminSection);
+ try{localStorage.setItem(ADMIN_SECTION_ORDER_KEY,JSON.stringify(order));return true;}
+ catch(error){console.warn("No se pudo guardar el orden de Administración.",error);showMessage("No se pudo guardar el orden de las secciones: "+error.message);return false;}
+}
+function syncAdminMoveButtons(){
+ const panels=[...document.querySelectorAll("#admin-sections [data-admin-section]")];
+ panels.forEach((panel,index)=>{
+  const up=panel.querySelector('[data-admin-move="up"]'),down=panel.querySelector('[data-admin-move="down"]');
+  if(up)up.disabled=index===0;if(down)down.disabled=index===panels.length-1;
+ });
+}
+function moveAdminSection(panel,direction){
+ if(!panel)return;
+ const sibling=direction==="up"?panel.previousElementSibling:panel.nextElementSibling;
+ if(!sibling)return;
+ if(direction==="up")panel.parentElement.insertBefore(panel,sibling);
+ else panel.parentElement.insertBefore(sibling,panel);
+ persistAdminSectionOrder();syncAdminMoveButtons();
+}
+let draggedAdminSection=null;
+document.addEventListener("dragstart",event=>{
+ const panel=event.target instanceof Element?event.target.closest("#admin-sections [data-admin-section]"):null;
+ if(!panel)return;draggedAdminSection=panel;
+ if(event.dataTransfer){event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",panel.dataset.adminSection);}
+ panel.classList.add("is-dragging");
+});
+document.addEventListener("dragover",event=>{
+ const target=event.target instanceof Element?event.target.closest("#admin-sections [data-admin-section]"):null;
+ if(!draggedAdminSection||!target||target===draggedAdminSection)return;
+ event.preventDefault();
+ const rect=target.getBoundingClientRect(),after=event.clientY>rect.top+rect.height/2;
+ target.parentElement.insertBefore(draggedAdminSection,after?target.nextSibling:target);
+});
+document.addEventListener("drop",event=>{
+ if(!draggedAdminSection)return;event.preventDefault();draggedAdminSection.classList.remove("is-dragging");draggedAdminSection=null;persistAdminSectionOrder();syncAdminMoveButtons();
+});
+document.addEventListener("dragend",()=>{
+ if(draggedAdminSection)draggedAdminSection.classList.remove("is-dragging");
+ draggedAdminSection=null;
+});
 function administration() {
  const groups={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
- return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder la información de los juegos.</p>'+
+ return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder información. Arrastra las secciones o usa las flechas para cambiar su orden.</p>'+
  igdbBulkPanel()+
  '<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>'+
  '<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>'+
- '<div class="admin-grid">'+Object.keys(groups).map((key,index)=>
-  '<section class="panel catalog-panel"><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+groups[key]+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><button type="button" class="icon-button add-icon-button" data-catalog-add="'+key+'" aria-label="Añadir valor" title="Añadir valor">'+actionIconMarkup("add")+'</button></div>'+
+ '<div class="admin-grid" id="admin-sections">'+getAdminSectionOrder(groups).map((key,index)=>
+  '<section class="panel catalog-panel" data-admin-section="'+key+'" draggable="true"><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+groups[key]+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><span class="admin-order-controls"><button type="button" class="icon-button admin-move-button" data-admin-move="up" aria-label="Mover '+groups[key]+' hacia arriba" title="Mover hacia arriba">↑</button><button type="button" class="icon-button admin-move-button" data-admin-move="down" aria-label="Mover '+groups[key]+' hacia abajo" title="Mover hacia abajo">↓</button></span><button type="button" class="icon-button add-icon-button" data-catalog-add="'+key+'" aria-label="Añadir valor" title="Añadir valor">'+actionIconMarkup("add")+'</button></div>'+
   (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button type="button" class="icon-button catalog-edit-icon" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="Editar '+esc(item.label)+'" title="Editar '+esc(item.label)+'">'+editIconMarkup("Editar "+item.label)+'</button> <button type="button" class="icon-button catalog-toggle-icon" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'" title="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'">'+actionIconMarkup(item.active?"deactivate":"activate")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</div></details></section>').join("")+'</div>';
 }
 let bulkIGDBCancelled = false;
@@ -1444,6 +1510,8 @@ document.addEventListener("click", async (event) => {
   if(rankingRemove){const ranking=rankings.find(item=>item.id===rankingRemove.dataset.rankingRemove);if(ranking){ranking.gameIds=ranking.gameIds.filter(id=>id!==rankingRemove.dataset.gameId);await saveSettings();render();}return;}
   const rankingMove=event.target.closest("[data-ranking-up], [data-ranking-down]");
   if(rankingMove){const rankingId=rankingMove.getAttribute("data-ranking-up")||rankingMove.getAttribute("data-ranking-down");const ranking=rankings.find(item=>item.id===rankingId);if(ranking){const ids=[...(ranking.gameIds||[])];const index=ids.indexOf(rankingMove.getAttribute("data-game-id"));const direction=rankingMove.hasAttribute("data-ranking-up")?-1:1;const next=index+direction;if(index>=0&&next>=0&&next<ids.length){[ids[index],ids[next]]=[ids[next],ids[index]];ranking.gameIds=ids;await saveSettings();render();}}return;}
+  const adminMove=event.target.closest("[data-admin-move]");
+  if(adminMove){moveAdminSection(adminMove.closest("[data-admin-section]"),adminMove.dataset.adminMove);return;}
   if(event.target.closest("#bulk-edit-preview")){bulkEditPreviewAction();return;}
   if(event.target.closest("#bulk-edit-apply")){await bulkEditApplyAction();return;}
   const addCatalog=event.target.closest("[data-catalog-add]"); if(addCatalog){await catalogAction("add",addCatalog.dataset.catalogAdd);return;}
