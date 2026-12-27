@@ -86,6 +86,23 @@ test("las tarjetas del resumen abren la biblioteca con el filtro correcto", asyn
   await expect(page.locator(".card")).toHaveCount(2);
 });
 
+test("los filtros de biblioteca son botones y recuerdan la última selección", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  const playing = page.locator('[data-library-status="playing"]');
+  await playing.click();
+  await expect(playing).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#filter")).toHaveValue("playing");
+  const visibleTitles = await page.locator("#list .game-card .title").allTextContents();
+  expect(visibleTitles.length).toBeGreaterThan(0);
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator('[data-library-status="playing"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#filter")).toHaveValue("playing");
+  await expect(page.locator("#list .game-card")).toHaveCount(visibleTitles.length);
+});
+
+
 test("guarda los nuevos campos de ficha y los recupera al editar", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "＋ Añadir juego" }).click();
@@ -437,7 +454,7 @@ test("guarda disponibilidad Game Pass y permite filtrar la biblioteca por estado
  await page.locator("#title").fill("Juego Game Pass");await page.locator("#gamepass-status").selectOption("included");await page.locator("#gamepass-plan").fill("Ultimate");await page.locator("#gamepass-last-checked").fill("2026-12-27");
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
  const card=page.locator(".game-card",{hasText:"Juego Game Pass"});await expect(card).toContainText("Incluido actualmente");
- await page.locator("#gamepass-filter").selectOption("included");await expect(page.locator("#list .game-card")).toHaveCount(1);await expect(page.locator("#list .game-card")).toContainText("Juego Game Pass");
+ await page.locator('[data-library-gamepass="included"]').click();await expect(page.locator("#list .game-card")).toHaveCount(1);await expect(page.locator("#list .game-card")).toContainText("Juego Game Pass");
  await card.click();await page.getByRole("button",{name:"Editar ficha"}).click();await expect(page.locator("#gamepass-status")).toHaveValue("included");await expect(page.locator("#gamepass-plan")).toHaveValue("Ultimate");await expect(page.locator("#gamepass-last-checked")).toHaveValue("2026-12-27");
 });
 
