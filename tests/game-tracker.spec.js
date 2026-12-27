@@ -752,12 +752,14 @@ test("rechaza campos complejos JSON mal formados sin modificar la biblioteca", a
 
 test("importa TXT con listas numeradas y viñetas sin crear entradas vacías", async ({ page }) => {
   await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  const before = await page.locator("#list .game-card").count();
   await page.locator('button[data-view="admin"]').click();
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "lista-juegos.txt",
     mimeType: "text/plain",
-    buffer: Buffer.from("\\uFEFF1. Juego TXT uno\\r\\n• Juego TXT dos\\r\\n\\r\\n- Juego TXT tres")
+    buffer: Buffer.from("\uFEFF1. Juego TXT uno\r\n• Juego TXT dos\r\n\r\n- Juego TXT tres")
   });
   await (await confirmation).accept();
   await expect(page.locator("#app-notice")).toContainText("3 nuevos y 0 actualizados");
@@ -765,7 +767,7 @@ test("importa TXT con listas numeradas y viñetas sin crear entradas vacías", a
   for (const title of ["Juego TXT uno", "Juego TXT dos", "Juego TXT tres"]) {
     await expect(page.locator("#list .game-card", { hasText: title })).toBeVisible();
   }
-  await expect(page.locator("#list .game-card")).toHaveCount(18);
+  await expect(page.locator("#list .game-card")).toHaveCount(before + 3);
 });
 
 test("importa XML válido con varios juegos y mapea sus campos", async ({ page }) => {
@@ -797,7 +799,7 @@ test("CSV respeta comas, comillas escapadas y saltos de línea dentro de campos"
   await page.locator("#import-file").setInputFiles({
     name: "campos-csv.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from('title,notes\\r\\n"Juego, con coma","Primera línea\\r\\nDijo ""hola"""')
+    buffer: Buffer.from('title,notes\r\n"Juego, con coma","Primera línea\r\nDijo ""hola"""')
   });
   await (await confirmation).accept();
   await expect(page.locator("#app-notice")).toContainText("1 nuevos y 0 actualizados");
@@ -806,7 +808,7 @@ test("CSV respeta comas, comillas escapadas y saltos de línea dentro de campos"
   await expect(card).toBeVisible();
   await card.click();
   await page.getByRole("button", { name: "Editar ficha" }).click();
-  await expect(page.locator("#notes")).toHaveValue('Primera línea\\r\\nDijo "hola"');
+  await expect(page.locator("#notes")).toHaveValue('Primera línea\nDijo "hola"');
 });
 
 test("rechaza identificadores duplicados en JSON sin modificar la biblioteca", async ({ page }) => {
