@@ -839,24 +839,44 @@ const importAliases={gamePassStatus:["gamepassstatus","game pass status","dispon
 function normalizeHeader(value){return String(value??"").trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");}
 function mapImportedFields(row){const result={};for(const [key,value] of Object.entries(row||{})){const normalized=normalizeHeader(key);const target=Object.keys(importAliases).find(field=>importAliases[field].some(alias=>normalizeHeader(alias)===normalized))||key;if(result[target]===undefined||result[target]==="")result[target]=value;}return result;}
 function normalizeImportedGame(row){
+ if(!row||typeof row!=="object"||Array.isArray(row))throw Error("Hay una fila que no contiene un objeto de juego válido.");
  const g=mapImportedFields(row);
  Object.keys(g).forEach(k=>{if(typeof g[k]==="string"&&!g[k].trim())delete g[k];});
  for(const k of complexColumns)if(typeof g[k]==="string"&&g[k].trim()){
   try{g[k]=JSON.parse(g[k]);}
-  catch{if(["genres","platforms","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);}
+  catch{if(["genres","platforms","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
  }
  ["genres","platforms","gameModes","themes","playerPerspectives"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
  if(g.websites!==undefined)g.websites=asList(g.websites).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
- if(g.objectives!==undefined)g.objectives=asList(g.objectives).map(x=>typeof x==="string"?{id:crypto.randomUUID(),title:x,done:false}:x);
+ if(g.objectives!==undefined)g.objectives=asList(g.objectives).map(x=>typeof x==="string"?{id:crypto.randomUUID(),title:x,done:false}:x).filter(x=>x&&typeof x==="object"&&typeof x.title==="string");
  if(g.annexes!==undefined||g.resources!==undefined){
-  g.annexes=asList(g.annexes||g.resources).filter(x=>x&&typeof x==="object");
+  g.annexes=asList(g.annexes||g.resources).filter(x=>x&&typeof x==="object"&&!Array.isArray(x));
   if(!Array.isArray(g.resources)&&g.annexes.length)g.resources=g.annexes;
  }
  if(g.gamePassStatus){const raw=String(g.gamePassStatus).trim().toLocaleLowerCase("es");const aliases={"incluido actualmente":"included","incluido":"included","no incluido":"not-included","proximamente":"coming-soon","próximamente":"coming-soon","retirado":"removed","sin comprobar":"unchecked"};g.gamePassStatus=aliases[raw]||raw;if(!Object.prototype.hasOwnProperty.call(gamePassLabels,g.gamePassStatus))g.gamePassStatus="unchecked";}
- ["rating","hours","progress","releaseYear","igdbRating","igdbRatingCount"].forEach(k=>{if(g[k]!=null&&Number.isFinite(Number(g[k])))g[k]=Number(g[k]);});
- if(!g.title||!String(g.title).trim())return null;
- g.title=String(g.title).trim();g.id=String(g.id||crypto.randomUUID());
+ const numericRules={rating:[0,10],hours:[0,1000000],progress:[0,100],releaseYear:[1950,2100],igdbRating:[0,100],igdbRatingCount:[0,100000000]};
+ for(const [key,[min,max]] of Object.entries(numericRules)){
+  if(g[key]===undefined||g[key]===null)continue;
+  const value=typeof g[key]==="string"?g[key].trim():g[key];
+  if(value===""||!Number.isFinite(Number(value)))throw Error("El campo "+key+" debe contener un número válido.");
+  const number=Number(value);
+  if(number<min||number>max)throw Error("El campo "+key+" está fuera del rango permitido ("+min+"–"+max+").");
+  if(key==="igdbRatingCount"&&!Number.isInteger(number))throw Error("El campo igdbRatingCount debe ser un número entero.");
+  g[key]=number;
+ }
+ if(!g.title||!String(g.title).trim())throw Error("Hay un juego sin título. No se ha importado ningún dato.");
+ g.title=String(g.title).trim();g.id=String(g.id||crypto.randomUUID()).trim();
+ if(!g.id)throw Error("Hay un juego con identificador vacío.");
  return g;
+}
+function validateIncomingGames(items){
+ const ids=new Set(),titles=new Set();
+ for(const game of items){
+  const id=String(game.id),title=String(game.title).trim().toLocaleLowerCase("es");
+  if(ids.has(id))throw Error("El archivo contiene identificadores repetidos: "+id+". No se ha modificado la biblioteca.");
+  if(titles.has(title))throw Error("El archivo contiene títulos repetidos: "+game.title+". Revisa los duplicados antes de importar.");
+  ids.add(id);titles.add(title);
+ }
 }
 function parseTXT(text){return text.replace(/^\uFEFF/,"").split(/\r?\n/).map(line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,"").trim()).filter(Boolean).map(title=>({title}));}
 function parseXML(text){const doc=new DOMParser().parseFromString(text,"application/xml");if(doc.querySelector("parsererror"))throw Error("El XML no tiene una estructura válida.");const nodes=[...doc.querySelectorAll("game, videojuego, item")];if(!nodes.length)throw Error("El XML no contiene elementos game, videojuego o item.");return nodes.map(node=>{const row={};[...node.children].forEach(child=>{row[child.localName||child.nodeName]=child.textContent.trim();});if(!row.title&&!row.name&&!row.titulo&&!row.nombre){const attr=node.getAttribute("title")||node.getAttribute("name");if(attr)row.title=attr;}return row;});}
@@ -865,6 +885,7 @@ async function importData(file) {
   const oldGames = games, oldCatalogs = catalogs, oldRankings = rankings, oldDataCleared = dataCleared;
   try {
     const { games: incoming, backup } = await readImportFile(file);
+    validateIncomingGames(incoming);
     const isFullBackup = Boolean(backup && Number(backup.version) >= 3 && backup.catalogs && typeof backup.catalogs === "object" && Array.isArray(backup.rankings));
     if (!incoming.length && !isFullBackup) throw Error("No se han encontrado juegos válidos.");
 
