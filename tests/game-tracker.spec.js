@@ -343,7 +343,7 @@ test("edita correctamente fichas importadas con listas en texto plano",async({pa
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
  const dialogPromise=page.waitForEvent("dialog");
- const csv="title,gameModes,themes,playerPerspectives,platforms\\nJuego con listas,Single-player|Co-op,Fantasy|Action,Side view|Third person,Xbox|PC";
+ const csv="title,gameModes,themes,playerPerspectives,platforms\nJuego con listas,Single-player|Co-op,Fantasy|Action,Side view|Third person,Xbox|PC";
  await page.locator("#import-file").setInputFiles({name:"listas.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
  await (await dialogPromise).accept();
  await expect(page.locator("#app-notice")).toContainText("Importación completada");
@@ -357,15 +357,23 @@ test("edita correctamente fichas importadas con listas en texto plano",async({pa
 
 test("mantenimiento elimina imágenes incrustadas pero conserva portadas online",async({page})=>{
  await page.goto("/");
- await page.getByRole("button",{name:"＋ Añadir juego"}).click();
- await page.locator("#title").fill("Juego con imagen local");
- await page.locator("#cover").fill("data:image/png;base64,AAAA");
- await page.getByRole("button",{name:"Guardar juego"}).click();
- await page.getByRole("button",{name:/Administración/}).click();
+ await page.locator('button[data-view="admin"]').click();
+ const importDialog=page.waitForEvent("dialog");
+ const backup={games:[
+  {id:"embedded-cover",title:"Portada incrustada",cover:"data:image/png;base64,AAAA",status:"untracked"},
+  {id:"online-cover",title:"Portada online",cover:"https://example.com/cover.jpg",status:"untracked"}
+ ]};
+ await page.locator("#import-file").setInputFiles({name:"covers.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(backup))});
+ await (await importDialog).accept();
+ await expect(page.locator("#app-notice")).toContainText("Importación completada");
+ await page.locator('button[data-view="admin"]').click();
  await expect(page.locator(".maintenance-panel")).toContainText("Imágenes incrustadas: 1");
  page.once("dialog",dialog=>dialog.accept());
  await page.locator('[data-maintenance="images"]').click();
  await expect(page.locator(".maintenance-panel")).toContainText("Imágenes incrustadas: 0");
+ const covers=await page.evaluate(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open("gt-db");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});const rows=await new Promise((resolve,reject)=>{const r=db.transaction("games").objectStore("games").getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});db.close();return Object.fromEntries(rows.map(g=>[g.id,g.cover]));});
+ expect(covers["embedded-cover"]).toBe("");
+ expect(covers["online-cover"]).toBe("https://example.com/cover.jpg");
 });
 
 test("borrar todos los datos no vuelve a insertar los juegos de ejemplo",async({page})=>{
