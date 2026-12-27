@@ -1,4 +1,5 @@
 const { test, expect } = require("@playwright/test");
+const XLSX = require("../vendor/xlsx.full.min.js");
 
 test("edita un juego y conserva los cambios después de recargar", async ({ page }) => {
   const pageErrors = [];
@@ -649,22 +650,21 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   const externalRequests = [];
   page.on("request", request => { if (!request.url().startsWith(new URL(page.url()).origin)) externalRequests.push(request.url()); });
   await context.setOffline(true);
-  const base64 = await page.evaluate(() => {
-    const workbook = XLSX.utils.book_new();
-    const sheet = XLSX.utils.json_to_sheet([
-      { Nombre: "Juego desde Excel", Estado: "playing", Plataforma: "Xbox Series S", Géneros: "Metroidvania;Acción", Nota: 8.5, Horas: 12 }
-    ]);
-    XLSX.utils.book_append_sheet(workbook, sheet, "Juegos");
-    const bytes = XLSX.write(workbook, { bookType: "xlsx", type: "base64" });
-    return bytes;
-  });
+  // Genera el archivo en Node para que la prueba mida la importación del navegador,
+  // no el coste de generar un XLSX dentro de Chromium.
+  const workbook = XLSX.utils.book_new();
+  const sheet = XLSX.utils.json_to_sheet([
+    { Nombre: "Juego desde Excel", Estado: "playing", Plataforma: "Xbox Series S", Géneros: "Metroidvania;Acción", Nota: 8.5, Horas: 12 }
+  ]);
+  XLSX.utils.book_append_sheet(workbook, sheet, "Juegos");
+  const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "buffer" });
 
   await page.locator('button[data-view="admin"]').click();
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "biblioteca.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    buffer: Buffer.from(base64, "base64")
+    buffer
   });
   await (await confirmation).accept();
   await expect(page.locator("#app-notice")).toContainText("Importación completada");
