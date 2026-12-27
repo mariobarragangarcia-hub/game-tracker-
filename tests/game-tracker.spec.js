@@ -337,3 +337,62 @@ test("importa CSV con separador punto y coma y encabezados alternativos",async({
  await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
  await expect(page.locator("#genres")).toHaveValue("Metroidvania");
 });
+
+
+test("edita correctamente fichas importadas con listas en texto plano",async({page})=>{
+ await page.goto("/");
+ await page.locator('button[data-view="admin"]').click();
+ const dialogPromise=page.waitForEvent("dialog");
+ const csv="title,gameModes,themes,playerPerspectives,platforms\nJuego con listas,Single-player|Co-op,Fantasy|Action,Side view|Third person,Xbox|PC";
+ await page.locator("#import-file").setInputFiles({name:"listas.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
+ await (await dialogPromise).accept();
+ await expect(page.locator("#app-notice")).toContainText("Importación completada");
+ await page.locator('button[data-view="library"]').click();
+ await page.locator(".card",{hasText:"Juego con listas"}).click();
+ await page.getByRole("button",{name:"Editar ficha"}).click();
+ await expect(page.locator("#gameModes")).toHaveValue("Single-player, Co-op");
+ await expect(page.locator("#themes")).toHaveValue("Fantasy, Action");
+ await expect(page.locator("#playerPerspectives")).toHaveValue("Side view, Third person");
+});
+
+test("mantenimiento elimina imágenes incrustadas pero conserva portadas online",async({page})=>{
+ await page.goto("/");
+ await page.locator('button[data-view="admin"]').click();
+ const importDialog=page.waitForEvent("dialog");
+ const backup={games:[
+  {id:"embedded-cover",title:"Portada incrustada",cover:"data:image/png;base64,AAAA",status:"untracked"},
+  {id:"online-cover",title:"Portada online",cover:"https://example.com/cover.jpg",status:"untracked"}
+ ]};
+ await page.locator("#import-file").setInputFiles({name:"covers.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(backup))});
+ await (await importDialog).accept();
+ await expect(page.locator("#app-notice")).toContainText("Importación completada");
+ await page.locator('button[data-view="admin"]').click();
+ await expect(page.locator(".maintenance-panel")).toContainText("Imágenes incrustadas: 1");
+ page.once("dialog",dialog=>dialog.accept());
+ await page.locator('[data-maintenance="images"]').click();
+ await expect(page.locator(".maintenance-panel")).toContainText("Imágenes incrustadas: 0");
+ const covers=await page.evaluate(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open("gt-db");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});const rows=await new Promise((resolve,reject)=>{const r=db.transaction("games").objectStore("games").getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});db.close();return Object.fromEntries(rows.map(g=>[g.id,g.cover]));});
+ expect(covers["embedded-cover"]).toBe("");
+ expect(covers["online-cover"]).toBe("https://example.com/cover.jpg");
+});
+
+test("borrar todos los datos no vuelve a insertar los juegos de ejemplo",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:/Administración/}).click();
+ page.on("dialog",dialog=>dialog.type()==="prompt" ? dialog.accept("BORRAR") : dialog.accept());
+ await page.locator('[data-maintenance="all"]').click();
+ await expect(page.locator("#app-notice")).toContainText("Se han borrado todos los datos");
+ await page.reload();
+ await page.locator('button[data-view="library"]').click();
+ await expect(page.locator("#list .game-card")).toHaveCount(0);
+});
+
+
+test("permite borrar la caché offline desde Administración",async({page})=>{
+ await page.goto("/");
+ await page.evaluate(async()=>{await caches.open("game-tracker-test-cache");});
+ await page.locator('button[data-view="admin"]').click();
+ page.once("dialog",dialog=>dialog.accept());
+ await page.locator('[data-maintenance="cache"]').click();
+ await expect.poll(()=>page.evaluate(async()=>(await caches.keys()).includes("game-tracker-test-cache"))).toBe(false);
+});
