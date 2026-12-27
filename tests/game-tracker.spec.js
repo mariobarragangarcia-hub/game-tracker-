@@ -1533,7 +1533,8 @@ test("las secciones de Administración se pueden mover y el orden persiste", asy
   const sections = page.locator("#admin-sections > [data-admin-section]");
   await expect(sections).toHaveCount(8);
   await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "statuses");
-  await sections.nth(0).locator('[data-catalog-section="statuses"] summary').click();
+  const statusDetails = sections.nth(0).locator('[data-catalog-section="statuses"]');
+  if (!(await statusDetails.evaluate(element => element.open))) await statusDetails.locator("summary").click();
   await sections.nth(0).locator('[data-admin-move="down"]').click();
   await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "platforms");
   await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "statuses");
