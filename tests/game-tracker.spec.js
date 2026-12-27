@@ -969,7 +969,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   let requests = 0;
   await page.route("**/search**", route => { requests++; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [{ igdbId: "12345", title: "Hollow Knight", cover: "https://images.example.test/hollow-knight.jpg", releaseYear: 2017, releaseDate: "2017-02-24", genres: ["Metroidvania", "Acción"], developers: ["Team Cherry"], company: "Team Cherry", publisher: "Team Cherry", summary: "Sinopsis actualizada desde IGDB", igdbRating: 90, igdbRatingCount: 1000, platforms: ["PC", "Xbox Series S"], gameModes: ["Single player"] }] }) }); });
   await page.locator('button[data-view="admin"]').click();
-  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText(/^0 seleccionados · \\d+ visibles$/);
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText(/^0 seleccionados · \d+ visibles$/);
   await expect(page.locator("#igdb-bulk-start")).toBeDisabled();
   await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
   await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).toHaveCount(1);
