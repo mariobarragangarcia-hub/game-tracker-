@@ -11,8 +11,8 @@ test("la navegación inferior móvil mantiene objetivos táctiles y no desborda 
     expect(box.width).toBeGreaterThan(0);
     expect(box.x + box.width).toBeLessThanOrEqual(391);
   }
-  await expect(page.locator('[data-view="dashboard"]')).toHaveAttribute("aria-current", "page");
-  await page.locator('[data-view="library"]').click();
+  await expect(page.locator('.sidebar nav button[data-view="dashboard"]')).toHaveAttribute("aria-current", "page");
+  await page.locator('.sidebar nav button[data-view="library"]').click();
   await expect(page.locator('[data-view="library"]')).toHaveAttribute("aria-current", "page");
   await expect(page.locator('[data-view="dashboard"]')).not.toHaveAttribute("aria-current");
   const widths = await page.evaluate(() => ({
