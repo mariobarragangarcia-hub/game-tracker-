@@ -70,6 +70,31 @@ let db = null;
 let games = [];
 let view = "dashboard";
 let igdbResults = [];
+const LIBRARY_FILTERS_KEY = "gt-library-filters";
+function readLibraryFilters() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LIBRARY_FILTERS_KEY) || "{}");
+    return {
+      status: typeof saved.status === "string" ? saved.status : "",
+      gamePass: typeof saved.gamePass === "string" ? saved.gamePass : ""
+    };
+  } catch { return { status: "", gamePass: "" }; }
+}
+let libraryFilters = readLibraryFilters();
+function saveLibraryFilters() {
+  libraryFilters = { status: $("#filter")?.value || "", gamePass: $("#gamepass-filter")?.value || "" };
+  try { localStorage.setItem(LIBRARY_FILTERS_KEY, JSON.stringify(libraryFilters)); }
+  catch (error) { console.warn("No se pudieron recordar los filtros de biblioteca.", error); }
+}
+function syncLibraryFilterButtons() {
+  document.querySelectorAll("[data-library-status]").forEach(button =>
+    button.setAttribute("aria-pressed", String(button.dataset.libraryStatus === ($("#filter")?.value || "")));
+  );
+  document.querySelectorAll("[data-library-gamepass]").forEach(button =>
+    button.setAttribute("aria-pressed", String(button.dataset.libraryGamepass === ($("#gamepass-filter")?.value || "")));
+  );
+}
+
 
 const seed = [
   ["hollow-knight","Hollow Knight","untracked",10,"Metroidvania","Uno de tus grandes favoritos. Referencia absoluta."],
@@ -380,12 +405,22 @@ function dashboard() {
 }
 
 function library() {
-  return '<div class="toolbar"><input id="search" placeholder="Buscar título o género..." aria-label="Buscar juegos">' +
-    '<select id="filter" aria-label="Filtrar por estado"><option value="">Todos los estados</option>' +
-    Object.keys(names).map((key) => '<option value="' + key + '">' + names[key] + '</option>').join("") +
-    '</select><select id="gamepass-filter" aria-label="Filtrar por Game Pass"><option value="">Todos los estados de Game Pass</option>'+Object.entries(gamePassLabels).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("")+'</select><select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option></select>' +
-    '</div>' +
-    '<div id="list" class="grid">' + games.map(card).join("") + '</div>';
+  const statusValue = libraryFilters.status;
+  const gamePassValue = libraryFilters.gamePass;
+  const statusButtons = '<div class="filter-group" role="group" aria-label="Filtrar por estado"><span class="filter-caption">Estado</span><div class="filter-chips">' +
+    '<button type="button" class="filter-chip" data-library-status="" aria-pressed="'+(!statusValue)+'">Todos</button>' +
+    Object.keys(names).map(key => '<button type="button" class="filter-chip" data-library-status="'+esc(key)+'" aria-pressed="'+(statusValue===key)+'">'+esc(names[key])+'</button>').join("") +
+    '</div></div>';
+  const gamePassButtons = '<div class="filter-group" role="group" aria-label="Filtrar por Game Pass"><span class="filter-caption">Game Pass</span><div class="filter-chips">' +
+    '<button type="button" class="filter-chip" data-library-gamepass="" aria-pressed="'+(!gamePassValue)+'">Todos</button>' +
+    Object.entries(gamePassLabels).map(([key,label]) => '<button type="button" class="filter-chip" data-library-gamepass="'+key+'" aria-pressed="'+(gamePassValue===key)+'">'+esc(label)+'</button>').join("") +
+    '</div></div>';
+  return '<div class="library-tools"><div class="toolbar"><input id="search" placeholder="Buscar título o género..." aria-label="Buscar juegos">' +
+    '<select id="filter" aria-label="Estado seleccionado" hidden><option value="">Todos los estados</option>' +
+    Object.keys(names).map(key => '<option value="'+esc(key)+'" '+(statusValue===key?'selected':'')+'>'+esc(names[key])+'</option>').join("") +
+    '</select><select id="gamepass-filter" aria-label="Game Pass seleccionado" hidden><option value="">Todos los estados de Game Pass</option>'+Object.entries(gamePassLabels).map(([key,label])=>'<option value="'+key+'" '+(gamePassValue===key?'selected':'')+'>'+esc(label)+'</option>').join("")+'</select><select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option></select></div>' +
+    statusButtons + gamePassButtons + '</div>' +
+    '<div id="list" class="grid">' + games.filter(game => (!statusValue || game.status===statusValue) && (!gamePassValue || gamePassStatus(game)===gamePassValue)).sort((a,b)=>a.title.localeCompare(b.title,"es")).map(card).join("") + '</div>';
 }
 
 function statistics() {
@@ -970,6 +1005,17 @@ async function importData(file) {
   }
 }
 document.addEventListener("click", async (event) => {
+  const statusChip = event.target.closest("[data-library-status]");
+  const gamePassChip = event.target.closest("[data-library-gamepass]");
+  if (statusChip || gamePassChip) {
+    if (statusChip) $("#filter").value = statusChip.dataset.libraryStatus;
+    if (gamePassChip) $("#gamepass-filter").value = gamePassChip.dataset.libraryGamepass;
+    saveLibraryFilters();
+    syncLibraryFilterButtons();
+    $("#filter").dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
+
   const genreFilter = event.target.closest("[data-genre-filter]");
   if(genreFilter){view="library";render();$("#search").value="";$("#filter").value="";$("#gamepass-filter").value="";const query=genreFilter.dataset.genreFilter.toLocaleLowerCase("es");const filtered=games.filter(game=>asList(game.genres).some(value=>String(value).toLocaleLowerCase("es")===query));$("#list").innerHTML=filtered.map(card).join("")||'<div class="empty">No hay juegos de este género.</div>';showMessage("Biblioteca filtrada por género: "+genreFilter.dataset.genreFilter);return;}
   const addGenre=event.target.closest("[data-genre-add]");
@@ -1126,6 +1172,10 @@ document.addEventListener("change", (event) => {
 
 document.addEventListener("input", (event) => {
   if (!["search", "filter", "sort","gamepass-filter"].includes(event.target.id)) return;
+  if (event.target.id === "filter" || event.target.id === "gamepass-filter") {
+    saveLibraryFilters();
+    syncLibraryFilterButtons();
+  }
   const query = ($("#search")?.value || "").toLowerCase();
   const status = $("#filter")?.value || "";
   const passStatus = $("#gamepass-filter")?.value || "";
