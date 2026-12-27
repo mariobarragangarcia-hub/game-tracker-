@@ -1185,8 +1185,9 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
-  const genreFilter = event.target.closest("[data-genre-filter]");
-  if(genreFilter){view="library";render();$("#search").value="";$("#filter").value="";$("#gamepass-filter").value="";const query=genreFilter.dataset.genreFilter.toLocaleLowerCase("es");const filtered=games.filter(game=>asList(game.genres).some(value=>String(value).toLocaleLowerCase("es")===query));$("#list").innerHTML=filtered.map(card).join("")||'<div class="empty">No hay juegos de este género.</div>';showMessage("Biblioteca filtrada por género: "+genreFilter.dataset.genreFilter);return;}
+  const statFilter=event.target.closest("[data-stat-filter]");
+  if(statFilter){setStatsFilter(statFilter.dataset.statFilter,statFilter.dataset.statValue);view="library";render();$("#search").value="";$("#filter").value="";$("#gamepass-filter").value="";const filtered=games.filter(game=>matchesStatsFilter(game,libraryFilters.stats));$("#list").innerHTML=filtered.map(card).join("")||'<div class="empty">No hay juegos para este criterio.</div>';$("#library-result-count").textContent=filtered.length+" juegos encontrados";showMessage("Biblioteca filtrada: "+statFilterLabel(libraryFilters.stats));return;}
+  if(event.target.closest("[data-clear-stats-filter]")){setStatsFilter("","");render();return;}
   const addGenre=event.target.closest("[data-genre-add]");
   if(addGenre){const input=$("#genre-new-name"),label=input.value.trim();if(!label)return showMessage("Escribe el nombre del género.");const existing=catalogItems("genres",true).find(item=>item.label.toLocaleLowerCase("es")===label.toLocaleLowerCase("es"));if(!existing){catalogs.genres.push({id:label,label,active:true});try{await saveSettings();}catch(error){catalogs.genres.pop();return showMessage("No se pudo guardar el género: "+error.message);}}const selected=[...document.querySelectorAll('input[name="game-genre"]:checked')].map(node=>node.value);selected.push(existing?.id||label);setGenreSelection(selected);input.value="";showMessage("Género añadido al catálogo y seleccionado.");return;}
   const shortcut = event.target.closest("[data-shortcut]");
@@ -1354,13 +1355,14 @@ document.addEventListener("input", (event) => {
   const filtered = games.filter((game) =>
     (!status || game.status === status) &&
     (!passStatus || gamePassStatus(game) === passStatus) &&
+    matchesStatsFilter(game,libraryFilters.stats) &&
     (!query || game.title.toLowerCase().includes(query) ||
       asList(game.genres).join(" ").toLowerCase().includes(query))
-  );
-  filtered.sort(sort === "rating"
+  );  filtered.sort(sort === "rating"
     ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1)
     : (a, b) => a.title.localeCompare(b.title, "es"));
   $("#list").innerHTML = filtered.map(card).join("") || '<div class="empty">No hay resultados</div>';
+  if($("#library-result-count"))$("#library-result-count").textContent=filtered.length+" juegos encontrados";
 });
 
 if ("serviceWorker" in navigator) {
