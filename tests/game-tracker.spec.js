@@ -256,8 +256,8 @@ test("añade juegos a deseados, muestra icono, avance y horas y los excluye de e
 
   await page.locator('button[data-view="library"]').click();
   const card = page.locator(".card", { hasText: "Juego en deseados" });
-  await expect(card.locator(".pill")).toContainText("En deseados");
-  await expect(card.locator(".status-icon")).toHaveText("⭐");
+  await expect(card.locator(".card-status-icon")).toHaveAttribute("aria-label", "Estado: En deseados");
+  await expect(card.locator(".card-status-icon")).toHaveText("⭐");
   await expect(card.locator(".game-progress")).toContainText("25%");
   await expect(card.locator(".hours-value")).toContainText("0.0 h");
 
@@ -1551,26 +1551,39 @@ test("todas las categorías principales de estadísticas ofrecen filtros acciona
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego para probar estadísticas");
   await page.locator("#status").selectOption("completed");
-  await page.locator("#platform").selectOption("Xbox Series S");
+  await page.locator("#platform").selectOption("Otra");
+  await page.locator("#platforms").fill("Plataforma estadística única");
   await page.locator("#difficulty").selectOption("hard");
-  await page.locator("#developer").fill("Estudio estadístico");
-  await page.locator("#company").fill("Compañía estadística");
-  await page.locator("#publisher").fill("Distribuidora estadística");
+  await page.locator("#developer").fill("Estudio estadístico único");
+  await page.locator("#company").fill("Compañía estadística única");
+  await page.locator("#publisher").fill("Distribuidora estadística única");
   await page.locator("#rating").fill("9.5");
   await page.locator("#hours").fill("12");
   await page.locator("#completedAt").fill("2026-12-01");
-  const genre = page.locator('#genre-picker input[name="game-genre"]').first();
-  await genre.check();
+  await page.locator("#genre-new-name").fill("Género estadístico único");
+  await page.locator("[data-genre-add]").click();
   await page.getByRole("button", { name: "Guardar juego" }).click();
 
   await page.locator('button[data-view="statistics"]').click();
-  const categories = ["genre", "company", "developer", "publisher", "platform", "difficulty", "completedYear", "ratingBand"];
-  for (const category of categories) {
-    const row = page.locator('.stat-row-button[data-stat-filter="' + category + '"]').first();
+  const targets = {
+    genre: "Género estadístico único",
+    company: "Compañía estadística única",
+    developer: "Estudio estadístico único",
+    publisher: "Distribuidora estadística única",
+    platform: "Plataforma estadística única",
+    difficulty: "Difícil",
+    completedYear: "2026",
+    ratingBand: "9–10"
+  };
+  for (const [category, value] of Object.entries(targets)) {
+    const row = page.locator('.stat-row-button[data-stat-filter="' + category + '"][data-stat-value="' + value + '"]');
     await expect(row, "Debe existir una fila interactiva para " + category).toBeVisible();
     await row.click();
     await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
-    await expect(page.locator(".game-card")).toHaveCount(1);
+    await expect(page.locator(".game-card", { hasText: "Juego para probar estadísticas" })).toBeVisible();
+    if (["genre", "company", "developer", "publisher", "platform", "difficulty"].includes(category)) {
+      await expect(page.locator("#library-result-count")).toHaveText("1 juegos encontrados");
+    }
     await page.locator('button[data-view="statistics"]').click();
   }
 });
