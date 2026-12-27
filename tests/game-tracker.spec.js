@@ -206,7 +206,6 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   await expect(card.locator(".game-progress")).toContainText("42%");
   await card.click();
   await expect(page.locator('[data-detail-tab="play"]')).toHaveClass(/active/);
-  await page.locator('[data-detail-tab="info"]').click();
   await expect(page.locator("#detail-progress")).toHaveValue("42");
   await page.locator("#detail-progress").evaluate(el => { el.value = "67"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect(page.locator("#detail-progress-value")).toHaveText("67%");
