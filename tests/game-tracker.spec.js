@@ -1001,10 +1001,22 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await expect(page.locator("#notes")).toHaveValue("Mi análisis personal");
   await expect(page.locator("#objectives")).toHaveValue("✓ Derrotar al jefe");
   await expect(page.locator("#gamepass-status")).toHaveValue("unchecked");
-  await page.locator('button[data-view="admin"]').click();
-  await page.locator("#igdb-bulk-filter-query").fill("Juego no seleccionado");
-  await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).toHaveCount(1);
-  await expect(page.locator('[data-igdb-bulk-game="not-selected"]')).not.toBeChecked();
+  const unselectedGame = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const game = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").get("not-selected");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return game;
+  });
+  expect(unselectedGame).toMatchObject({ title: "Juego no seleccionado", developer: "Otro estudio" });
+  expect(unselectedGame.igdbId).toBeUndefined();
 });
 
 
