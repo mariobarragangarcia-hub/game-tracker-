@@ -539,3 +539,25 @@ test("restaura una copia JSON completa sustituyendo exactamente la colección", 
   await expect(page.locator("#list .game-card")).toHaveCount(1);
   await expect(page.locator("#list .game-card")).toContainText("Solo existe en la copia");
 });
+
+
+test("rechaza valores numéricos fuera de rango sin modificar la biblioteca",async({page})=>{
+ await page.goto("/");
+ await page.locator('button[data-view="library"]').click();
+ const before=await page.locator("#list .game-card").count();
+ await page.locator('button[data-view="admin"]').click();
+ await page.locator("#import-file").setInputFiles({name:"nota-invalida.csv",mimeType:"text/csv",buffer:Buffer.from("title,rating\nJuego inválido,99")});
+ await expect(page.locator("#app-notice")).toContainText("fuera del rango permitido");
+ await page.locator('button[data-view="library"]').click();
+ await expect(page.locator("#list .game-card")).toHaveCount(before);
+ await expect(page.locator("#list")).not.toContainText("Juego inválido");
+});
+
+test("rechaza títulos duplicados dentro del mismo archivo antes de confirmar",async({page})=>{
+ await page.goto("/");
+ await page.locator('button[data-view="admin"]').click();
+ await page.locator("#import-file").setInputFiles({name:"duplicados.csv",mimeType:"text/csv",buffer:Buffer.from("title,rating\nJuego repetido,8\nJuego repetido,9")});
+ await expect(page.locator("#app-notice")).toContainText("títulos repetidos");
+ await page.locator('button[data-view="library"]').click();
+ await expect(page.locator("#list .game-card",{hasText:"Juego repetido"})).toHaveCount(0);
+});
