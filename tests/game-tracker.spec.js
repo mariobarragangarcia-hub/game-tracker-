@@ -644,7 +644,11 @@ test("cancelar la restauración de una copia completa no modifica juegos ni conf
 
 test("importa un Excel XLSX real y conserva campos básicos y multigénero", async ({ page }) => {
   await page.goto("/");
-  await page.addScriptTag({ url: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" });
+  await page.waitForFunction(() => Boolean(window.XLSX));
+  expect(await page.locator('script[src*="xlsx.full.min.js"]').getAttribute("src")).toContain("/vendor/xlsx.full.min.js");
+  const externalRequests = [];
+  page.on("request", request => { if (!request.url().startsWith(new URL(page.url()).origin)) externalRequests.push(request.url()); });
+  await context.setOffline(true);
   const base64 = await page.evaluate(() => {
     const workbook = XLSX.utils.book_new();
     const sheet = XLSX.utils.json_to_sheet([
@@ -675,6 +679,10 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   await expect(page.locator("#hours")).toHaveValue("12");
   await expect(page.locator('input[name="game-genre"][value="Metroidvania"]')).toBeChecked();
   await expect(page.locator('input[name="game-genre"][value="Acción"]')).toBeChecked();
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator('[data-export="xlsx"]').click();
+  expect((await downloadPromise).suggestedFilename()).toBe("game-tracker-games.xlsx");
+  expect(externalRequests).toEqual([]);
 });
 
 test("exporta e importa una copia JSON completa conservando catálogo, ranking y datos de juego", async ({ page }) => {
