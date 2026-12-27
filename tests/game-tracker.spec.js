@@ -649,7 +649,7 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   expect(await page.locator('script[src*="xlsx.full.min.js"]').getAttribute("src")).toContain("/vendor/xlsx.full.min.js");
   // Instrumenta las fases del parser en Chromium para localizar el bloqueo sin alterar su resultado.
   page.on("console", message => {
-    if (message.text().startsWith("[xlsx-diagnostic]")) console.log(message.text());
+    if (message.text().startsWith("[xlsx-diagnostic]") || message.text().startsWith("[import-diagnostic]")) console.log(message.text());
   });
   await page.evaluate(() => {
     const originalRead = window.XLSX.read;
