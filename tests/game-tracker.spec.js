@@ -1543,3 +1543,33 @@ test("las secciones de Administración se pueden mover y el orden persiste", asy
   await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "platforms");
   await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "statuses");
 });
+
+
+test("todas las categorías principales de estadísticas ofrecen filtros accionables", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego para probar estadísticas");
+  await page.locator("#status").selectOption("completed");
+  await page.locator("#platform").selectOption("Xbox Series S");
+  await page.locator("#difficulty").selectOption("hard");
+  await page.locator("#developer").fill("Estudio estadístico");
+  await page.locator("#company").fill("Compañía estadística");
+  await page.locator("#publisher").fill("Distribuidora estadística");
+  await page.locator("#rating").fill("9.5");
+  await page.locator("#hours").fill("12");
+  await page.locator("#completedAt").fill("2026-12-01");
+  const genre = page.locator('#genre-picker input[name="game-genre"]').first();
+  await genre.check();
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.locator('button[data-view="statistics"]').click();
+  const categories = ["genre", "company", "developer", "publisher", "platform", "difficulty", "completedYear", "ratingBand"];
+  for (const category of categories) {
+    const row = page.locator('.stat-row-button[data-stat-filter="' + category + '"]').first();
+    await expect(row, "Debe existir una fila interactiva para " + category).toBeVisible();
+    await row.click();
+    await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+    await expect(page.locator(".game-card")).toHaveCount(1);
+    await page.locator('button[data-view="statistics"]').click();
+  }
+});
