@@ -15,7 +15,7 @@ let names = {
 };
 const defaultCatalogs = {
  statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"wishlist",label:"En deseados",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
- platforms: ["Sin especificar","PC","macOS","Linux","Android","iOS","Xbox Series X|S","Xbox One","Xbox 360","Xbox","PlayStation 5","PlayStation 4","PlayStation 3","PlayStation 2","PlayStation","PSP","PlayStation Vita","Nintendo Switch 2","Nintendo Switch","Wii U","Wii","GameCube","Nintendo 64","Super Nintendo (SNES)","Nintendo Entertainment System (NES)","Nintendo 3DS","Nintendo DS","Game Boy Advance","Game Boy Color","Game Boy","Steam Deck","Playdate","Atari 2600","Atari 7800","Atari Lynx","Atari Jaguar","Atari ST","Commodore 64","Amiga","Sega Dreamcast","Sega Saturn","Sega Mega Drive / Genesis","Sega Master System","Game Gear","Neo Geo","Neo Geo Pocket","Arcade","MSX","WonderSwan","Virtual Boy","Oculus Quest","Meta Quest","Google Stadia","Amazon Luna","Otra"].map(label=>({id:label,label,active:true})),
+ platforms: ["Sin especificar","PC","macOS","Linux","Android","iOS","Xbox Series X|S","Xbox Series X","Xbox Series S","Xbox One","Xbox 360","Xbox","PlayStation 5","PlayStation 4","PlayStation 3","PlayStation 2","PlayStation","PSP","PlayStation Vita","Nintendo Switch 2","Nintendo Switch","Wii U","Wii","GameCube","Nintendo 64","Super Nintendo (SNES)","Nintendo Entertainment System (NES)","Nintendo 3DS","Nintendo DS","Game Boy Advance","Game Boy Color","Game Boy","Steam Deck","Playdate","Atari 2600","Atari 7800","Atari Lynx","Atari Jaguar","Atari ST","Commodore 64","Amiga","Sega Dreamcast","Sega Saturn","Sega Mega Drive / Genesis","Sega Master System","Game Gear","Neo Geo","Neo Geo Pocket","Arcade","MSX","WonderSwan","Virtual Boy","Oculus Quest","Meta Quest","Google Stadia","Amazon Luna","Otra"].map(label=>({id:label,label,active:true})),
  genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
  developers: [], companies: [], publishers: [],
  difficulties: [{id:"easy",label:"Fácil",active:true},{id:"normal",label:"Normal",active:true},{id:"hard",label:"Difícil",active:true},{id:"very-hard",label:"Muy difícil",active:true}],
@@ -32,7 +32,6 @@ function mergeCatalogs(saved) {
  return result;
 }
 const platformAliases = new Map([
- ["xbox series s","Xbox Series X|S"],["xbox series x","Xbox Series X|S"],["xbox series x s","Xbox Series X|S"],
  ["playstation 5 pro","PlayStation 5"],["ps5","PlayStation 5"],["ps4","PlayStation 4"],["ps3","PlayStation 3"],["ps2","PlayStation 2"],["ps1","PlayStation"],
  ["switch oled","Nintendo Switch"],["switch lite","Nintendo Switch"],["nintendo switch oled","Nintendo Switch"],["nintendo switch lite","Nintendo Switch"],
  ["snes","Super Nintendo (SNES)"],["super nintendo","Super Nintendo (SNES)"],["nes","Nintendo Entertainment System (NES)"],["nintendo entertainment system","Nintendo Entertainment System (NES)"],
@@ -143,7 +142,8 @@ function matchesStatsFilter(game,filter) {
  return statValues(game,filter.type).some(value=>String(value).toLocaleLowerCase("es")===String(filter.value).toLocaleLowerCase("es"));
 }
 function statLink(type,value,label) {
- return '<button type="button" class="genre-stat-link" data-stat-filter="'+esc(type)+'" data-stat-value="'+esc(value)+'" aria-label="Ver juegos: '+esc(label||value)+'">'+esc(label||value)+'</button>';
+ const legacy=type==="genre"?' data-genre-filter="'+esc(value)+'"':"";
+ return '<button type="button" class="genre-stat-link" data-stat-filter="'+esc(type)+'" data-stat-value="'+esc(value)+'"'+legacy+' aria-label="Ver juegos: '+esc(label||value)+'">'+esc(label||value)+'</button>';
 }
 function syncLibraryFilterButtons() {
   document.querySelectorAll("[data-library-status]").forEach(button => {
