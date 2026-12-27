@@ -695,7 +695,9 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   console.log("[xlsx-test] género Metroidvania correcto");
   await expect(page.locator('input[name="game-genre"][value="Acción"]')).toBeChecked();
   console.log("[xlsx-test] género Acción correcto");
-  // La exportación está en el panel de administración, no en la ficha de edición.
+  // Cierra el diálogo de edición antes de navegar al panel de administración.
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#dlg")).not.toBeVisible();
   await page.locator('button[data-view="admin"]').click();
   const downloadPromise = page.waitForEvent("download");
   await page.locator('[data-export="xlsx"]').click();
