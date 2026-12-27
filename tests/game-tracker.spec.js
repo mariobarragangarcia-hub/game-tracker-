@@ -748,3 +748,103 @@ test("rechaza campos complejos JSON mal formados sin modificar la biblioteca", a
   await expect(page.locator("#list .game-card")).toHaveCount(before);
   await expect(page.locator("#list")).not.toContainText("Juego con objetivos rotos");
 });
+
+
+test("importa TXT con listas numeradas y viñetas sin crear entradas vacías", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  const before = await page.locator("#list .game-card").count();
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "lista-juegos.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("\uFEFF1. Juego TXT uno\r\n• Juego TXT dos\r\n\r\n- Juego TXT tres")
+  });
+  await (await confirmation).accept();
+  await expect(page.locator("#app-notice")).toContainText("3 nuevos y 0 actualizados");
+  await page.locator('button[data-view="library"]').click();
+  for (const title of ["Juego TXT uno", "Juego TXT dos", "Juego TXT tres"]) {
+    await expect(page.locator("#list .game-card", { hasText: title })).toBeVisible();
+  }
+  await expect(page.locator("#list .game-card")).toHaveCount(before + 3);
+});
+
+test("importa XML válido con varios juegos y mapea sus campos", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "biblioteca.xml",
+    mimeType: "application/xml",
+    buffer: Buffer.from('<games><game><title>Juego XML uno</title><status>playing</status><rating>8</rating></game><game title="Juego XML dos"><platform>Xbox Series S</platform></game></games>')
+  });
+  await (await confirmation).accept();
+  await expect(page.locator("#app-notice")).toContainText("2 nuevos y 0 actualizados");
+  await page.locator('button[data-view="library"]').click();
+  const first = page.locator("#list .game-card", { hasText: "Juego XML uno" });
+  const second = page.locator("#list .game-card", { hasText: "Juego XML dos" });
+  await expect(first).toBeVisible();
+  await expect(second).toBeVisible();
+  await first.click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await expect(page.locator("#status")).toHaveValue("playing");
+  await expect(page.locator("#rating")).toHaveValue("8");
+});
+
+test("CSV respeta comas, comillas escapadas y saltos de línea dentro de campos", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "campos-csv.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from('title,notes\r\n"Juego, con coma","Primera línea\r\nDijo ""hola"""')
+  });
+  await (await confirmation).accept();
+  await expect(page.locator("#app-notice")).toContainText("1 nuevos y 0 actualizados");
+  await page.locator('button[data-view="library"]').click();
+  const card = page.locator("#list .game-card", { hasText: "Juego, con coma" });
+  await expect(card).toBeVisible();
+  await card.click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await expect(page.locator("#notes")).toHaveValue('Primera línea\nDijo "hola"');
+});
+
+test("rechaza identificadores duplicados en JSON sin modificar la biblioteca", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  const before = await page.locator("#list .game-card").count();
+  await page.locator('button[data-view="admin"]').click();
+  const payload = [
+    { id: "same-id", title: "Primer juego duplicado" },
+    { id: "same-id", title: "Segundo juego duplicado" }
+  ];
+  await page.locator("#import-file").setInputFiles({
+    name: "ids-duplicados.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(payload))
+  });
+  await expect(page.locator("#app-notice")).toContainText("identificadores repetidos");
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator("#list .game-card")).toHaveCount(before);
+  await expect(page.locator("#list")).not.toContainText("Primer juego duplicado");
+  await expect(page.locator("#list")).not.toContainText("Segundo juego duplicado");
+});
+
+test("cancelar una importación incremental no modifica la biblioteca", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  const beforeTitles = await page.locator("#list .game-card .title").allTextContents();
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "importacion-cancelada.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("title,rating\nNo debe añadirse,9")
+  });
+  await (await confirmation).dismiss();
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator("#list .game-card .title")).toHaveText(beforeTitles);
+  await expect(page.locator("#list")).not.toContainText("No debe añadirse");
+});
