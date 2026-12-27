@@ -449,3 +449,93 @@ test("permite seleccionar varios géneros, añadir uno nuevo y filtrar desde est
  await page.locator('button[data-view="statistics"]').click();await page.locator('[data-genre-filter="Prueba género"]').click();
  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");await expect(page.locator("#list .game-card")).toHaveCount(1);await expect(page.locator("#list .game-card")).toContainText("Juego multigénero");
 });
+
+
+test("recupera la versión más reciente si IndexedDB falla y evita volver a una copia antigua", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Juego guardado en respaldo local");
+  await page.evaluate(() => {
+    const nativeTransaction = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (stores, mode, ...options) {
+      if (mode === "readwrite") throw new Error("Fallo de IndexedDB simulado");
+      return nativeTransaction.call(this, stores, mode, ...options);
+    };
+  });
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#app-notice")).toContainText("guardado correctamente");
+  const fallback = await page.evaluate(() => ({
+    mode: localStorage.getItem("gt-storage-mode"),
+    snapshot: JSON.parse(localStorage.getItem("gt-snapshot") || "null")
+  }));
+  expect(fallback.mode).toBe("localstorage");
+  expect(fallback.snapshot.games.some(game => game.title === "Juego guardado en respaldo local")).toBe(true);
+
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator(".game-card", { hasText: "Juego guardado en respaldo local" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("gt-storage-mode"))).toBeNull();
+  const recovered = await page.evaluate(async () => {
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const rows = await new Promise((resolve, reject) => {
+      const request = database.transaction("games", "readonly").objectStore("games").getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return rows.some(game => game.title === "Juego guardado en respaldo local");
+  });
+  expect(recovered).toBe(true);
+});
+
+test("restaura una copia JSON completa sustituyendo exactamente la colección", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const backup = {
+    version: 3,
+    exportedAt: "2026-12-27T00:00:00.000Z",
+    games: [{
+      id: "restored-only-game",
+      title: "Solo existe en la copia",
+      status: "playing",
+      genres: ["Metroidvania", "Acción"],
+      platform: "Xbox Series S",
+      rating: 9,
+      hours: 12,
+      progress: 50
+    }],
+    catalogs: {
+      statuses: [
+        { id: "untracked", label: "Sin estado", active: true },
+        { id: "backlog", label: "Pendiente", active: true },
+        { id: "wishlist", label: "En deseados", active: true },
+        { id: "playing", label: "Jugando", active: true },
+        { id: "paused", label: "En pausa", active: true },
+        { id: "completed", label: "Terminado", active: true },
+        { id: "dropped", label: "Abandonado", active: true }
+      ],
+      platforms: [], genres: [], developers: [], publishers: [], difficulties: [], tags: []
+    },
+    rankings: []
+  };
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "copia-completa.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await (await confirmation).accept();
+  await expect(page.locator("#app-notice")).toContainText("Copia completa restaurada");
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator("#list .game-card")).toHaveCount(1);
+  await expect(page.locator("#list .game-card")).toContainText("Solo existe en la copia");
+
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator("#list .game-card")).toHaveCount(1);
+  await expect(page.locator("#list .game-card")).toContainText("Solo existe en la copia");
+});
