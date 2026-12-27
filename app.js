@@ -1215,7 +1215,7 @@ async function refreshIGDBLibrary() {
   showMessage("La actualización se detuvo: "+error.message);
  }finally{
   bulkIGDBCancelled=false;
-  if($("#igdb-bulk-start")){$("#igdb-bulk-start").disabled=false;$("#igdb-bulk-start").textContent="Actualizar biblioteca";}
+  if($("#igdb-bulk-start")){$("#igdb-bulk-start").disabled=false;$("#igdb-bulk-start").textContent="Actualizar seleccionados desde IGDB";}
   if($("#igdb-bulk-cancel"))$("#igdb-bulk-cancel").hidden=true;
  }
 }
