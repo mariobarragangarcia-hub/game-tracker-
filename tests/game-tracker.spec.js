@@ -205,8 +205,7 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   const card = page.locator(".card", { hasText: "Juego con anexos y progreso" });
   await expect(card.locator(".game-progress")).toContainText("42%");
   await card.click();
-  await expect(page.locator('[data-detail-tab="info"]')).toHaveClass(/active/);
-  await page.locator('[data-detail-tab="play"]').click();
+  await expect(page.locator('[data-detail-tab="play"]')).toHaveClass(/active/);
   await expect(page.locator("#detail-progress")).toHaveValue("42");
   await page.locator("#detail-progress").evaluate(el => { el.value = "67"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect(page.locator("#detail-progress-value")).toHaveText("67%");
@@ -436,17 +435,20 @@ test("permite traducir la sinopsis desde la ficha sin editar y conserva el origi
  await page.locator("#title").fill("Juego traducible");await page.locator("#summary").fill("A brave knight explores a forgotten kingdom.");
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
  await page.locator(".card",{hasText:"Juego traducible"}).click();
+ await page.locator('[data-detail-tab="info"]').click();
  await expect(page.locator("#detail-summary-translate")).toHaveText("Traducir al español");
  await page.locator("#detail-summary-translate").click();
  await expect(page.locator("#detail-summary-translation")).toContainText("Un valiente caballero explora un reino olvidado.");
  await expect(page.locator(".detail-summary").first()).toContainText("A brave knight explores a forgotten kingdom.");
  await page.reload();await page.locator('button[data-view="library"]').click();await page.locator(".card",{hasText:"Juego traducible"}).click();
+ await page.locator('[data-detail-tab="info"]').click();
  await page.locator("#detail-summary-translate").click();
  await expect(page.locator("#detail-summary-translation")).toContainText("Un valiente caballero explora un reino olvidado.");
  await page.getByRole("button",{name:"Editar ficha"}).click();
  await page.locator("#summary").fill("A different story about a brave explorer.");
  await page.getByRole("button",{name:"Guardar juego"}).click();
  await page.locator(".card",{hasText:"Juego traducible"}).click();
+ await page.locator('[data-detail-tab="info"]').click();
  await expect(page.locator("#detail-summary-translate")).toHaveText("Traducir al español");
  await expect(page.locator("#detail-summary-translation")).toBeHidden();
 });
@@ -899,6 +901,7 @@ test("guarda y recupera metadatos IGDB ampliados", async ({ page }) => {
 
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Metadatos IGDB ampliados - prueba" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
   await page.locator("details.detail-extra summary").click();
   await expect(page.locator("[data-detail-panel=info]")).toContainText("Argumento de prueba");
   await expect(page.locator("[data-detail-panel=info]")).toContainText("91.2/100");
@@ -1244,6 +1247,7 @@ test("permite editar rápidamente campos visibles de la ficha y conserva los cam
 
   await page.locator('button[data-view="library"]').click();
   await page.locator('.game-card[data-game-card]').filter({ hasText: "Edición rápida de ficha" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
 
   await page.locator('[data-inline-edit="company"]').click();
   await page.locator('[data-inline-editor="company"] input').fill("Compañía actualizada");
@@ -1260,6 +1264,7 @@ test("permite editar rápidamente campos visibles de la ficha y conserva los cam
   await page.reload();
   await page.locator('button[data-view="library"]').click();
   await page.locator('.game-card[data-game-card]').filter({ hasText: "Edición rápida de ficha" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
   await expect(page.locator('[data-detail-key="company"] [data-detail-value]')).toHaveText("Compañía actualizada");
   await page.locator('[data-detail-tab="play"]').click();
   await expect(page.locator('[data-detail-key="status"] [data-detail-value]')).toHaveText("Terminado");
@@ -1372,6 +1377,7 @@ test("los controles de edición usan iconos accesibles y los catálogos se puede
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".game-card", { hasText: "Juego de iconos de edición" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
   const editCard = page.getByRole("button", { name: "Editar ficha" });
   await expect(editCard.locator("svg.edit-icon")).toBeVisible();
   await expect(editCard).toHaveText("");
@@ -1418,4 +1424,38 @@ test("distingue visualmente el estado en las tarjetas y en la cabecera de la fic
   await expect(page.locator("#detail-content .status-pill")).toContainText(label);
   await page.locator("#detail-close").click();
  }
+});
+
+test("abre las fichas en Partida y muestra la plataforma como dato personal editable", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con plataforma personal");
+  await page.locator("#platform").selectOption("Xbox Series S");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego con plataforma personal" }).click();
+  await expect(page.locator('[data-detail-tab="play"]')).toHaveClass(/active/);
+  await expect(page.locator('[data-detail-panel="play"] [data-detail-key="platform"]')).toContainText("Xbox Series S");
+  await expect(page.locator('[data-detail-panel="info"] [data-detail-key="platform"]')).toHaveCount(0);
+  await page.locator('[data-detail-panel="play"] [data-inline-edit="platform"]').click();
+  await page.locator('[data-inline-editor="platform"] select').selectOption("PC");
+  await page.locator('[data-inline-editor="platform"] button[type="submit"]').click();
+  await expect(page.locator('[data-detail-panel="play"] [data-detail-key="platform"]')).toContainText("PC");
+});
+
+test("sincroniza y conserva en el catálogo las distribuidoras introducidas en las fichas", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con distribuidora");
+  await page.locator("#publisher").fill("Devolver Digital");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="admin"]').click();
+  const publishers = page.locator('[data-catalog-section="publishers"]');
+  await publishers.locator("summary").click();
+  await expect(publishers).toContainText("Devolver Digital");
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+  const persistedPublishers = page.locator('[data-catalog-section="publishers"]');
+  await persistedPublishers.locator("summary").click();
+  await expect(persistedPublishers).toContainText("Devolver Digital");
 });
