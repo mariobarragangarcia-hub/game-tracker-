@@ -29,7 +29,7 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
     player_perspectives: [{ name: "Side view" }],
     age_ratings: [{ organization: { name: "PEGI" }, rating_category: { name: "PEGI 12" }, synopsis: "Fantasy violence", rating_cover_url: "https://example.test/pegi.png" }],
     game_status: { id: 0, name: "Released" },
-    websites: [{ url: "https://example.test", type: 1 }],
+    websites: [{ url: "https://example.test", type: { id: 1, name: "Official" } }],
     videos: [{ name: "Trailer", video_id: "abc123" }],
     game_engines: [{ name: "Unity" }],
     keywords: [{ name: "metroidvania" }],
@@ -53,6 +53,9 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
   assert.equal(result.storyline, "A longer story.");
   assert.equal(result.ageRatings[0].system, "PEGI");
   assert.equal(result.ageRatings[0].rating, "PEGI 12");
+  assert.equal(result.ageRatings[0].synopsis, "Fantasy violence");
+  assert.equal(result.ageRatings[0].coverUrl, "https://example.test/pegi.png");
+  assert.equal(result.websites[0].category, 1);
   assert.equal(result.gameSeries, "Hollow Knight Collection");
   assert.equal(result.videos[0].url, "https://www.youtube.com/watch?v=abc123");
   assert.deepEqual(result.gameEngines, ["Unity"]);
