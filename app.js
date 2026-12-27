@@ -637,11 +637,11 @@ async function saveInlineEditor(form){
  if(key==="genres")next=[...new Set(raw.split(/[,;|]/).map(value=>value.trim()).filter(Boolean))];
  if(config.type==="number"&&raw!==""){next=Number(raw);if(!Number.isFinite(next)||(config.min!=null&&next<config.min)||(config.max!=null&&next>config.max)){showMessage("El valor introducido no está dentro del rango permitido.");input.focus();return;}}
  if(config.type==="number"&&raw==="")next=null;
- if(key==="releaseDate"&&raw&&!/^(\\d{4}|\\d{4}-\\d{2}(-\\d{2})?)$/.test(raw)){showMessage("Introduce un año o una fecha con formato AAAA-MM-DD.");input.focus();return;}
- const previous=game[key],previousUpdatedAt=game.updatedAt;game[key]=next;game.updatedAt=new Date().toISOString();
+ if(key==="releaseDate"&&raw&&!/^(\d{4}|\d{4}-\d{2}(-\d{2})?)$/.test(raw)){showMessage("Introduce un año o una fecha con formato AAAA-MM-DD.");input.focus();return;}
+ const previous=game[key],previousUpdatedAt=game.updatedAt,previousNames=names;game[key]=next;game.updatedAt=new Date().toISOString();
  if(key==="status")names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
  try{await save();showGameDetails(game.id,$("#detail-dialog").dataset.activeTab);showMessage("Cambio guardado.");}
- catch(error){game[key]=previous;game.updatedAt=previousUpdatedAt;showMessage("No se pudo guardar el cambio: "+error.message);}
+ catch(error){game[key]=previous;game.updatedAt=previousUpdatedAt;names=previousNames;showMessage("No se pudo guardar el cambio: "+error.message);}
 }
 
 function showGameDetails(id,tab){
