@@ -1008,15 +1008,21 @@ async function importData(file) {
     console.log("[import-diagnostic] guardado iniciado");
     await saveSnapshot();
     console.log("[import-diagnostic] guardado terminado");
+    console.log("[import-diagnostic] render iniciado");
     render();
+    console.log("[import-diagnostic] render terminado");
     showMessage("Importación completada: " + added + " nuevos y " + updated + " actualizados.");
+    console.log("[import-diagnostic] aviso mostrado");
   } catch (error) {
+    console.log("[import-diagnostic] error capturado: " + (error?.stack || error?.message || error));
     games = oldGames; catalogs = oldCatalogs; rankings = oldRankings; dataCleared = oldDataCleared;
     names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
     showMessage("No se pudo importar: " + error.message);
   } finally {
+    console.log("[import-diagnostic] finally iniciado");
     const input = $("#import-file");
     if (input) input.value = "";
+    console.log("[import-diagnostic] finally terminado");
   }
 }
 document.addEventListener("click", async (event) => {
