@@ -1367,6 +1367,8 @@ test("los controles de edición usan iconos accesibles y los catálogos se puede
   await platforms.locator("summary").click();
   await expect(platforms).not.toHaveAttribute("open", "");
   await page.locator('[data-catalog-section="companies"] summary').click();
+  page.once("dialog", dialog => dialog.accept("Compañía editable de prueba"));
+  await page.locator('[data-catalog-add="companies"]').click();
   const companyEdit = page.locator('[data-catalog-section="companies"] [data-catalog-edit]').first();
   await expect(companyEdit.locator("svg.edit-icon")).toBeVisible();
   await expect(companyEdit).toHaveAttribute("aria-label", /Editar/);
