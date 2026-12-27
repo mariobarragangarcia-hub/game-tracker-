@@ -18,7 +18,7 @@ module.exports = defineConfig({
     {
       name: "mobile-chromium",
       testMatch: "**/mobile-usability.spec.js",
-      use: { ...devices["iPhone 13"], serviceWorkers: "block" }
+      use: { ...devices["iPhone 13"], browserName: "chromium", serviceWorkers: "block" }
     },
     {
       name: "chromium-service-worker",
