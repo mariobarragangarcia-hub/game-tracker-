@@ -933,6 +933,7 @@ async function refreshIGDBLibrary() {
   }
   games=working;
   await save();
+  committed=working.map(item=>({...item}));
   await saveSettings();
   const stopped=bulkIGDBCancelled?" · cancelada por el usuario":"";
   const finalMessage="Proceso finalizado: "+processed+" de "+eligible.length+" consultados. "+updatedCount+" actualizados, "+notFound+" sin coincidencia y "+errors+" errores."+ (bulkIGDBCancelled?" Se guardaron los cambios completados.":"");
