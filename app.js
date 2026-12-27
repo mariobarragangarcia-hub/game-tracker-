@@ -103,15 +103,47 @@ function readLibraryFilters() {
     const saved = JSON.parse(localStorage.getItem(LIBRARY_FILTERS_KEY) || "{}");
     return {
       status: typeof saved.status === "string" ? saved.status : "",
-      gamePass: typeof saved.gamePass === "string" ? saved.gamePass : ""
+      gamePass: typeof saved.gamePass === "string" ? saved.gamePass : "",
+      stats: saved.stats && typeof saved.stats.type === "string" && typeof saved.stats.value === "string" ? saved.stats : null
     };
   } catch { return { status: "", gamePass: "" }; }
 }
 let libraryFilters = readLibraryFilters();
 function saveLibraryFilters() {
-  libraryFilters = { status: $("#filter")?.value || "", gamePass: $("#gamepass-filter")?.value || "" };
+  libraryFilters = { ...libraryFilters, status: $("#filter")?.value || "", gamePass: $("#gamepass-filter")?.value || "" };
   try { localStorage.setItem(LIBRARY_FILTERS_KEY, JSON.stringify(libraryFilters)); }
   catch (error) { console.warn("No se pudieron recordar los filtros de biblioteca.", error); }
+}
+function setStatsFilter(type,value) {
+ libraryFilters={...libraryFilters,stats:type&&value?{type:String(type),value:String(value)}:null};
+ try{localStorage.setItem(LIBRARY_FILTERS_KEY,JSON.stringify(libraryFilters));}catch(error){console.warn("No se pudo recordar el filtro estadístico.",error);}
+}
+function statFilterLabel(filter) {
+ if(!filter)return "";
+ const labels={status:"Estado",genre:"Género",company:"Compañía",developer:"Desarrolladora",publisher:"Distribuidora",platform:"Plataforma",difficulty:"Dificultad",completedYear:"Año de finalización",ratingBand:"Valoración",rated:"Juegos valorados",hasHours:"Juegos con horas",collection:"Colección"};
+ return (labels[filter.type]||"Filtro")+": "+(filter.type==="status"?(names[filter.value]||filter.value):filter.value);
+}
+function statValues(game,type) {
+ if(type==="status")return [game.status||"untracked"];
+ if(type==="genre")return asList(game.genres);
+ if(type==="company")return game.company?[catalogLabel("companies",game.company)]:[];
+ if(type==="developer")return game.developer?[catalogLabel("developers",game.developer)]:[];
+ if(type==="publisher")return game.publisher?[catalogLabel("publishers",game.publisher)]:[];
+ if(type==="platform")return [...new Set([game.platform,...asList(game.platforms)].filter(Boolean).map(normalizePlatform))].filter(value=>value!=="Sin especificar");
+ if(type==="difficulty")return game.difficulty?[({easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"})[game.difficulty]||game.difficulty]:[];
+ if(type==="completedYear")return game.status==="completed"&&game.completedAt?[game.completedAt.slice(0,4)]:[];
+ if(type==="ratingBand"){if(game.rating==null)return [];const rating=Number(game.rating);return [rating>=9?"9–10":rating>=7?"7–8,9":rating>=5?"5–6,9":"0–4,9"];}
+ if(type==="rated")return game.rating==null?[]:["Valorados"];
+ if(type==="hasHours")return Number(game.hours)>0?["Con horas registradas"]:[];
+ if(type==="collection")return game.status==="wishlist"?[]:["En colección"];
+ return [];
+}
+function matchesStatsFilter(game,filter) {
+ if(!filter)return true;
+ return statValues(game,filter.type).some(value=>String(value).toLocaleLowerCase("es")===String(filter.value).toLocaleLowerCase("es"));
+}
+function statLink(type,value,label) {
+ return '<button type="button" class="genre-stat-link" data-stat-filter="'+esc(type)+'" data-stat-value="'+esc(value)+'" aria-label="Ver juegos: '+esc(label||value)+'">'+esc(label||value)+'</button>';
 }
 function syncLibraryFilterButtons() {
   document.querySelectorAll("[data-library-status]").forEach(button => {
