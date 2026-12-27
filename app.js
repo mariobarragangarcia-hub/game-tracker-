@@ -466,22 +466,20 @@ function dashboard() {
 }
 
 function library() {
-  const statusValue = libraryFilters.status;
-  const gamePassValue = libraryFilters.gamePass;
-  const statusButtons = '<div class="filter-group" role="group" aria-label="Filtrar por estado"><span class="filter-caption">Estado</span><div class="filter-chips">' +
-    '<button type="button" class="filter-chip" data-library-status="" aria-pressed="'+(!statusValue)+'">Todos</button>' +
-    Object.keys(names).map(key => '<button type="button" class="filter-chip" data-library-status="'+esc(key)+'" aria-pressed="'+(statusValue===key)+'">'+esc(names[key])+'</button>').join("") +
-    '</div></div>';
-  const gamePassButtons = '<div class="filter-group" role="group" aria-label="Filtrar por Game Pass"><span class="filter-caption">Game Pass</span><div class="filter-chips">' +
-    '<button type="button" class="filter-chip" data-library-gamepass="" aria-pressed="'+(!gamePassValue)+'">Todos</button>' +
-    Object.entries(gamePassLabels).map(([key,label]) => '<button type="button" class="filter-chip" data-library-gamepass="'+key+'" aria-pressed="'+(gamePassValue===key)+'">'+esc(label)+'</button>').join("") +
-    '</div></div>';
-  return '<div class="library-tools"><div class="toolbar"><input id="search" placeholder="Buscar título o género..." aria-label="Buscar juegos">' +
-    '<select id="filter" aria-label="Estado seleccionado" hidden><option value="">Todos los estados</option>' +
-    Object.keys(names).map(key => '<option value="'+esc(key)+'" '+(statusValue===key?'selected':'')+'>'+esc(names[key])+'</option>').join("") +
-    '</select><select id="gamepass-filter" aria-label="Game Pass seleccionado" hidden><option value="">Todos los estados de Game Pass</option>'+Object.entries(gamePassLabels).map(([key,label])=>'<option value="'+key+'" '+(gamePassValue===key?'selected':'')+'>'+esc(label)+'</option>').join("")+'</select><select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option></select></div>' +
-    statusButtons + gamePassButtons + '</div>' +
-    '<div id="list" class="grid">' + games.filter(game => (!statusValue || game.status===statusValue) && (!gamePassValue || gamePassStatus(game)===gamePassValue)).sort((a,b)=>a.title.localeCompare(b.title,"es")).map(card).join("") + '</div>';
+  const statusValue=libraryFilters.status,gamePassValue=libraryFilters.gamePass,statsFilter=libraryFilters.stats;
+  const statusButtons='<div class="filter-group" role="group" aria-label="Filtrar por estado"><span class="filter-caption">Estado</span><div class="filter-chips">'+
+    '<button type="button" class="filter-chip" data-library-status="" aria-pressed="'+(!statusValue)+'">Todos</button>'+
+    Object.keys(names).map(key=>'<button type="button" class="filter-chip" data-library-status="'+esc(key)+'" aria-pressed="'+(statusValue===key)+'">'+esc(names[key])+'</button>').join("")+'</div></div>';
+  const gamePassButtons='<div class="filter-group" role="group" aria-label="Filtrar por Game Pass"><span class="filter-caption">Game Pass</span><div class="filter-chips">'+
+    '<button type="button" class="filter-chip" data-library-gamepass="" aria-pressed="'+(!gamePassValue)+'">Todos</button>'+
+    Object.entries(gamePassLabels).map(([key,label])=>'<button type="button" class="filter-chip" data-library-gamepass="'+key+'" aria-pressed="'+(gamePassValue===key)+'">'+esc(label)+'</button>').join("")+'</div></div>';
+  const filtered=games.filter(game=>(!statusValue||game.status===statusValue)&&(!gamePassValue||gamePassStatus(game)===gamePassValue)&&matchesStatsFilter(game,statsFilter)).sort((a,b)=>a.title.localeCompare(b.title,"es"));
+  const activeFilter=statsFilter?'<div class="active-stat-filter"><span>Filtro estadístico: <b>'+esc(statFilterLabel(statsFilter))+'</b></span><button type="button" class="small" data-clear-stats-filter>Quitar filtro</button></div>':"";
+  return '<div class="library-tools"><div class="toolbar"><input id="search" placeholder="Buscar título o género..." aria-label="Buscar juegos">'+
+    '<select id="filter" aria-label="Estado seleccionado" hidden><option value="">Todos los estados</option>'+Object.keys(names).map(key=>'<option value="'+esc(key)+'" '+(statusValue===key?'selected':'')+'>'+esc(names[key])+'</option>').join("")+'</select>'+
+    '<select id="gamepass-filter" aria-label="Game Pass seleccionado" hidden><option value="">Todos los estados de Game Pass</option>'+Object.entries(gamePassLabels).map(([key,label])=>'<option value="'+key+'" '+(gamePassValue===key?'selected':'')+'>'+esc(label)+'</option>').join("")+'</select>'+
+    '<select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option><option value="rating">Mejor valoración</option></select></div>'+statusButtons+gamePassButtons+'</div>'+activeFilter+
+    '<p class="muted-note" id="library-result-count">'+filtered.length+' juegos encontrados</p><div id="list" class="grid">'+filtered.map(card).join("")+'</div>';
 }
 
 function statistics() {
