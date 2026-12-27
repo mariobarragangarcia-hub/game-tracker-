@@ -598,7 +598,9 @@ test("la importación incremental actualiza por título sin duplicar y conserva 
   await expect(page.locator("#list .game-card")).toHaveCount(before);
   const card = page.locator("#list .game-card", { hasText: "Hollow Knight" });
   await expect(card).toBeVisible();
-  await card.click();
+  // Pulsa el título, no el centro de la tarjeta: allí puede quedar el botón anidado de eliminar.
+  await card.locator(".title").click();
+  await expect(page.locator("#detail-dialog")).toBeVisible();
   await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#rating")).toHaveValue("9.5");
   await expect(page.locator("#notes")).toHaveValue("Uno de tus grandes favoritos. Referencia absoluta.");
@@ -644,16 +646,12 @@ test("cancelar la restauración de una copia completa no modifica juegos ni conf
 
 
 test("importa un Excel XLSX real y conserva campos básicos y multigénero", async ({ page, context }) => {
-  console.log("[xlsx-test] 1 before goto");
   await page.goto("/");
-  console.log("[xlsx-test] 2 after goto");
   await page.waitForFunction(() => Boolean(window.XLSX));
-  console.log("[xlsx-test] 3 XLSX loaded");
   expect(await page.locator('script[src*="xlsx.full.min.js"]').getAttribute("src")).toContain("/vendor/xlsx.full.min.js");
   const externalRequests = [];
   page.on("request", request => { if (!request.url().startsWith(new URL(page.url()).origin)) externalRequests.push(request.url()); });
   await context.setOffline(true);
-  console.log("[xlsx-test] 4 offline enabled");
   // Genera el archivo en Node para que la prueba mida la importación del navegador,
   // no el coste de generar un XLSX dentro de Chromium.
   const workbook = XLSX.utils.book_new();
@@ -664,43 +662,27 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   // Playwright requiere un Buffer de Node real; normalizamos la salida de SheetJS
   // para evitar que setInputFiles la interprete como una cadena base64 inválida.
   const buffer = Buffer.from(XLSX.write(workbook, { bookType: "xlsx", type: "buffer" }));
-
-  console.log("[xlsx-test] 5 before admin click");
   await page.locator('button[data-view="admin"]').click();
-  console.log("[xlsx-test] 6 admin opened");
   // Acepta la confirmación de la vista previa. No dependemos del aviso temporal,
   // que puede desaparecer antes de que Playwright lo observe.
   page.on("dialog", dialog => dialog.accept());
-  console.log("[xlsx-test] 7 before setInputFiles");
   await page.locator("#import-file").setInputFiles({
     name: "biblioteca.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer
   });
-  console.log("[xlsx-test] 8 file selected");
   await page.locator('button[data-view="library"]').click();
-  console.log("[xlsx-test] 9 library clicked");
   const card = page.locator("#list .game-card", { hasText: "Juego desde Excel" });
   await expect(card).toBeVisible({ timeout: 15000 });
-  console.log("[xlsx-test] 10 imported card visible");
   await expect(card).toBeVisible();
-  console.log("[xlsx-test] 11 before card click");
   await card.click();
-  console.log("[xlsx-test] 12 card opened");
   await page.getByRole("button", { name: "Editar ficha" }).click();
-  console.log("[xlsx-test] 13 edit form opened");
   await expect(page.locator("#status")).toHaveValue("playing");
-  console.log("[xlsx-test] 14 status checked");
   await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
-  console.log("[xlsx-test] 15 platform checked");
   await expect(page.locator("#rating")).toHaveValue("8.5");
-  console.log("[xlsx-test] 16 rating checked");
   await expect(page.locator("#hours")).toHaveValue("12");
-  console.log("[xlsx-test] 17 hours checked");
   await expect(page.locator('input[name="game-genre"][value="Metroidvania"]')).toBeChecked();
-  console.log("[xlsx-test] 18 Metroidvania checked");
   await expect(page.locator('input[name="game-genre"][value="Acción"]')).toBeChecked();
-  console.log("[xlsx-test] 19 Acción checked");
   // La exportación está en el panel de administración, no en la ficha de edición.
   await page.locator('button[data-view="admin"]').click();
   const downloadPromise = page.waitForEvent("download");
