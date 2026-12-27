@@ -30,10 +30,11 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
     videos: [{ name: "Trailer", video_id: "abc123" }],
     game_engines: [{ name: "Unity" }],
     keywords: [{ name: "metroidvania" }],
-    game_type: { name: "main_game" }
+    game_type: 0
   });
 
   assert.equal(result.igdbId, 14593);
+  assert.equal(result.gameType, "main_game");
   assert.equal(result.cover, "https://images.igdb.com/igdb/image/upload/t_cover_big/cobfzp.jpg");
   assert.match(result.releaseDate, /^2017-/);
   assert.deepEqual(result.genres, ["Platform", "Adventure"]);
@@ -51,7 +52,7 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
 
 test("prioriza coincidencia exacta y juego principal en resultados", () => {
   const results = rankResults([
-    { id: 1, name: "Hollow Knight: Godmaster", game_type: { name: "dlc_addon" } },
+    { id: 1, name: "Hollow Knight: Godmaster", game_type: 1 },
     { id: 2, name: "Hollow Knight", game_type: { name: "main_game" } },
     { id: 3, name: "Hollow Knight", game_type: { name: "dlc_addon" } }
   ], "Hollow Knight");
