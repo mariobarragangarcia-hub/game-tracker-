@@ -236,3 +236,13 @@
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;
 }
+
+/* Estadísticas navegables */
+.genre-stat-link{min-height:32px}
+.genre-stat-link:hover{color:#fff}
+.stat-overview-link{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.stat-overview-link:hover{border-color:var(--accent);transform:translateY(-1px)}
+.active-stat-filter{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--accent);border-radius:10px;background:#1c1a2b;color:var(--text);font-size:12px}
+.active-stat-filter .small{flex-shrink:0}
+.status-legend>div{display:flex;align-items:center;gap:8px}
+.status-legend>div b{margin-left:auto}
