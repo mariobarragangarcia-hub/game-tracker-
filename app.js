@@ -1014,9 +1014,11 @@ async function bulkEditApplyAction() {
  if(!bulkEditPreview)return;
  const {ids,field,value}=bulkEditPreview;
  const current=games.filter(game=>bulkEditMatches(game,bulkEditReadFilters())).map(game=>game.id);
- if(JSON.stringify(current)!==JSON.stringify(ids)||$("#bulk-edit-field").value!==field){
+ let currentValue;
+ try{currentValue=bulkEditValidateValue(field,$("#bulk-edit-value")?.value);}catch(error){bulkEditInvalidatePreview();return showMessage(error.message);}
+ if(JSON.stringify(current)!==JSON.stringify(ids)||$("#bulk-edit-field").value!==field||currentValue!==value){
   bulkEditInvalidatePreview();
-  return showMessage("La biblioteca o los filtros han cambiado. Genera una nueva vista previa.");
+  return showMessage("La biblioteca, los filtros o el valor han cambiado. Genera una nueva vista previa.");
  }
  const label=bulkEditFieldLabels[field];
  if(!confirm("Vas a cambiar "+label+" en "+ids.length+" juegos a «"+value+"». La vista previa muestra exactamente cuáles. ¿Aplicar cambios?"))return;
