@@ -87,12 +87,12 @@ function saveLibraryFilters() {
   catch (error) { console.warn("No se pudieron recordar los filtros de biblioteca.", error); }
 }
 function syncLibraryFilterButtons() {
-  document.querySelectorAll("[data-library-status]").forEach(button =>
+  document.querySelectorAll("[data-library-status]").forEach(button => {
     button.setAttribute("aria-pressed", String(button.dataset.libraryStatus === ($("#filter")?.value || "")));
-  );
-  document.querySelectorAll("[data-library-gamepass]").forEach(button =>
+  });
+  document.querySelectorAll("[data-library-gamepass]").forEach(button => {
     button.setAttribute("aria-pressed", String(button.dataset.libraryGamepass === ($("#gamepass-filter")?.value || "")));
-  );
+  });
 }
 
 
