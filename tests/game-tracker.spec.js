@@ -1030,6 +1030,7 @@ test("administra compañías por separado y las estadísticas las distinguen de 
   await expect(page.locator("#company")).toHaveAttribute("list", "company-options");
   await expect(page.locator("#company-options option[value='Compañía de prueba']")).toHaveCount(1);
   await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#app-notice")).toHaveText("Juego guardado correctamente.");
 
   await page.reload();
   await page.getByRole("button", { name: /Estadísticas/ }).click();
