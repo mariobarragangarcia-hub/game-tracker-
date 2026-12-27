@@ -841,7 +841,7 @@ test("cancelar una importación incremental no modifica la biblioteca", async ({
   await page.locator("#import-file").setInputFiles({
     name: "importacion-cancelada.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from("title,rating\\nNo debe añadirse,9")
+    buffer: Buffer.from("title,rating\nNo debe añadirse,9")
   });
   await (await confirmation).dismiss();
   await page.locator('button[data-view="library"]').click();
