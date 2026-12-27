@@ -190,3 +190,5 @@
 .filter-chip[aria-pressed="true"]{background:linear-gradient(120deg,#332b50,#203849);border-color:#8b7bd0;color:#fff;box-shadow:0 0 0 1px #8b7bd033}
 .filter-chip:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 @media(max-width:700px){.library-tools{gap:10px}.filter-chips{gap:6px}.filter-chip{padding:8px 10px;font-size:10px}}
+
+.detail-extra{margin:14px 0;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.detail-extra summary{cursor:pointer;font-weight:650;color:var(--text)}.detail-extra[open] summary{margin-bottom:8px}.detail-field a{color:var(--accent);text-decoration:none}.detail-field a:hover{text-decoration:underline}
