@@ -600,7 +600,7 @@ test("la importación incremental actualiza por título sin duplicar y conserva 
   await card.click();
   await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#rating")).toHaveValue("9.5");
-  await expect(page.locator("#notes")).toContainText("Uno de tus grandes favoritos");
+  await expect(page.locator("#notes")).toHaveValue("Uno de tus grandes favoritos. Referencia absoluta.");
 });
 
 test("cancelar la restauración de una copia completa no modifica juegos ni configuración", async ({ page }) => {
