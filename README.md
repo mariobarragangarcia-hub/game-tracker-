@@ -1,26 +1,68 @@
 # Game Tracker
 
-PWA personal para gestionar una colección de videojuegos. Sin backend ni cuotas de servidor.
+PWA personal para gestionar una colección de videojuegos. Se publica gratuitamente con GitHub Pages y guarda los datos en el navegador de cada dispositivo.
 
-## Incluye
-- Dashboard con biblioteca, terminados, en curso y media de notas.
-- Biblioteca con búsqueda, filtros, ordenación, alta, edición y borrado.
-- Estado, plataforma, géneros, horas, valoración, portada y notas.
-- Estadísticas de estados, géneros y valoraciones.
-- Importación y exportación JSON.
-- IndexedDB y caché offline.
-- Datos iniciales conocidos; los campos que no constan se dejan vacíos.
+## Funcionalidades
 
-## Publicar gratis
-En GitHub: Settings → Pages → Build and deployment → Deploy from a branch. Elige la rama main y la carpeta /(root). La URL será:
+- Resumen por estados y biblioteca con búsqueda y filtros.
+- Fichas de juego con datos personales, progreso, objetivos, horas, valoración, notas y anexos.
+- Consulta de fichas y portadas mediante IGDB a través de un Cloudflare Worker.
+- Disponibilidad de Xbox Game Pass, modalidad y fecha de comprobación.
+- Varios géneros por juego y catálogos configurables.
+- Estadísticas por estado, género, compañía/desarrolladora, plataforma y otros campos.
+- Rankings automáticos y personalizados.
+- Traducción de sinopsis bajo demanda.
+- Importación de JSON, CSV, Excel, TXT y XML.
+- Exportación JSON, CSV, Excel y vista imprimible para PDF.
+- PWA instalable y caché de recursos para uso sin conexión.
+
+## Publicación
+
+GitHub Pages se despliega automáticamente desde la rama `main` mediante GitHub Actions. La URL pública es:
+
 https://mariobarragangarcia-hub.github.io/game-tracker-/
 
-## Instalar
-iPhone: abrir la web en Safari → Compartir → Añadir a pantalla de inicio.
-Mac: abrir la URL en Safari o Chrome y usar Añadir al Dock/Instalar si aparece.
+## Instalación
 
-## Datos
-Se guardan en el navegador de cada dispositivo. No hay sincronización automática entre iPhone y Mac. Exporta JSON para realizar copias o trasladar la colección.
+- **iPhone/iPad:** abre la web en Safari, pulsa Compartir y selecciona Añadir a pantalla de inicio.
+- **Mac:** abre la URL en Safari o Chrome y utiliza Añadir al Dock/Instalar si está disponible.
+
+## Almacenamiento y copias
+
+Los datos se guardan localmente en el navegador. Actualmente no hay sincronización automática entre dispositivos ni cuentas de usuario.
+
+- IndexedDB es el almacenamiento principal.
+- Si IndexedDB deja de estar disponible durante una sesión, la aplicación activa un respaldo local con una instantánea completa de juegos, catálogos, rankings y configuración.
+- Al recuperar IndexedDB, la instantánea local se migra en una transacción que guarda juegos y configuración conjuntamente.
+- Las copias JSON completas permiten restaurar la biblioteca y su configuración. La restauración sustituye los datos actuales y requiere confirmación explícita.
+- Los formatos CSV, Excel, TXT y XML están pensados principalmente para importar o exportar datos de juegos; no sustituyen una copia JSON completa.
+
+**Recomendación:** exporta periódicamente una copia JSON y guárdala fuera del dispositivo. La sincronización y los backups remotos todavía no están implementados.
+
+## Desarrollo y pruebas
+
+Requisitos: Node.js 22.
+
+```bash
+npm install
+npx playwright install --with-deps chromium
+npm test
+node --check app.js
+```
+
+Playwright ejecuta pruebas funcionales con el service worker bloqueado y un conjunto separado con el service worker activo para comprobar la navegación offline y el tratamiento de recursos inexistentes.
+
+## Arquitectura actual
+
+- Frontend: HTML, CSS y JavaScript sin framework.
+- Hosting: GitHub Pages.
+- Datos: IndexedDB, con respaldo localStorage.
+- Catálogo externo: IGDB mediante Cloudflare Worker.
+- Offline: Service Worker y caché Cache Storage.
+- Pruebas: Playwright en GitHub Actions.
 
 ## Pendiente
-Integración con catálogo externo y portadas automáticas.
+
+- Sincronización segura entre dispositivos y miembros de la familia.
+- Backend compartido y control de acceso.
+- Mejoras adicionales de recuperación, validación de importaciones y experiencia móvil.

@@ -7,10 +7,20 @@ module.exports = defineConfig({
   reporter: "list",
   use: {
     baseURL: "http://127.0.0.1:4173",
-    trace: "retain-on-failure",
-    serviceWorkers: "block"
+    trace: "retain-on-failure"
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      testMatch: "**/game-tracker.spec.js",
+      use: { ...devices["Desktop Chrome"], serviceWorkers: "block" }
+    },
+    {
+      name: "chromium-service-worker",
+      testMatch: "**/service-worker.spec.js",
+      use: { ...devices["Desktop Chrome"], serviceWorkers: "allow" }
+    }
+  ],
   webServer: {
     command: "python3 -m http.server 4173 --bind 127.0.0.1",
     url: "http://127.0.0.1:4173",

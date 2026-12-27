@@ -2,6 +2,7 @@ const $ = (selector) => document.querySelector(selector);
 const DB_NAME = "gt-db";
 const STORE_NAME = "games";
 const SETTINGS_STORE = "settings";
+const STORAGE_MODE_KEY = "gt-storage-mode";
 const IGDB_API_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev";
 let names = {
   untracked: "Sin estado",
@@ -44,7 +45,27 @@ function syncLegacyCatalogs() {
 function catalogItems(key,all=false){return (catalogs?.[key]||[]).filter(item=>all||item.active);}
 function catalogOptions(key,selected,empty=false){const items=(catalogs?.[key]||[]).filter(item=>item.active||item.id===selected);return (empty?'<option value="">Sin especificar</option>':"")+items.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label+(item.active?"":" (inactivo)"))+'</option>').join("");}
 function readSettings(){return new Promise((resolve,reject)=>{if(!db)return resolve(null);const r=db.transaction(SETTINGS_STORE,"readonly").objectStore(SETTINGS_STORE).get("main");r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
-function saveSettings(){return new Promise((resolve,reject)=>{const payload={id:"main",catalogs,rankings,dataCleared};if(!db){try{localStorage.setItem("gt-catalogs",JSON.stringify(catalogs));localStorage.setItem("gt-rankings",JSON.stringify(rankings));resolve();}catch(e){reject(e);}return;}const tx=db.transaction(SETTINGS_STORE,"readwrite");tx.objectStore(SETTINGS_STORE).put(payload);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+async function saveSettings() {
+  const payload = { id: "main", catalogs, rankings, dataCleared };
+  if (!db) {
+    try { writeLocalSnapshot(games); return; }
+    catch (error) { throw new Error("No se pudo guardar la configuración: " + error.message); }
+  }
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction(SETTINGS_STORE, "readwrite");
+      transaction.objectStore(SETTINGS_STORE).put(payload);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("No se pudo guardar la configuración."));
+      transaction.onabort = () => reject(transaction.error || new Error("Se canceló el guardado de la configuración."));
+    });
+  } catch (error) {
+    db.close();
+    db = null;
+    try { writeLocalSnapshot(games); }
+    catch (storageError) { throw new Error("No se pudo guardar la configuración ni activar el almacenamiento alternativo: " + storageError.message); }
+  }
+}
 let db = null;
 let games = [];
 let view = "dashboard";
@@ -105,6 +126,75 @@ function writeIDB(items) {
   });
 }
 
+function readLocalSnapshot() {
+  try {
+    const raw = localStorage.getItem("gt-snapshot");
+    if (!raw) return null;
+    const snapshot = JSON.parse(raw);
+    if (!snapshot || !Array.isArray(snapshot.games)) return null;
+    return snapshot;
+  } catch (error) {
+    console.error("No se pudo leer la copia local de recuperación.", error);
+    return null;
+  }
+}
+
+function writeLocalSnapshot(items) {
+  const snapshot = {
+    version: 1,
+    games: items,
+    catalogs: catalogs || defaultCatalogs,
+    rankings: Array.isArray(rankings) ? rankings : [],
+    dataCleared
+  };
+  const serialized = JSON.stringify(snapshot);
+  localStorage.setItem("gt-snapshot", serialized);
+  localStorage.setItem("gt-games", JSON.stringify(items));
+  localStorage.setItem("gt-catalogs", JSON.stringify(snapshot.catalogs));
+  localStorage.setItem("gt-rankings", JSON.stringify(snapshot.rankings));
+  localStorage.setItem(STORAGE_MODE_KEY, "localstorage");
+}
+
+function writeSnapshotIDB(items, settings) {
+  return new Promise((resolve, reject) => {
+    if (!db) return reject(new Error("IndexedDB no está disponible."));
+    let transaction;
+    try {
+      transaction = db.transaction([STORE_NAME, SETTINGS_STORE], "readwrite");
+      const gameStore = transaction.objectStore(STORE_NAME);
+      gameStore.clear();
+      items.forEach(game => gameStore.put(game));
+      transaction.objectStore(SETTINGS_STORE).put(settings);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error("No se pudo guardar la copia completa."));
+    transaction.onabort = () => reject(transaction.error || new Error("Se canceló la restauración."));
+  });
+}
+
+async function saveSnapshot() {
+  const settings = { id: "main", catalogs, rankings, dataCleared };
+  if (db) {
+    try {
+      await writeSnapshotIDB(games, settings);
+      return "indexeddb";
+    } catch (error) {
+      console.error("No se pudo guardar la copia completa en IndexedDB.", error);
+      db.close();
+      db = null;
+    }
+  }
+  try {
+    writeLocalSnapshot(games);
+    return "localstorage";
+  } catch (error) {
+    throw new Error("No se pudo guardar la copia completa. No se han confirmado los cambios: " + error.message);
+  }
+}
+
 function readLocal() {
   try {
     const value = localStorage.getItem("gt-games");
@@ -127,7 +217,7 @@ async function persist(items) {
     }
   }
   try {
-    localStorage.setItem("gt-games", JSON.stringify(items));
+    writeLocalSnapshot(items);
     return "localstorage";
   } catch (error) {
     throw new Error("No se han podido guardar los datos en este dispositivo. Exporta una copia de seguridad si tienes datos importantes.");
@@ -151,41 +241,76 @@ function mergeStarterGames(existing) {
 async function init() {
   try {
     db = await openDB();
-    const stored = db ? await readIDB() : [];
     const legacy = readLocal();
-    const savedSettings = await readSettings();
-    try { dataCleared = savedSettings?.dataCleared === true || localStorage.getItem("gt-data-cleared") === "true"; } catch { dataCleared = savedSettings?.dataCleared === true; }
-    const source = stored.length ? stored : dataCleared ? [] : legacy.length ? legacy : seed;
-    const merged = dataCleared ? { games: source, added: 0 } : mergeStarterGames(source);
+    const localSnapshot = readLocalSnapshot();
+    let storageMode = null;
+    try { storageMode = localStorage.getItem(STORAGE_MODE_KEY); } catch {}
+    if (storageMode === "localstorage" && !localSnapshot) {
+      throw new Error("El almacenamiento alternativo está marcado como activo, pero su copia de recuperación no se puede leer.");
+    }
+    const useLocalSnapshot = storageMode === "localstorage" && Boolean(localSnapshot);
+    const stored = db ? await readIDB() : [];
+    const savedSettings = useLocalSnapshot ? null : await readSettings();
+    dataCleared = useLocalSnapshot
+      ? localSnapshot.dataCleared === true
+      : savedSettings?.dataCleared === true || (() => { try { return localStorage.getItem("gt-data-cleared") === "true"; } catch { return false; } })();
+    const source = useLocalSnapshot
+      ? localSnapshot.games
+      : stored.length ? stored : dataCleared ? [] : legacy.length ? legacy : seed;
+    const merged = useLocalSnapshot || dataCleared
+      ? { games: source, added: 0 }
+      : mergeStarterGames(source);
     games = merged.games;
-    let savedCatalogs = savedSettings?.catalogs;
+    let savedCatalogs = useLocalSnapshot ? localSnapshot.catalogs : savedSettings?.catalogs;
     if (!savedCatalogs) { try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {} }
-    try { rankings = savedSettings?.rankings || JSON.parse(localStorage.getItem("gt-rankings") || "[]"); } catch { rankings = []; }
+    try {
+      rankings = (useLocalSnapshot ? localSnapshot.rankings : savedSettings?.rankings) || JSON.parse(localStorage.getItem("gt-rankings") || "[]");
+    } catch { rankings = []; }
     if (!Array.isArray(rankings)) rankings = [];
     catalogs = mergeCatalogs(savedCatalogs);
     syncLegacyCatalogs();
-    names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
-    if (!stored.length || merged.added) await persist(games);
-    if (!savedCatalogs) await saveSettings();
+    names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
+
+    if (useLocalSnapshot && db) {
+      await writeSnapshotIDB(games, { id: "main", catalogs, rankings, dataCleared });
+      localStorage.removeItem(STORAGE_MODE_KEY);
+      localStorage.removeItem("gt-snapshot");
+    } else {
+      if (!stored.length || merged.added) await persist(games);
+      if (!savedCatalogs) await saveSettings();
+    }
   } catch (error) {
     console.error("Error inicializando Game Tracker.", error);
     if (db) db.close();
     db = null;
-    const stored = readLocal();
-    try { dataCleared = localStorage.getItem("gt-data-cleared") === "true"; } catch { dataCleared = false; }
-    games = dataCleared && !stored.length ? [] : mergeStarterGames(stored.length ? stored : seed).games;
-    try {
-      let savedCatalogs = null; try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {}
-      try { rankings = JSON.parse(localStorage.getItem("gt-rankings") || "[]"); } catch { rankings = []; }
-      if (!Array.isArray(rankings)) rankings = [];
-      dataCleared = dataCleared || localStorage.getItem("gt-data-cleared") === "true";
-      catalogs = mergeCatalogs(savedCatalogs);
-      syncLegacyCatalogs();
-      names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
-      localStorage.setItem("gt-games", JSON.stringify(games));
-      if (!savedCatalogs) localStorage.setItem("gt-catalogs",JSON.stringify(catalogs));
-    } catch (storageError) {
-      showMessage("No se ha podido activar el almacenamiento. No introduzcas datos hasta resolverlo.");
+    let storageMode = null;
+    try { storageMode = localStorage.getItem(STORAGE_MODE_KEY); } catch {}
+    const localSnapshot = readLocalSnapshot();
+    if (storageMode === "localstorage" && !localSnapshot) {
+      games = [];
+      catalogs = mergeCatalogs(null);
+      rankings = [];
+      names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
+      showMessage("No se puede leer la copia de recuperación local. No introduzcas ni modifiques datos hasta resolverlo.");
+    } else {
+      const stored = readLocal();
+      try { dataCleared = localSnapshot ? localSnapshot.dataCleared === true : localStorage.getItem("gt-data-cleared") === "true"; } catch { dataCleared = localSnapshot?.dataCleared === true; }
+      games = localSnapshot
+        ? localSnapshot.games
+        : dataCleared && !stored.length ? [] : mergeStarterGames(stored.length ? stored : seed).games;
+      try {
+        let savedCatalogs = localSnapshot?.catalogs || null;
+        if (!savedCatalogs) { try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {} }
+        rankings = localSnapshot?.rankings || [];
+        if (!localSnapshot) { try { rankings = JSON.parse(localStorage.getItem("gt-rankings") || "[]"); } catch { rankings = []; } }
+        if (!Array.isArray(rankings)) rankings = [];
+        catalogs = mergeCatalogs(savedCatalogs);
+        syncLegacyCatalogs();
+        names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
+        if (!localSnapshot) localStorage.setItem("gt-games", JSON.stringify(games));
+      } catch (storageError) {
+        showMessage("No se ha podido activar el almacenamiento. No introduzcas datos hasta resolverlo.");
+      }
     }
   }
   render();
@@ -736,7 +861,90 @@ function normalizeImportedGame(row){
 function parseTXT(text){return text.replace(/^\uFEFF/,"").split(/\r?\n/).map(line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,"").trim()).filter(Boolean).map(title=>({title}));}
 function parseXML(text){const doc=new DOMParser().parseFromString(text,"application/xml");if(doc.querySelector("parsererror"))throw Error("El XML no tiene una estructura válida.");const nodes=[...doc.querySelectorAll("game, videojuego, item")];if(!nodes.length)throw Error("El XML no contiene elementos game, videojuego o item.");return nodes.map(node=>{const row={};[...node.children].forEach(child=>{row[child.localName||child.nodeName]=child.textContent.trim();});if(!row.title&&!row.name&&!row.titulo&&!row.nombre){const attr=node.getAttribute("title")||node.getAttribute("name");if(attr)row.title=attr;}return row;});}
 async function readImportFile(file){const n=file.name.toLowerCase();if(n.endsWith(".json")||file.type==="application/json"){const p=JSON.parse(await file.text()),arr=Array.isArray(p)?p:p.games;if(!Array.isArray(arr))throw Error("El JSON no contiene una lista de juegos.");return {games:arr.map(normalizeImportedGame).filter(Boolean),backup:Array.isArray(p.games)?p:null};}if(n.endsWith(".csv")||file.type==="text/csv")return {games:parseCSV(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".txt")||file.type==="text/plain")return {games:parseTXT(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".xml")||file.type==="application/xml"||file.type==="text/xml")return {games:parseXML(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".xlsx")||n.endsWith(".xls")){await ensureXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:"array"}),sheet=wb.Sheets[wb.SheetNames[0]];if(!sheet)throw Error("El Excel no contiene ninguna hoja.");return {games:XLSX.utils.sheet_to_json(sheet,{defval:""}).map(normalizeImportedGame).filter(Boolean),backup:null};}throw Error("Formato no compatible. Usa JSON, CSV, Excel, TXT o XML.");}
-async function importData(file){const oldGames=games,oldCatalogs=catalogs,oldRankings=rankings;try{const {games:incoming,backup}=await readImportFile(file);if(!incoming.length)throw Error("No se han encontrado juegos válidos.");const importCatalogs=backup?.catalogs?mergeCatalogs(backup.catalogs):catalogs,importNames=Object.fromEntries((importCatalogs?.statuses||[]).map(x=>[x.id,x.label]));const map=new Map(games.map(g=>[String(g.id),g])),titles=new Map(games.map(g=>[String(g.title||"").trim().toLocaleLowerCase("es"),String(g.id)]));let added=0,updated=0;incoming.forEach(item=>{const key=item.title.toLocaleLowerCase("es"),id=map.has(item.id)?item.id:titles.get(key);if(id){map.set(id,{...map.get(id),...item,id});updated++;}else{map.set(item.id,{...item,status:importNames[item.status]?item.status:"untracked"});titles.set(key,item.id);added++;}});const sample=incoming.slice(0,5).map(x=>"• "+x.title).join("\n");if(!confirm("VISTA PREVIA · "+file.name+"\nJuegos válidos: "+incoming.length+"\nNuevos: "+added+"\nCoincidentes que se actualizarán: "+updated+"\n\nPrimeros juegos:\n"+sample+(incoming.length>5?"\n… y "+(incoming.length-5)+" más":"")+"\n\n¿Continuar? Los demás datos se conservarán."))return;if(backup?.catalogs)catalogs=importCatalogs;if(backup&&Array.isArray(backup.rankings))rankings=backup.rankings.filter(x=>x&&typeof x.name==="string"&&["rating","hours","releaseYear","manual"].includes(x.mode)).map(x=>({...x,filters:x.filters||{},gameIds:Array.isArray(x.gameIds)?x.gameIds:[]}));names=Object.fromEntries(catalogItems("statuses",true).map(x=>[x.id,x.label]));games=[...map.values()];syncLegacyCatalogs();await save();await saveSettings();render();showMessage("Importación completada: "+added+" nuevos y "+updated+" actualizados.");}catch(e){games=oldGames;catalogs=oldCatalogs;rankings=oldRankings;names=Object.fromEntries(catalogItems("statuses",true).map(x=>[x.id,x.label]));showMessage("No se pudo importar: "+e.message);}finally{const input=$("#import-file");if(input)input.value="";}}
+async function importData(file) {
+  const oldGames = games, oldCatalogs = catalogs, oldRankings = rankings, oldDataCleared = dataCleared;
+  try {
+    const { games: incoming, backup } = await readImportFile(file);
+    const isFullBackup = Boolean(backup && Number(backup.version) >= 3 && backup.catalogs && typeof backup.catalogs === "object" && Array.isArray(backup.rankings));
+    if (!incoming.length && !isFullBackup) throw Error("No se han encontrado juegos válidos.");
+
+    if (isFullBackup) {
+      if (incoming.length !== backup.games.length) throw Error("La copia contiene juegos incompletos o inválidos. No se ha modificado la biblioteca.");
+      const ids = new Set();
+      for (const game of incoming) {
+        if (!game.id || ids.has(game.id)) throw Error("La copia contiene identificadores de juego duplicados o vacíos.");
+        ids.add(game.id);
+      }
+      const restoredCatalogs = mergeCatalogs(backup.catalogs);
+      const validStatuses = new Set(restoredCatalogs.statuses.map(item => item.id));
+      const restoredGames = incoming.map(game => ({
+        ...game,
+        status: validStatuses.has(game.status) ? game.status : "untracked"
+      }));
+      const restoredRankings = backup.rankings
+        .filter(item => item && typeof item.name === "string" && ["rating", "hours", "releaseYear", "manual"].includes(item.mode))
+        .map(item => ({ ...item, filters: item.filters || {}, gameIds: Array.isArray(item.gameIds) ? item.gameIds : [] }));
+      const sample = restoredGames.slice(0, 5).map(game => "• " + game.title).join("\n");
+      if (!confirm("RESTAURAR COPIA COMPLETA · " + file.name +
+        "\nJuegos de la copia: " + restoredGames.length +
+        "\nCatálogos y rankings: también se restaurarán." +
+        "\n\nEsta operación sustituirá la biblioteca y configuración actuales. No se podrán combinar automáticamente." +
+        "\n\nPrimeros juegos:\n" + (sample || "• Biblioteca vacía") +
+        (restoredGames.length > 5 ? "\n… y " + (restoredGames.length - 5) + " más" : "") +
+        "\n\n¿Continuar?")) return;
+      games = restoredGames;
+      catalogs = restoredCatalogs;
+      rankings = restoredRankings;
+      dataCleared = true;
+      names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
+      try {
+        await saveSnapshot();
+      } catch (error) {
+        games = oldGames; catalogs = oldCatalogs; rankings = oldRankings; dataCleared = oldDataCleared;
+        names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
+        throw error;
+      }
+      render();
+      showMessage("Copia completa restaurada: " + games.length + " juegos, catálogos y rankings.");
+      return;
+    }
+
+    const importCatalogs = backup?.catalogs ? mergeCatalogs(backup.catalogs) : catalogs;
+    const importNames = Object.fromEntries((importCatalogs?.statuses || []).map(item => [item.id, item.label]));
+    const map = new Map(games.map(game => [String(game.id), game]));
+    const titles = new Map(games.map(game => [String(game.title || "").trim().toLocaleLowerCase("es"), String(game.id)]));
+    let added = 0, updated = 0;
+    incoming.forEach(item => {
+      const key = item.title.toLocaleLowerCase("es"), id = map.has(item.id) ? item.id : titles.get(key);
+      if (id) { map.set(id, { ...map.get(id), ...item, id }); updated++; }
+      else { map.set(item.id, { ...item, status: importNames[item.status] ? item.status : "untracked" }); titles.set(key, item.id); added++; }
+    });
+    const sample = incoming.slice(0, 5).map(item => "• " + item.title).join("\n");
+    if (!confirm("VISTA PREVIA · " + file.name +
+      "\nJuegos válidos: " + incoming.length +
+      "\nNuevos: " + added +
+      "\nCoincidentes que se actualizarán: " + updated +
+      "\n\nPrimeros juegos:\n" + sample + (incoming.length > 5 ? "\n… y " + (incoming.length - 5) + " más" : "") +
+      "\n\n¿Continuar? Los demás datos se conservarán.")) return;
+    if (backup?.catalogs) catalogs = importCatalogs;
+    if (backup && Array.isArray(backup.rankings)) rankings = backup.rankings
+      .filter(item => item && typeof item.name === "string" && ["rating", "hours", "releaseYear", "manual"].includes(item.mode))
+      .map(item => ({ ...item, filters: item.filters || {}, gameIds: Array.isArray(item.gameIds) ? item.gameIds : [] }));
+    names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
+    games = [...map.values()];
+    syncLegacyCatalogs();
+    await saveSnapshot();
+    render();
+    showMessage("Importación completada: " + added + " nuevos y " + updated + " actualizados.");
+  } catch (error) {
+    games = oldGames; catalogs = oldCatalogs; rankings = oldRankings; dataCleared = oldDataCleared;
+    names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
+    showMessage("No se pudo importar: " + error.message);
+  } finally {
+    const input = $("#import-file");
+    if (input) input.value = "";
+  }
+}
 document.addEventListener("click", async (event) => {
   const genreFilter = event.target.closest("[data-genre-filter]");
   if(genreFilter){view="library";render();$("#search").value="";$("#filter").value="";$("#gamepass-filter").value="";const query=genreFilter.dataset.genreFilter.toLocaleLowerCase("es");const filtered=games.filter(game=>asList(game.genres).some(value=>String(value).toLocaleLowerCase("es")===query));$("#list").innerHTML=filtered.map(card).join("")||'<div class="empty">No hay juegos de este género.</div>';showMessage("Biblioteca filtrada por género: "+genreFilter.dataset.genreFilter);return;}
