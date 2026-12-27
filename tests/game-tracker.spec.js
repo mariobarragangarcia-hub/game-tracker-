@@ -1264,7 +1264,7 @@ test("la edición masiva muestra una vista previa exacta y conserva los demás d
         hours: 12, progress: 30, notes: "Otra nota"
       });
       store.put({
-        id: "bulk-edit-excluded", title: "Juego excluido", status: "playing",
+        id: "bulk-edit-excluded", title: "Juego excluido", status: "completed",
         platform: "PC", genres: ["Metroidvania"], rating: 9
       });
       tx.oncomplete = resolve;
@@ -1309,7 +1309,7 @@ test("la edición masiva muestra una vista previa exacta y conserva los demás d
   const excluded = saved.find(game => game.id === "bulk-edit-excluded");
   expect(first.status).toBe("playing");
   expect(second.status).toBe("playing");
-  expect(excluded.status).toBe("playing");
+  expect(excluded.status).toBe("completed");
   expect(first).toMatchObject({
     platform: "PC", rating: 8.5, hours: 24, progress: 65,
     difficulty: "hard", notes: "Mi nota personal", igdbId: "igdb-100",
