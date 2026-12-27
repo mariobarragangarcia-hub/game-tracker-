@@ -644,12 +644,16 @@ test("cancelar la restauración de una copia completa no modifica juegos ni conf
 
 
 test("importa un Excel XLSX real y conserva campos básicos y multigénero", async ({ page, context }) => {
+  console.log("[xlsx-test] 1 before goto");
   await page.goto("/");
+  console.log("[xlsx-test] 2 after goto");
   await page.waitForFunction(() => Boolean(window.XLSX));
+  console.log("[xlsx-test] 3 XLSX loaded");
   expect(await page.locator('script[src*="xlsx.full.min.js"]').getAttribute("src")).toContain("/vendor/xlsx.full.min.js");
   const externalRequests = [];
   page.on("request", request => { if (!request.url().startsWith(new URL(page.url()).origin)) externalRequests.push(request.url()); });
   await context.setOffline(true);
+  console.log("[xlsx-test] 4 offline enabled");
   // Genera el archivo en Node para que la prueba mida la importación del navegador,
   // no el coste de generar un XLSX dentro de Chromium.
   const workbook = XLSX.utils.book_new();
@@ -661,18 +665,24 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   // para evitar que setInputFiles la interprete como una cadena base64 inválida.
   const buffer = Buffer.from(XLSX.write(workbook, { bookType: "xlsx", type: "buffer" }));
 
+  console.log("[xlsx-test] 5 before admin click");
   await page.locator('button[data-view="admin"]').click();
+  console.log("[xlsx-test] 6 admin opened");
   // Acepta la confirmación de la vista previa. No dependemos del aviso temporal,
   // que puede desaparecer antes de que Playwright lo observe.
   page.on("dialog", dialog => dialog.accept());
+  console.log("[xlsx-test] 7 before setInputFiles");
   await page.locator("#import-file").setInputFiles({
     name: "biblioteca.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer
   });
+  console.log("[xlsx-test] 8 file selected");
   await page.locator('button[data-view="library"]').click();
+  console.log("[xlsx-test] 9 library clicked");
   const card = page.locator("#list .game-card", { hasText: "Juego desde Excel" });
   await expect(card).toBeVisible({ timeout: 15000 });
+  console.log("[xlsx-test] 10 imported card visible");
   await expect(card).toBeVisible();
   await card.click();
   await page.getByRole("button", { name: "Editar ficha" }).click();
