@@ -167,7 +167,7 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
   await page.locator("#ranking-name").fill("Mejores metroidvania");
   await page.locator("#ranking-mode").selectOption("rating");
   await page.locator("#ranking-genre").selectOption("Metroidvania");
-  await page.getByRole("button", { name: "＋ Crear ranking" }).click();
+  await page.getByRole("button", { name: "Crear ranking" }).click();
   const automatic = page.locator(".ranking-card", { hasText: "Mejores metroidvania" });
   await expect(automatic).toContainText("Hollow Knight");
   await expect(automatic).not.toContainText("Cuphead");
@@ -175,7 +175,7 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
   await page.locator("#ranking-name").fill("Mi top personal");
   await page.locator("#ranking-mode").selectOption("manual");
   await page.locator("#ranking-genre").selectOption("");
-  await page.getByRole("button", { name: "＋ Crear ranking" }).click();
+  await page.getByRole("button", { name: "Crear ranking" }).click();
   const manual = page.locator(".ranking-card", { hasText: "Mi top personal" });
   await manual.locator("[data-ranking-select]").selectOption("hollow-knight");
   await manual.locator("[data-ranking-add-game]").click();
@@ -212,7 +212,7 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   await expect(page.locator("#detail-progress-value")).toHaveText("67%");
   await expect(page.locator('[data-objective-toggle="0"]')).toContainText("Derrotar al guardián");
   await page.locator('[data-detail-tab="annexes"]').click();
-  await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
+  await page.getByRole("button", { name: "Añadir anexo" }).click();
   await page.locator("#annex-type").selectOption({ label: "Guía" });
   await page.locator("#annex-title").fill("Guía completa");
   await page.locator("#annex-url").fill("https://example.com/guia");
@@ -237,7 +237,7 @@ test("permite editar y eliminar anexos de una ficha", async ({ page }) => {
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Juego con anexo editable" }).click();
   await page.locator('[data-detail-tab="annexes"]').click();
-  await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
+  await page.getByRole("button", { name: "Añadir anexo" }).click();
   await page.locator("#annex-title").fill("Recurso inicial");
   await page.locator("#annex-url").fill("https://example.com/recurso");
   await page.getByRole("button", { name: "Guardar anexo" }).click();
@@ -282,7 +282,7 @@ test("rechaza URLs externas que no sean http o https", async ({ page }) => {
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Juego URL inválida" }).click();
   await page.locator("[data-detail-tab=annexes]").click();
-  await page.getByRole("button", { name: "＋ Añadir anexo" }).click();
+  await page.getByRole("button", { name: "Añadir anexo" }).click();
   await page.locator("#annex-title").fill("URL FTP");
   await page.locator("#annex-url").fill("ftp://example.com/file");
   await page.getByRole("button", { name: "Guardar anexo" }).click();
@@ -291,7 +291,7 @@ test("rechaza URLs externas que no sean http o https", async ({ page }) => {
 });
 
 test("tarjetas abren el detalle directamente",async({page})=>{await page.goto("/");await page.locator('button[data-view="library"]').click();const c=page.locator(".card").first();await expect(c.locator("[data-edit],[data-details]")).toHaveCount(0);await c.click();await expect(page.locator("#detail-dialog")).toBeVisible();});
-test("las filas de ranking abren el detalle",async({page})=>{await page.goto("/");await page.getByRole("button",{name:/Rankings/}).click();await page.locator("#ranking-name").fill("Ranking navegable");await page.locator("#ranking-mode").selectOption("manual");await page.getByRole("button",{name:"＋ Crear ranking"}).click();const r=page.locator(".ranking-card",{hasText:"Ranking navegable"});await r.locator("[data-ranking-select]").selectOption("hollow-knight");await r.locator("[data-ranking-add-game]").click();await r.locator("[data-ranking-game='hollow-knight']").click();await expect(page.locator("#detail-content h2")).toHaveText("Hollow Knight");});
+test("las filas de ranking abren el detalle",async({page})=>{await page.goto("/");await page.getByRole("button",{name:/Rankings/}).click();await page.locator("#ranking-name").fill("Ranking navegable");await page.locator("#ranking-mode").selectOption("manual");await page.getByRole("button",{name:"Crear ranking"}).click();const r=page.locator(".ranking-card",{hasText:"Ranking navegable"});await r.locator("[data-ranking-select]").selectOption("hollow-knight");await r.locator("[data-ranking-add-game]").click();await r.locator("[data-ranking-game='hollow-knight']").click();await expect(page.locator("#detail-content h2")).toHaveText("Hollow Knight");});
 test("exporta CSV e importa una fila CSV",async({page})=>{await page.goto("/");await page.locator('button[data-view="admin"]').click();const dp=page.waitForEvent("download");await page.locator("[data-export='csv']").click();expect((await dp).suggestedFilename()).toContain(".csv");const dialogPromise=page.waitForEvent("dialog");await page.locator("#import-file").setInputFiles({name:"games.csv",mimeType:"text/csv",buffer:Buffer.from('title,status,genres\n"Juego importado",playing,Metroidvania')});await (await dialogPromise).accept();await expect(page.locator("#app-notice")).toContainText("Importación completada");await page.locator('button[data-view="library"]').click();await expect(page.locator("#list .game-card",{hasText:"Juego importado"})).toBeVisible();});
 
 
@@ -712,7 +712,7 @@ test("exporta e importa una copia JSON completa conservando catálogo, ranking y
   await page.getByRole("button", { name: /Rankings/ }).click();
   await page.locator("#ranking-name").fill("Ranking de respaldo");
   await page.locator("#ranking-mode").selectOption("manual");
-  await page.getByRole("button", { name: "＋ Crear ranking" }).click();
+  await page.getByRole("button", { name: "Crear ranking" }).click();
   const ranking = page.locator(".ranking-card", { hasText: "Ranking de respaldo" });
   await ranking.locator("[data-ranking-select]").selectOption("hollow-knight");
   await ranking.locator("[data-ranking-add-game]").click();
