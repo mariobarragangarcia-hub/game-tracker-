@@ -481,7 +481,7 @@ function sortLibraryGames(items, sort) {
   const copy = [...items];
   const byTitle = (a, b) => String(a.title || "").localeCompare(String(b.title || ""), "es", { sensitivity: "base" });
   if (sort === "title-desc") return copy.sort((a, b) => byTitle(b, a));
-  if (sort === "rating") return copy.sort((a, b) => (Number(b.rating) || -1) - (Number(a.rating) || -1) || byTitle(a, b));
+  if (sort === "rating") return copy.sort((a, b) => (b.rating == null ? -1 : Number(b.rating)) - (a.rating == null ? -1 : Number(a.rating)) || byTitle(a, b));
   if (sort === "hours") return copy.sort((a, b) => (Number(b.hours) || 0) - (Number(a.hours) || 0) || byTitle(a, b));
   if (sort === "progress") return copy.sort((a, b) => (Number(b.progress) || 0) - (Number(a.progress) || 0) || byTitle(a, b));
   if (sort === "updated") return copy.sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")) || byTitle(a, b));
