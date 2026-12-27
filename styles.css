@@ -194,3 +194,45 @@
 .detail-extra{margin:14px 0;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.detail-extra summary{cursor:pointer;font-weight:650;color:var(--text)}.detail-extra[open] summary{margin-bottom:8px}.detail-field a{color:var(--accent);text-decoration:none}.detail-field a:hover{text-decoration:underline}
 
 .igdb-bulk-panel{margin-bottom:18px}.igdb-bulk-panel .catalog-head{align-items:flex-start}.igdb-bulk-panel .catalog-head>div{min-width:0}.igdb-bulk-panel .field-help{max-width:900px;line-height:1.55}.igdb-bulk-panel #igdb-bulk-progress{min-height:20px;margin:12px 0 0}.igdb-bulk-panel #igdb-bulk-cancel{border-color:var(--line)}
+
+
+/* Usabilidad móvil: zona segura inferior y formularios largos */
+@media(max-width:700px){
+  .shell{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+  .sidebar{
+    height:calc(62px + env(safe-area-inset-bottom,0px));
+    padding:5px 5px calc(5px + env(safe-area-inset-bottom,0px));
+  }
+  .sidebar nav button{
+    min-height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:6px 3px;
+    line-height:1.15;
+    white-space:normal;
+    font-size:clamp(9px,2.7vw,11px);
+  }
+  main{padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
+}
+#dlg{
+  max-height:90dvh;
+  padding:0;
+  overflow:hidden;
+}
+#game-form{
+  max-height:90dvh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.detail-dialog{
+  max-height:90dvh;
+  overflow:hidden;
+}
+.detail-dialog .detail-shell{
+  max-height:90dvh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
