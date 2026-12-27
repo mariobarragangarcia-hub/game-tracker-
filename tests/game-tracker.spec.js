@@ -1224,6 +1224,7 @@ test("permite editar rápidamente campos visibles de la ficha y conserva los cam
   await expect(page.locator('[data-detail-key="company"] [data-detail-value]')).toHaveText("Compañía actualizada");
   await expect(page.locator("#app-notice")).toHaveText("Cambio guardado.");
 
+  await page.locator('[data-detail-tab="play"]').click();
   await page.locator('[data-inline-edit="status"]').click();
   await page.locator('[data-inline-editor="status"] select').selectOption("completed");
   await page.locator('[data-inline-editor="status"] button[type="submit"]').click();
@@ -1233,5 +1234,6 @@ test("permite editar rápidamente campos visibles de la ficha y conserva los cam
   await page.locator('button[data-view="library"]').click();
   await page.locator('.game-card[data-game-card]').filter({ hasText: "Edición rápida de ficha" }).click();
   await expect(page.locator('[data-detail-key="company"] [data-detail-value]')).toHaveText("Compañía actualizada");
+  await page.locator('[data-detail-tab="play"]').click();
   await expect(page.locator('[data-detail-key="status"] [data-detail-value]')).toHaveText("Terminado");
 });
