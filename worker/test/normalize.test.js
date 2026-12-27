@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeGame, rankResults } from "../src/index.js";
+
+test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
+  const result = normalizeGame({
+    id: 14593,
+    name: "Hollow Knight",
+    cover: { url: "//images.igdb.com/igdb/image/upload/t_thumb/cobfzp.jpg" },
+    first_release_date: 1487289600,
+    genres: [{ name: "Platform" }, { name: "Adventure" }],
+    platforms: [{ name: "Xbox Series X|S" }],
+    involved_companies: [
+      { developer: true, publisher: false, company: { name: "Team Cherry" } },
+      { developer: false, publisher: true, company: { name: "Fictional Publisher" } }
+    ],
+    summary: "A short summary.",
+    storyline: "A longer story.",
+    rating: 87.5,
+    rating_count: 1200,
+    aggregated_rating: 90,
+    aggregated_rating_count: 30,
+    franchises: [{ name: "Hollow Knight" }],
+    collection: { name: "Hollow Knight Collection" },
+    game_modes: [{ name: "Single player" }],
+    themes: [{ name: "Fantasy" }],
+    player_perspectives: [{ name: "Side view" }],
+    age_ratings: [{ category: 2, rating: 12 }],
+    websites: [{ name: "Official", url: "https://example.test", category: 1 }],
+    videos: [{ name: "Trailer", video_id: "abc123" }],
+    game_engines: [{ name: "Unity" }],
+    keywords: [{ name: "metroidvania" }],
+    game_type: { name: "main_game" }
+  });
+
+  assert.equal(result.igdbId, 14593);
+  assert.equal(result.cover, "https://images.igdb.com/igdb/image/upload/t_cover_big/cobfzp.jpg");
+  assert.match(result.releaseDate, /^2017-/);
+  assert.deepEqual(result.genres, ["Platform", "Adventure"]);
+  assert.deepEqual(result.developers, ["Team Cherry"]);
+  assert.deepEqual(result.publishers, ["Fictional Publisher"]);
+  assert.equal(result.igdbRating, 87.5);
+  assert.equal(result.igdbRatingCount, 1200);
+  assert.equal(result.aggregatedRating, 90);
+  assert.equal(result.aggregatedRatingCount, 30);
+  assert.equal(result.storyline, "A longer story.");
+  assert.equal(result.ageRatings[0].system, "PEGI");
+  assert.equal(result.videos[0].url, "https://www.youtube.com/watch?v=abc123");
+  assert.deepEqual(result.gameEngines, ["Unity"]);
+});
+
+test("prioriza coincidencia exacta y juego principal en resultados", () => {
+  const results = rankResults([
+    { id: 1, name: "Hollow Knight: Godmaster", game_type: { name: "dlc_addon" } },
+    { id: 2, name: "Hollow Knight", game_type: { name: "main_game" } },
+    { id: 3, name: "Hollow Knight", game_type: { name: "dlc_addon" } }
+  ], "Hollow Knight");
+  assert.equal(results[0].id, 2);
+});
+
+test("tolera relaciones opcionales ausentes", () => {
+  const result = normalizeGame({ id: 9, name: "Minimal Game" });
+  assert.equal(result.title, "Minimal Game");
+  assert.equal(result.igdbRating, null);
+  assert.deepEqual(result.platforms, []);
+  assert.deepEqual(result.websites, []);
+});
