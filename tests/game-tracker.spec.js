@@ -679,6 +679,8 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   await expect(page.locator("#hours")).toHaveValue("12");
   await expect(page.locator('input[name="game-genre"][value="Metroidvania"]')).toBeChecked();
   await expect(page.locator('input[name="game-genre"][value="Acción"]')).toBeChecked();
+  // La exportación está en el panel de administración, no en la ficha de edición.
+  await page.locator('button[data-view="admin"]').click();
   const downloadPromise = page.waitForEvent("download");
   await page.locator('[data-export="xlsx"]').click();
   expect((await downloadPromise).suggestedFilename()).toBe("game-tracker-games.xlsx");
