@@ -936,8 +936,10 @@ async function refreshIGDBLibrary() {
   await saveSettings();
   render();
   const stopped=bulkIGDBCancelled?" · cancelada por el usuario":"";
+  const finalMessage="Proceso finalizado: "+processed+" de "+eligible.length+" consultados. "+updatedCount+" actualizados, "+notFound+" sin coincidencia y "+errors+" errores."+ (bulkIGDBCancelled?" Se guardaron los cambios completados.":"");
+  render();
+  if($("#igdb-bulk-progress"))$("#igdb-bulk-progress").textContent=finalMessage;
   showMessage("Actualización IGDB: "+updatedCount+" actualizadas, "+notFound+" sin coincidencia y "+errors+" errores"+stopped+".");
-  progress.textContent="Proceso finalizado: "+processed+" de "+eligible.length+" consultados. "+updatedCount+" actualizados, "+notFound+" sin coincidencia y "+errors+" errores."+ (bulkIGDBCancelled?" Se guardaron los cambios completados.":"");
  }catch(error){
   games=committed;
   try{await save();}catch(saveError){console.error("No se pudo guardar el último lote confirmado.",saveError);}
