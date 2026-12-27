@@ -336,3 +336,38 @@
 .detail-title.status-wishlist{--status-color:#c084fc}
 .detail-title.status-untracked{--status-color:#64748b}
 .status-pill{display:inline-flex;align-items:center;gap:5px}
+
+
+/* Revisión de usabilidad: tarjetas legibles, estadísticas accionables y administración ordenable */
+.game-card{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.game-card .cover{position:relative;overflow:hidden;flex:0 0 145px;min-width:0}
+.game-card .cover img{pointer-events:none}
+.game-card .info{display:flex;flex:1;flex-direction:column;position:relative;z-index:1;min-width:0;background:var(--panel)}
+.game-card .title{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:2.6em;overflow:hidden;overflow-wrap:anywhere}
+.game-card .meta{overflow-wrap:anywhere}
+.game-card .card-footer{margin-top:auto;align-items:center;min-height:32px}
+.card-footer-actions{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
+.card-status-icon{display:inline-grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border:1px solid currentColor;border-radius:8px;font-size:15px;line-height:1;background:#171a27}
+.card-status-icon.status-playing{color:#60a5fa}
+.card-status-icon.status-paused{color:#fbbf24}
+.card-status-icon.status-completed{color:#4ade80}
+.card-status-icon.status-dropped{color:#f87171}
+.card-status-icon.status-backlog,.card-status-icon.status-untracked{color:#c4b5fd}
+.card-status-icon.status-wishlist{color:#e9a8ff}
+.stat-row-button{display:block;width:100%;border:0;border-radius:7px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;transition:background .15s,padding .15s}
+.stat-row-button:hover,.stat-row-button:focus-visible{background:color-mix(in srgb,var(--accent) 10%,transparent);outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
+.stat-row-button .distribution-label{width:100%;align-items:center}
+.stat-row-button .bar{display:block;width:100%}
+.admin-order-controls{display:inline-flex;gap:5px;margin-left:auto}
+.admin-move-button{width:30px;height:30px;min-width:30px;min-height:30px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-weight:800}
+.admin-move-button:disabled{opacity:.3;cursor:not-allowed}
+.catalog-panel[draggable="true"]{cursor:grab}
+.catalog-panel.is-dragging{opacity:.45;border:1px dashed var(--accent)}
+.catalog-panel .catalog-body{cursor:default}
+@media(max-width:700px){
+ .game-card .cover{flex-basis:132px}
+ .game-card .info{padding:11px}
+ .card-status-icon{width:28px;height:28px;flex-basis:28px}
+ .admin-order-controls{gap:3px}
+ .admin-move-button{width:44px;height:44px;min-width:44px;min-height:44px}
+}
