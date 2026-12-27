@@ -1305,7 +1305,10 @@ test("la edición masiva muestra una vista previa exacta y conserva los demás d
   });
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
-  await page.locator("#bulk-filter-status").selectOption("backlog");
+  await page.locator("#igdb-bulk-filter-status").selectOption("backlog");
+  await page.locator('[data-igdb-bulk-game="bulk-edit-one"]').check();
+  await page.locator('[data-igdb-bulk-game="bulk-edit-two"]').check();
+  await page.locator("#bulk-update-mode").selectOption("manual");
   await page.locator("#bulk-edit-value").selectOption("playing");
   await page.locator("#bulk-edit-preview").click();
 
