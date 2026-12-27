@@ -1,4 +1,4 @@
-const C = "game-tracker-v47";
+const C = "game-tracker-v48";
 const A = ["./", "./index.html", "./styles.css", "./app.js", "./vendor/xlsx.full.min.js?v=1", "./manifest.webmanifest?v=3", "./icon.svg?v=3", "./icon-192.png?v=3"];
 
 self.addEventListener("install", event => {
