@@ -662,14 +662,16 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   const buffer = Buffer.from(XLSX.write(workbook, { bookType: "xlsx", type: "buffer" }));
 
   await page.locator('button[data-view="admin"]').click();
-  const confirmation = page.waitForEvent("dialog");
+  // Acepta la confirmación si la importación llega a la vista previa.
+  // Después comprobamos el aviso: si el parser falla, Playwright muestra el error real
+  // en lugar de quedarse esperando 30 segundos un diálogo que nunca aparece.
+  page.once("dialog", dialog => dialog.accept());
   await page.locator("#import-file").setInputFiles({
     name: "biblioteca.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer
   });
-  await (await confirmation).accept();
-  await expect(page.locator("#app-notice")).toContainText("Importación completada");
+  await expect(page.locator("#app-notice")).toContainText("Importación completada", { timeout: 10000 });
   await page.locator('button[data-view="library"]').click();
   const card = page.locator("#list .game-card", { hasText: "Juego desde Excel" });
   await expect(card).toBeVisible();
