@@ -387,3 +387,13 @@ test("borrar todos los datos no vuelve a insertar los juegos de ejemplo",async({
  await page.locator('button[data-view="library"]').click();
  await expect(page.locator("#list .game-card")).toHaveCount(0);
 });
+
+
+test("permite borrar la caché offline desde Administración",async({page})=>{
+ await page.goto("/");
+ await page.evaluate(async()=>{await caches.open("game-tracker-test-cache");});
+ await page.locator('button[data-view="admin"]').click();
+ page.once("dialog",dialog=>dialog.accept());
+ await page.locator('[data-maintenance="cache"]').click();
+ await expect.poll(()=>page.evaluate(async()=>(await caches.keys()).includes("game-tracker-test-cache"))).toBe(false);
+});
