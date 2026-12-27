@@ -1010,3 +1010,37 @@ test("la actualización masiva IGDB renueva metadatos y conserva los datos perso
   await expect(page.locator("#objectives")).toHaveValue("✓ Derrotar al jefe");
   await expect(page.locator("#gamepass-status")).toHaveValue("unchecked");
 });
+
+
+test("administra compañías por separado y las estadísticas las distinguen de las desarrolladoras", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Administración/ }).click();
+
+  page.once("dialog", dialog => dialog.accept("Compañía de prueba"));
+  await page.locator('[data-catalog-add="companies"]').click();
+  await expect(page.locator(".catalog-item", { hasText: "Compañía de prueba" })).toBeVisible();
+
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Juego de compañía diferenciada");
+  await page.locator("#developer").fill("Estudio desarrollador");
+  await page.locator("#company").fill("Compañía de prueba");
+  await expect(page.locator("#company")).toHaveAttribute("list", "company-options");
+  await expect(page.locator("#company-options option[value='Compañía de prueba']")).toHaveCount(1);
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.reload();
+  await page.getByRole("button", { name: /Estadísticas/ }).click();
+  const companyPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
+  const developerPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
+  await expect(companyPanel).toContainText("Compañía de prueba");
+  await expect(companyPanel).toContainText("1");
+  await expect(developerPanel).toContainText("Estudio desarrollador");
+  await expect(developerPanel).not.toContainText("Compañía de prueba");
+
+  await page.getByRole("button", { name: /Administración/ }).click();
+  page.once("dialog", dialog => dialog.accept("Compañía renombrada"));
+  await page.locator('[data-catalog-edit="companies"]').click();
+  await expect(page.locator(".catalog-item", { hasText: "Compañía renombrada" })).toBeVisible();
+  await page.locator('button[data-view="statistics"]').click();
+  await expect(page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) })).toContainText("Compañía renombrada");
+});
