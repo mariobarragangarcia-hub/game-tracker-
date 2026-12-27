@@ -1486,3 +1486,60 @@ test("la actualización manual masiva modifica solo los juegos marcados y sincro
   expect(saved.find(game => game.id === "hollow-knight").developer).toBe("Estudio actualizado manualmente");
   expect(saved.find(game => game.id === "aeterna").developer).not.toBe("Estudio actualizado manualmente");
 });
+
+
+test("las tarjetas muestran solo el icono del estado y separan la portada de la información", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Tarjeta con estado visual");
+  await page.locator("#status").selectOption("playing");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="library"]').click();
+  const card = page.locator('.game-card[data-game-card]', { hasText: "Tarjeta con estado visual" });
+  const icon = card.locator(".card-status-icon");
+  await expect(icon).toBeVisible();
+  await expect(icon).toHaveAttribute("aria-label", "Estado: Jugando");
+  await expect(card.locator(".pill")).toHaveCount(0);
+  const geometry = await card.evaluate(element => {
+    const cover = element.querySelector(".cover").getBoundingClientRect();
+    const info = element.querySelector(".info").getBoundingClientRect();
+    return { coverBottom: cover.bottom, infoTop: info.top, width: element.getBoundingClientRect().width };
+  });
+  expect(geometry.infoTop).toBeGreaterThanOrEqual(geometry.coverBottom - 1);
+  expect(geometry.width).toBeGreaterThan(0);
+});
+
+test("estadísticas agrupa nombres con diferencias de mayúsculas y espacios y permite filtrar", async ({ page }) => {
+  await page.goto("/");
+  for (const [title, company] of [["Estudio uno", "Equipo Ejemplo"], ["Estudio dos", "  equipo   ejemplo  "]]) {
+    await page.getByRole("button", { name: "Añadir juego" }).click();
+    await page.locator("#title").fill(title);
+    await page.locator("#company").fill(company);
+    await page.getByRole("button", { name: "Guardar juego" }).click();
+  }
+  await page.locator('button[data-view="statistics"]').click();
+  const companyRow = page.locator('.stat-row-button[data-stat-filter="company"]', { hasText: "Equipo Ejemplo" });
+  await expect(companyRow).toBeVisible();
+  await expect(companyRow.locator(".distribution-label b")).toHaveText("2");
+  await companyRow.click();
+  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+  await expect(page.locator(".game-card")).toHaveCount(2);
+  await expect(page.locator("#app-notice")).toContainText("Biblioteca filtrada");
+});
+
+test("las secciones de Administración se pueden mover y el orden persiste", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const sections = page.locator("#admin-sections > [data-admin-section]");
+  await expect(sections).toHaveCount(8);
+  await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "statuses");
+  await sections.nth(0).locator('[data-catalog-section="statuses"] summary').click();
+  await sections.nth(0).locator('[data-admin-move="down"]').click();
+  await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "platforms");
+  await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "statuses");
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+  const reloaded = page.locator("#admin-sections > [data-admin-section]");
+  await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "platforms");
+  await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "statuses");
+});
