@@ -466,6 +466,28 @@ function dashboard() {
     '';
 }
 
+function normalizeLibrarySearch(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
+}
+function matchesLibraryQuery(game, query) {
+  if (!query) return true;
+  const haystack = normalizeLibrarySearch([
+    game.title, ...asList(game.genres), game.platform, ...asList(game.platforms),
+    game.company, game.developer, game.publisher, game.notes, game.summary, game.storyline
+  ].filter(Boolean).join(" "));
+  return normalizeLibrarySearch(query).split(/\s+/).filter(Boolean).every(term => haystack.includes(term));
+}
+function sortLibraryGames(items, sort) {
+  const copy = [...items];
+  const byTitle = (a, b) => String(a.title || "").localeCompare(String(b.title || ""), "es", { sensitivity: "base" });
+  if (sort === "title-desc") return copy.sort((a, b) => byTitle(b, a));
+  if (sort === "rating") return copy.sort((a, b) => (b.rating == null ? -1 : Number(b.rating)) - (a.rating == null ? -1 : Number(a.rating)) || byTitle(a, b));
+  if (sort === "hours") return copy.sort((a, b) => (Number(b.hours) || 0) - (Number(a.hours) || 0) || byTitle(a, b));
+  if (sort === "progress") return copy.sort((a, b) => (Number(b.progress) || 0) - (Number(a.progress) || 0) || byTitle(a, b));
+  if (sort === "updated") return copy.sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")) || byTitle(a, b));
+  return copy.sort(byTitle);
+}
+
 function library() {
   const statusValue=libraryFilters.status,gamePassValue=libraryFilters.gamePass,statsFilter=libraryFilters.stats;
   const statusButtons='<div class="filter-group" role="group" aria-label="Filtrar por estado"><span class="filter-caption">Estado</span><div class="filter-chips">'+
@@ -474,12 +496,12 @@ function library() {
   const gamePassButtons='<div class="filter-group" role="group" aria-label="Filtrar por Game Pass"><span class="filter-caption">Game Pass</span><div class="filter-chips">'+
     '<button type="button" class="filter-chip" data-library-gamepass="" aria-pressed="'+(!gamePassValue)+'">Todos</button>'+
     Object.entries(gamePassLabels).map(([key,label])=>'<button type="button" class="filter-chip" data-library-gamepass="'+key+'" aria-pressed="'+(gamePassValue===key)+'">'+esc(label)+'</button>').join("")+'</div></div>';
-  const filtered=games.filter(game=>(!statusValue||game.status===statusValue)&&(!gamePassValue||gamePassStatus(game)===gamePassValue)&&matchesStatsFilter(game,statsFilter)).sort((a,b)=>a.title.localeCompare(b.title,"es"));
+  const filtered=sortLibraryGames(games.filter(game=>(!statusValue||game.status===statusValue)&&(!gamePassValue||gamePassStatus(game)===gamePassValue)&&matchesStatsFilter(game,statsFilter)),"title");
   const activeFilter=statsFilter?'<div class="active-stat-filter"><span>Filtro estadístico: <b>'+esc(statFilterLabel(statsFilter))+'</b></span><button type="button" class="small" data-clear-stats-filter>Quitar filtro</button></div>':"";
-  return '<div class="library-tools"><div class="toolbar"><input id="search" placeholder="Buscar título o género..." aria-label="Buscar juegos">'+
+  return '<div class="library-tools"><div class="toolbar"><input id="search" placeholder="Buscar título, género, plataforma o estudio..." aria-label="Buscar en la biblioteca" autocomplete="off">'+
     '<select id="filter" aria-label="Estado seleccionado" hidden><option value="">Todos los estados</option>'+Object.keys(names).map(key=>'<option value="'+esc(key)+'" '+(statusValue===key?'selected':'')+'>'+esc(names[key])+'</option>').join("")+'</select>'+
     '<select id="gamepass-filter" aria-label="Game Pass seleccionado" hidden><option value="">Todos los estados de Game Pass</option>'+Object.entries(gamePassLabels).map(([key,label])=>'<option value="'+key+'" '+(gamePassValue===key?'selected':'')+'>'+esc(label)+'</option>').join("")+'</select>'+
-    '<select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option><option value="rating">Mejor valoración</option></select></div>'+statusButtons+gamePassButtons+'</div>'+activeFilter+
+    '<select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option><option value="title-desc">Título Z–A</option><option value="rating">Mejor valoración</option><option value="hours">Más horas jugadas</option><option value="progress">Mayor progreso</option><option value="updated">Actualizados recientemente</option></select></div>'+statusButtons+gamePassButtons+'</div>'+activeFilter+
     '<p class="muted-note" id="library-result-count">'+filtered.length+' juegos encontrados</p><div id="list" class="grid">'+filtered.map(card).join("")+'</div>';
 }
 
@@ -1187,7 +1209,7 @@ document.addEventListener("click", async (event) => {
   }
 
   const statFilter=event.target.closest("[data-stat-filter]");
-  if(statFilter){setStatsFilter(statFilter.dataset.statFilter,statFilter.dataset.statValue);view="library";render();$("#search").value="";$("#filter").value="";$("#gamepass-filter").value="";const filtered=games.filter(game=>matchesStatsFilter(game,libraryFilters.stats));$("#list").innerHTML=filtered.map(card).join("")||'<div class="empty">No hay juegos para este criterio.</div>';$("#library-result-count").textContent=filtered.length+" juegos encontrados";showMessage("Biblioteca filtrada: "+statFilterLabel(libraryFilters.stats));return;}
+  if(statFilter){setStatsFilter(statFilter.dataset.statFilter,statFilter.dataset.statValue);libraryFilters.status="";libraryFilters.gamePass="";view="library";render();$("#search").value="";$("#filter").value="";$("#gamepass-filter").value="";saveLibraryFilters();syncLibraryFilterButtons();$("#filter").dispatchEvent(new Event("input",{bubbles:true}));showMessage("Biblioteca filtrada: "+statFilterLabel(libraryFilters.stats));return;}
   if(event.target.closest("[data-clear-stats-filter]")){setStatsFilter("","");render();return;}
   const addGenre=event.target.closest("[data-genre-add]");
   if(addGenre){const input=$("#genre-new-name"),label=input.value.trim();if(!label)return showMessage("Escribe el nombre del género.");const existing=catalogItems("genres",true).find(item=>item.label.toLocaleLowerCase("es")===label.toLocaleLowerCase("es"));if(!existing){catalogs.genres.push({id:label,label,active:true});try{await saveSettings();}catch(error){catalogs.genres.pop();return showMessage("No se pudo guardar el género: "+error.message);}}const selected=[...document.querySelectorAll('input[name="game-genre"]:checked')].map(node=>node.value);selected.push(existing?.id||label);setGenreSelection(selected);input.value="";showMessage("Género añadido al catálogo y seleccionado.");return;}
@@ -1349,20 +1371,17 @@ document.addEventListener("input", (event) => {
     saveLibraryFilters();
     syncLibraryFilterButtons();
   }
-  const query = ($("#search")?.value || "").toLowerCase();
+  const query = $("#search")?.value || "";
   const status = $("#filter")?.value || "";
   const passStatus = $("#gamepass-filter")?.value || "";
   const sort = $("#sort")?.value || "title";
-  const filtered = games.filter((game) =>
+  const filtered = sortLibraryGames(games.filter((game) =>
     (!status || game.status === status) &&
     (!passStatus || gamePassStatus(game) === passStatus) &&
     matchesStatsFilter(game,libraryFilters.stats) &&
-    (!query || game.title.toLowerCase().includes(query) ||
-      asList(game.genres).join(" ").toLowerCase().includes(query))
-  );  filtered.sort(sort === "rating"
-    ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1)
-    : (a, b) => a.title.localeCompare(b.title, "es"));
-  $("#list").innerHTML = filtered.map(card).join("") || '<div class="empty">No hay resultados</div>';
+    matchesLibraryQuery(game, query)
+  ), sort);
+  $("#list").innerHTML = filtered.map(card).join("") || '<div class="empty">No hay resultados. Prueba a cambiar la búsqueda o los filtros.</div>';
   if($("#library-result-count"))$("#library-result-count").textContent=filtered.length+" juegos encontrados";
 });
 

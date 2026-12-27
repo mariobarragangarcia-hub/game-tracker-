@@ -1136,3 +1136,71 @@ test("todas las categorías estadísticas abren la biblioteca filtrada y permite
     await page.locator('button[data-view="statistics"]').click();
   }
 });
+
+
+test("la búsqueda de biblioteca encuentra por metadatos y no distingue tildes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("ZZZ Biblioteca avanzada");
+  await page.locator("#company").fill("Estudio Lunar");
+  await page.locator("#developer").fill("Equipo Galáctico");
+  await page.locator("#publisher").fill("Distribuidora Cósmica");
+  await page.locator("#platform").selectOption("Steam Deck");
+  await page.locator("#notes").fill("Una aventura de acción");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.locator('button[data-view="library"]').click();
+  const search = page.locator("#search");
+  await search.fill("estudio lunar");
+  await expect(page.locator("#list .game-card")).toHaveCount(1);
+  await expect(page.locator("#list")).toContainText("ZZZ Biblioteca avanzada");
+
+  await search.fill("steam deck");
+  await expect(page.locator("#list .game-card")).toHaveCount(1);
+  await search.fill("accion");
+  await expect(page.locator("#list .game-card").first()).toBeVisible();
+  await expect(page.locator("#library-result-count")).not.toHaveText("0 juegos encontrados");
+});
+
+test("la biblioteca ofrece ordenación por título, valoración, horas, progreso y actualización", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("ZZZ Juego de prueba");
+  await page.locator("#rating").fill("2");
+  await page.locator("#hours").fill("30");
+  await page.locator("#progress").fill("95");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.locator('button[data-view="library"]').click();
+  const sort = page.locator("#sort");
+  await expect(sort.locator("option")).toHaveCount(6);
+
+  await sort.selectOption("hours");
+  await expect(page.locator("#list .game-card .title").first()).toHaveText("ZZZ Juego de prueba");
+
+  await sort.selectOption("progress");
+  await expect(page.locator("#list .game-card .title").first()).toHaveText("ZZZ Juego de prueba");
+
+  await sort.selectOption("rating");
+  await expect(page.locator("#list .game-card .title").first()).toHaveText("Hollow Knight");
+
+  await sort.selectOption("title-desc");
+  await expect(page.locator("#list .game-card .title").first()).toHaveText("ZZZ Juego de prueba");
+});
+
+test("un filtro procedente de estadísticas limpia filtros anteriores de biblioteca", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  await page.locator('[data-library-status="playing"]').click();
+  await expect(page.locator("#filter")).toHaveValue("playing");
+
+  await page.locator('button[data-view="statistics"]').click();
+  await page.locator('[data-stat-filter="genre"][data-stat-value="Metroidvania"]').click();
+
+  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+  await expect(page.locator("#filter")).toHaveValue("");
+  await expect(page.locator("#gamepass-filter")).toHaveValue("");
+  await expect(page.locator('[data-library-status=""]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#list .game-card[data-game-card='hollow-knight']")).toBeVisible();
+  await expect(page.locator("#list .game-card[data-game-card='aeterna']")).toBeVisible();
+});
