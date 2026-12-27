@@ -293,3 +293,12 @@
 .catalog-body .catalog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .catalog-item{align-items:center}
 @media(max-width:700px){.icon-button{width:44px;height:44px;min-width:44px;min-height:44px}.inline-edit-trigger{width:44px;height:44px;min-width:44px;min-height:44px}.annex-actions .icon-button,.catalog-edit-icon{width:44px;height:44px;min-width:44px;min-height:44px}.catalog-summary{min-height:48px}}
+
+
+/* Acciones compactas: icono claro, sin texto redundante */
+.add-icon-button,.catalog-toggle-icon{width:30px;height:30px;min-width:30px;min-height:30px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}
+.add-icon-button svg,.catalog-toggle-icon svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.add-icon-button:hover{color:var(--cyan);border-color:var(--cyan)}
+.catalog-toggle-icon:hover{color:var(--accent);border-color:var(--accent)}
+.header-add-button{width:34px;height:34px;min-width:34px;min-height:34px;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+@media(max-width:700px){.add-icon-button,.catalog-toggle-icon{width:44px;height:44px;min-width:44px;min-height:44px}.header-add-button{width:44px;height:44px;min-width:44px;min-height:44px}}
