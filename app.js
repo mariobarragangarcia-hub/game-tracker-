@@ -888,22 +888,23 @@ function normalizeImportedGame(row){
   try{g[k]=JSON.parse(g[k]);}
   catch{if(["genres","platforms","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
  }
- ["genres","platforms","gameModes","themes","playerPerspectives"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
+ ["genres","platforms","gameModes","themes","playerPerspectives","gameEngines","keywords","ageRatings","videos"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
  if(g.websites!==undefined)g.websites=asList(g.websites).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
+ if(g.videos!==undefined)g.videos=asList(g.videos).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
  if(g.objectives!==undefined)g.objectives=asList(g.objectives).map(x=>typeof x==="string"?{id:crypto.randomUUID(),title:x,done:false}:x).filter(x=>x&&typeof x==="object"&&typeof x.title==="string");
  if(g.annexes!==undefined||g.resources!==undefined){
   g.annexes=asList(g.annexes||g.resources).filter(x=>x&&typeof x==="object"&&!Array.isArray(x));
   if(!Array.isArray(g.resources)&&g.annexes.length)g.resources=g.annexes;
  }
  if(g.gamePassStatus){const raw=String(g.gamePassStatus).trim().toLocaleLowerCase("es");const aliases={"incluido actualmente":"included","incluido":"included","no incluido":"not-included","proximamente":"coming-soon","próximamente":"coming-soon","retirado":"removed","sin comprobar":"unchecked"};g.gamePassStatus=aliases[raw]||raw;if(!Object.prototype.hasOwnProperty.call(gamePassLabels,g.gamePassStatus))g.gamePassStatus="unchecked";}
- const numericRules={rating:[0,10],hours:[0,1000000],progress:[0,100],releaseYear:[1950,2100],igdbRating:[0,100],igdbRatingCount:[0,100000000]};
+ const numericRules={rating:[0,10],hours:[0,1000000],progress:[0,100],releaseYear:[1950,2100],igdbRating:[0,100],igdbRatingCount:[0,100000000],aggregatedRating:[0,100],aggregatedRatingCount:[0,100000000],totalRating:[0,100],totalRatingCount:[0,100000000]};
  for(const [key,[min,max]] of Object.entries(numericRules)){
   if(g[key]===undefined||g[key]===null)continue;
   const value=typeof g[key]==="string"?g[key].trim():g[key];
   if(value===""||!Number.isFinite(Number(value)))throw Error("El campo "+key+" debe contener un número válido.");
   const number=Number(value);
   if(number<min||number>max)throw Error("El campo "+key+" está fuera del rango permitido ("+min+"–"+max+").");
-  if(key==="igdbRatingCount"&&!Number.isInteger(number))throw Error("El campo igdbRatingCount debe ser un número entero.");
+  if(["igdbRatingCount","aggregatedRatingCount","totalRatingCount"].includes(key)&&!Number.isInteger(number))throw Error("El campo "+key+" debe ser un número entero.");
   g[key]=number;
  }
  if(!g.title||!String(g.title).trim())throw Error("Hay un juego sin título. No se ha importado ningún dato.");
