@@ -657,7 +657,9 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
     { Nombre: "Juego desde Excel", Estado: "playing", Plataforma: "Xbox Series S", Géneros: "Metroidvania;Acción", Nota: 8.5, Horas: 12 }
   ]);
   XLSX.utils.book_append_sheet(workbook, sheet, "Juegos");
-  const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "buffer" });
+  // Playwright requiere un Buffer de Node real; normalizamos la salida de SheetJS
+  // para evitar que setInputFiles la interprete como una cadena base64 inválida.
+  const buffer = Buffer.from(XLSX.write(workbook, { bookType: "xlsx", type: "buffer" }));
 
   await page.locator('button[data-view="admin"]').click();
   const confirmation = page.waitForEvent("dialog");
