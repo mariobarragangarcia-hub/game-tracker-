@@ -83,6 +83,8 @@ function normalizeGame(game) {
     igdbRatingCount: Number.isFinite(game.rating_count) ? game.rating_count : null,
     aggregatedRating: Number.isFinite(game.aggregated_rating) ? game.aggregated_rating : null,
     aggregatedRatingCount: Number.isFinite(game.aggregated_rating_count) ? game.aggregated_rating_count : null,
+    totalRating: Number.isFinite(game.total_rating) ? game.total_rating : null,
+    totalRatingCount: Number.isFinite(game.total_rating_count) ? game.total_rating_count : null,
     franchises: relationNames(game.franchises),
     franchise: relationNames(game.franchises)[0] || "",
     gameSeries: relationNames(game.collections)[0] || game.collection?.name || "",
@@ -94,7 +96,8 @@ function normalizeGame(game) {
     videos,
     gameEngines: relationNames(game.game_engines),
     keywords: relationNames(game.keywords),
-    gameType: normalizeGameType(game.game_type)
+    gameType: normalizeGameType(game.game_type),
+    gameStatus: typeof game.game_status === "object" ? game.game_status?.name || "" : String(game.game_status || "")
   };
 }
 
@@ -136,9 +139,9 @@ async function searchGames(query, env) {
   const body = [
     "fields id,name,cover.url,first_release_date,genres.name,platforms.name,",
     "involved_companies.developer,involved_companies.publisher,involved_companies.company.name,",
-    "summary,storyline,rating,rating_count,aggregated_rating,aggregated_rating_count,",
+    "summary,storyline,rating,rating_count,aggregated_rating,aggregated_rating_count,total_rating,total_rating_count,",
     "franchises.name,collections.name,game_modes.name,themes.name,player_perspectives.name,",
-    "age_ratings.organization.name,age_ratings.rating_category.name,websites.url,websites.type,",
+    "age_ratings.organization.name,age_ratings.rating_category.name,age_ratings.synopsis,age_ratings.rating_cover_url,websites.url,websites.type.name,game_status.name,",
     "videos.name,videos.video_id,game_engines.name,keywords.name,game_type.name;",
     `search "${safeQuery}";`,
     "where version_parent = null;",
