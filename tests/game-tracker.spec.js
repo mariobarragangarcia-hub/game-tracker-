@@ -1396,3 +1396,26 @@ test("los controles de edición usan iconos accesibles y los catálogos se puede
   await expect(companyEdit.locator("svg.edit-icon")).toBeVisible();
   await expect(companyEdit).toHaveAttribute("aria-label", /Editar/);
 });
+
+
+test("distingue visualmente el estado en las tarjetas y en la cabecera de la ficha",async({page})=>{
+ await page.goto("/");
+ const cases=[["playing","Jugando"],["paused","En pausa"],["completed","Terminado"],["dropped","Abandonado"]];
+ for(const [status,label] of cases){
+  await page.getByRole("button",{name:"Añadir juego"}).click();
+  await page.locator("#title").fill("Estado visual "+status);
+  await page.locator("#status").selectOption(status);
+  await page.getByRole("button",{name:"Guardar juego"}).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
+ }
+ await page.locator('button[data-view="library"]').click();
+ for(const [status,label] of cases){
+  const card=page.locator('.game-card[data-game-card]',{hasText:"Estado visual "+status});
+  await expect(card).toHaveClass(new RegExp("status-"+status));
+  await card.click();
+  await expect(page.locator("#detail-title")).toHaveCount(0);
+  await expect(page.locator("#detail-content .detail-title")).toHaveClass(new RegExp("status-"+status));
+  await expect(page.locator("#detail-content .status-pill")).toContainText(label);
+  await page.locator("#detail-close").click();
+ }
+});
