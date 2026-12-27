@@ -50,7 +50,7 @@ function normalizeGame(game) {
   const websites = asArray(game.websites).filter(item => item?.url).map(item => ({
     name: item.name || item.url,
     url: item.url,
-    category: item.category ?? null
+    category: item.type ?? item.category ?? null
   }));
   const videos = asArray(game.videos).filter(item => item?.video_id).map(item => ({
     name: item.name || "Vídeo",
@@ -132,8 +132,8 @@ async function searchGames(query, env) {
     "fields id,name,cover.url,first_release_date,genres.name,platforms.name,",
     "involved_companies.developer,involved_companies.publisher,involved_companies.company.name,",
     "summary,storyline,rating,rating_count,aggregated_rating,aggregated_rating_count,",
-    "franchises.name,collections.name,game_modes.name,themes.name,player_perspectives.name,");
-    "age_ratings.organization.name,age_ratings.rating_category.name,websites.url,websites.type,");
+    "franchises.name,collections.name,game_modes.name,themes.name,player_perspectives.name,",
+    "age_ratings.organization.name,age_ratings.rating_category.name,websites.url,websites.type,",
     "videos.name,videos.video_id,game_engines.name,keywords.name,game_type.name;",
     `search "${safeQuery}";`,
     "where version_parent = null;",
