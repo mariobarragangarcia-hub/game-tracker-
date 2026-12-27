@@ -320,6 +320,7 @@ async function init() {
     } catch { rankings = []; }
     if (!Array.isArray(rankings)) rankings = [];
     catalogs = mergeCatalogs(savedCatalogs);
+    normalizePlatformCatalog();
     syncLegacyCatalogs();
     names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
 
@@ -357,6 +358,7 @@ async function init() {
         if (!localSnapshot) { try { rankings = JSON.parse(localStorage.getItem("gt-rankings") || "[]"); } catch { rankings = []; } }
         if (!Array.isArray(rankings)) rankings = [];
         catalogs = mergeCatalogs(savedCatalogs);
+        normalizePlatformCatalog();
         syncLegacyCatalogs();
         names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
         if (!localSnapshot) localStorage.setItem("gt-games", JSON.stringify(games));
