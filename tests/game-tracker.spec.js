@@ -848,3 +848,38 @@ test("cancelar una importación incremental no modifica la biblioteca", async ({
   await expect(page.locator("#list .game-card .title")).toHaveText(beforeTitles);
   await expect(page.locator("#list")).not.toContainText("No debe añadirse");
 });
+
+test("guarda y recupera metadatos IGDB ampliados", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Metadatos IGDB ampliados - prueba");
+  await page.locator("details.metadata-details summary").click();
+  await page.locator("#storyline").fill("Argumento de prueba");
+  await page.locator("#aggregatedRating").fill("91.2");
+  await page.locator("#aggregatedRatingCount").fill("45");
+  await page.locator("#totalRating").fill("89.4");
+  await page.locator("#totalRatingCount").fill("250");
+  await page.locator("#ageRatings").fill("PEGI: 12");
+  await page.locator("#videos").fill("https://www.youtube.com/watch?v=abc123");
+  await page.locator("#gameEngines").fill("Unity, Unreal Engine");
+  await page.locator("#keywords").fill("metroidvania, exploración");
+  await page.locator("#gameType").fill("main_game");
+  await page.locator("#gameStatus").fill("released");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Metadatos IGDB ampliados - prueba" }).click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await page.locator("details.metadata-details summary").click();
+  await expect(page.locator("#storyline")).toHaveValue("Argumento de prueba");
+  await expect(page.locator("#aggregatedRating")).toHaveValue("91.2");
+  await expect(page.locator("#aggregatedRatingCount")).toHaveValue("45");
+  await expect(page.locator("#totalRating")).toHaveValue("89.4");
+  await expect(page.locator("#totalRatingCount")).toHaveValue("250");
+  await expect(page.locator("#ageRatings")).toHaveValue("PEGI: 12");
+  await expect(page.locator("#videos")).toHaveValue("https://www.youtube.com/watch?v=abc123");
+  await expect(page.locator("#gameEngines")).toHaveValue("Unity, Unreal Engine");
+  await expect(page.locator("#keywords")).toHaveValue("metroidvania, exploración");
+  await expect(page.locator("#gameType")).toHaveValue("main_game");
+  await expect(page.locator("#gameStatus")).toHaveValue("released");
+});
