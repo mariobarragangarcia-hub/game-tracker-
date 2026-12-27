@@ -270,3 +270,26 @@
  .bulk-edit-panel .toolbar{display:grid;grid-template-columns:1fr 1fr}
  .bulk-edit-panel .toolbar button{min-width:0;padding:10px 8px}
 }
+
+
+/* Edición coherente en toda la aplicación */
+.icon-button{appearance:none;display:inline-grid;place-items:center;flex:0 0 auto;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s,color .15s}
+.icon-button:hover{background:#29263d;border-color:var(--line);color:var(--text)}
+.icon-button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.edit-icon{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.detail-value-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.detail-value-row b{flex:1;min-width:0}
+.inline-edit-trigger{margin:0;width:34px;height:34px;min-width:34px;min-height:34px;border:1px solid var(--line);border-radius:8px}
+.inline-editor{grid-column:1/-1}
+.action-icon-button{border-color:var(--line);background:var(--panel)}
+.annex-actions .icon-button,.catalog-edit-icon{width:34px;height:34px;min-width:34px;min-height:34px;border-color:var(--line)}
+.catalog-accordion{min-width:0}
+.catalog-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;min-height:42px}
+.catalog-summary::-webkit-details-marker{display:none}
+.catalog-summary h2{margin:0;font-size:15px}
+.accordion-chevron{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;color:var(--muted);transition:transform .18s,background .18s}
+.catalog-accordion[open] .accordion-chevron{transform:rotate(180deg);background:#29263d;color:var(--text)}
+.catalog-body{padding-top:10px}
+.catalog-body .catalog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.catalog-item{align-items:center}
+@media(max-width:700px){.icon-button{width:44px;height:44px;min-width:44px;min-height:44px}.inline-edit-trigger{width:44px;height:44px;min-width:44px;min-height:44px}.annex-actions .icon-button,.catalog-edit-icon{width:44px;height:44px;min-width:44px;min-height:44px}.catalog-summary{min-height:48px}}
