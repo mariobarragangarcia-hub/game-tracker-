@@ -205,8 +205,8 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   const card = page.locator(".card", { hasText: "Juego con anexos y progreso" });
   await expect(card.locator(".game-progress")).toContainText("42%");
   await card.click();
-  await expect(page.locator('[data-detail-tab="info"]')).toHaveClass(/active/);
-  await page.locator('[data-detail-tab="play"]').click();
+  await expect(page.locator('[data-detail-tab="play"]')).toHaveClass(/active/);
+  await page.locator('[data-detail-tab="info"]').click();
   await expect(page.locator("#detail-progress")).toHaveValue("42");
   await page.locator("#detail-progress").evaluate(el => { el.value = "67"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect(page.locator("#detail-progress-value")).toHaveText("67%");
@@ -1418,4 +1418,38 @@ test("distingue visualmente el estado en las tarjetas y en la cabecera de la fic
   await expect(page.locator("#detail-content .status-pill")).toContainText(label);
   await page.locator("#detail-close").click();
  }
+});
+
+test("abre las fichas en Partida y muestra la plataforma como dato personal editable", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con plataforma personal");
+  await page.locator("#platform").selectOption("Xbox Series S");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego con plataforma personal" }).click();
+  await expect(page.locator('[data-detail-tab="play"]')).toHaveClass(/active/);
+  await expect(page.locator('[data-detail-panel="play"] [data-detail-key="platform"]')).toContainText("Xbox Series S");
+  await expect(page.locator('[data-detail-panel="info"] [data-detail-key="platform"]')).toHaveCount(0);
+  await page.locator('[data-detail-panel="play"] [data-inline-edit="platform"]').click();
+  await page.locator('[data-inline-editor="platform"] select').selectOption("PC");
+  await page.locator('[data-inline-editor="platform"] button[type="submit"]').click();
+  await expect(page.locator('[data-detail-panel="play"] [data-detail-key="platform"]')).toContainText("PC");
+});
+
+test("sincroniza y conserva en el catálogo las distribuidoras introducidas en las fichas", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con distribuidora");
+  await page.locator("#publisher").fill("Devolver Digital");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="admin"]').click();
+  const publishers = page.locator('[data-catalog-section="publishers"]');
+  await publishers.locator("summary").click();
+  await expect(publishers).toContainText("Devolver Digital");
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+  const persistedPublishers = page.locator('[data-catalog-section="publishers"]');
+  await persistedPublishers.locator("summary").click();
+  await expect(persistedPublishers).toContainText("Devolver Digital");
 });
