@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeGame, rankResults } from "../src/index.js";
+import { normalizeGame, normalizeGameType, rankResults } from "../src/index.js";
 
 test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
   const result = normalizeGame({
@@ -30,7 +30,7 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
     videos: [{ name: "Trailer", video_id: "abc123" }],
     game_engines: [{ name: "Unity" }],
     keywords: [{ name: "metroidvania" }],
-    game_type: 0
+    game_type: { id: 0, name: "Main Game" }
   });
 
   assert.equal(result.igdbId, 14593);
@@ -52,11 +52,17 @@ test("normaliza metadatos IGDB, fechas, valoraciones y relaciones", () => {
   assert.deepEqual(result.gameEngines, ["Unity"]);
 });
 
+test("normaliza el tipo de juego como relación de IGDB", () => {
+  assert.equal(normalizeGameType({ id: 0, name: "Main Game" }), "main_game");
+  assert.equal(normalizeGameType({ id: 5, name: "Mod" }), "mod");
+  assert.equal(normalizeGameType(null), "");
+});
+
 test("prioriza coincidencia exacta y juego principal en resultados", () => {
   const results = rankResults([
-    { id: 1, name: "Hollow Knight: Godmaster", game_type: 1 },
-    { id: 2, name: "Hollow Knight", game_type: { name: "main_game" } },
-    { id: 3, name: "Hollow Knight", game_type: { name: "dlc_addon" } }
+    { id: 1, name: "Hollow Knight: Godmaster", game_type: { name: "DLC Add-On" } },
+    { id: 2, name: "Hollow Knight", game_type: { name: "Main Game" } },
+    { id: 3, name: "Hollow Knight", game_type: { name: "DLC Add-On" } }
   ], "Hollow Knight");
   assert.equal(results[0].id, 2);
 });
