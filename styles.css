@@ -192,3 +192,5 @@
 @media(max-width:700px){.library-tools{gap:10px}.filter-chips{gap:6px}.filter-chip{padding:8px 10px;font-size:10px}}
 
 .detail-extra{margin:14px 0;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.detail-extra summary{cursor:pointer;font-weight:650;color:var(--text)}.detail-extra[open] summary{margin-bottom:8px}.detail-field a{color:var(--accent);text-decoration:none}.detail-field a:hover{text-decoration:underline}
+
+.igdb-bulk-panel{margin-bottom:18px}.igdb-bulk-panel .catalog-head{align-items:flex-start}.igdb-bulk-panel .catalog-head>div{min-width:0}.igdb-bulk-panel .field-help{max-width:900px;line-height:1.55}.igdb-bulk-panel #igdb-bulk-progress{min-height:20px;margin:12px 0 0}.igdb-bulk-panel #igdb-bulk-cancel{border-color:var(--line)}
