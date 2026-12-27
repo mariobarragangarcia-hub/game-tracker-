@@ -1,4 +1,5 @@
 const { test, expect } = require("@playwright/test");
+const XLSX = require("../vendor/xlsx.full.min.js");
 
 test("edita un juego y conserva los cambios después de recargar", async ({ page }) => {
   const pageErrors = [];
@@ -597,7 +598,9 @@ test("la importación incremental actualiza por título sin duplicar y conserva 
   await expect(page.locator("#list .game-card")).toHaveCount(before);
   const card = page.locator("#list .game-card", { hasText: "Hollow Knight" });
   await expect(card).toBeVisible();
-  await card.click();
+  // Pulsa el título, no el centro de la tarjeta: allí puede quedar el botón anidado de eliminar.
+  await card.locator(".title").click();
+  await expect(page.locator("#detail-dialog")).toBeVisible();
   await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#rating")).toHaveValue("9.5");
   await expect(page.locator("#notes")).toHaveValue("Uno de tus grandes favoritos. Referencia absoluta.");
@@ -642,39 +645,64 @@ test("cancelar la restauración de una copia completa no modifica juegos ni conf
 });
 
 
-test("importa un Excel XLSX real y conserva campos básicos y multigénero", async ({ page }) => {
+test("importa un Excel XLSX real y conserva campos básicos y multigénero", async ({ page, context }) => {
   await page.goto("/");
-  await page.addScriptTag({ url: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" });
-  const base64 = await page.evaluate(() => {
-    const workbook = XLSX.utils.book_new();
-    const sheet = XLSX.utils.json_to_sheet([
-      { Nombre: "Juego desde Excel", Estado: "playing", Plataforma: "Xbox Series S", Géneros: "Metroidvania;Acción", Nota: 8.5, Horas: 12 }
-    ]);
-    XLSX.utils.book_append_sheet(workbook, sheet, "Juegos");
-    const bytes = XLSX.write(workbook, { bookType: "xlsx", type: "base64" });
-    return bytes;
-  });
-
+  await page.waitForFunction(() => Boolean(window.XLSX));
+  expect(await page.locator('script[src*="xlsx.full.min.js"]').getAttribute("src")).toContain("/vendor/xlsx.full.min.js");
+  const externalRequests = [];
+  page.on("request", request => { if (!request.url().startsWith(new URL(page.url()).origin)) externalRequests.push(request.url()); });
+  await context.setOffline(true);
+  // Genera el archivo en Node para que la prueba mida la importación del navegador,
+  // no el coste de generar un XLSX dentro de Chromium.
+  const workbook = XLSX.utils.book_new();
+  const sheet = XLSX.utils.json_to_sheet([
+    { Nombre: "Juego desde Excel", Estado: "playing", Plataforma: "Xbox Series S", Géneros: "Metroidvania;Acción", Nota: 8.5, Horas: 12 }
+  ]);
+  XLSX.utils.book_append_sheet(workbook, sheet, "Juegos");
+  // Playwright requiere un Buffer de Node real; normalizamos la salida de SheetJS
+  // para evitar que setInputFiles la interprete como una cadena base64 inválida.
+  const buffer = Buffer.from(XLSX.write(workbook, { bookType: "xlsx", type: "buffer" }));
   await page.locator('button[data-view="admin"]').click();
-  const confirmation = page.waitForEvent("dialog");
+  // Acepta la confirmación de la vista previa. No dependemos del aviso temporal,
+  // que puede desaparecer antes de que Playwright lo observe.
+  page.on("dialog", dialog => dialog.accept());
   await page.locator("#import-file").setInputFiles({
     name: "biblioteca.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    buffer: Buffer.from(base64, "base64")
+    buffer
   });
-  await (await confirmation).accept();
-  await expect(page.locator("#app-notice")).toContainText("Importación completada");
   await page.locator('button[data-view="library"]').click();
   const card = page.locator("#list .game-card", { hasText: "Juego desde Excel" });
+  await expect(card).toBeVisible({ timeout: 15000 });
   await expect(card).toBeVisible();
-  await card.click();
+  console.log("[xlsx-test] tarjeta visible");
+  await card.locator(".title").click();
+  console.log("[xlsx-test] título pulsado");
+  await expect(page.locator(".detail-title")).toBeVisible();
+  console.log("[xlsx-test] ficha abierta");
   await page.getByRole("button", { name: "Editar ficha" }).click();
+  console.log("[xlsx-test] edición abierta");
+  console.log("[xlsx-test] valores del formulario", await page.locator("#status").inputValue(), await page.locator("#platform").inputValue(), await page.locator("#rating").inputValue(), await page.locator("#hours").inputValue());
   await expect(page.locator("#status")).toHaveValue("playing");
+  console.log("[xlsx-test] estado correcto");
   await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
+  console.log("[xlsx-test] plataforma correcta");
   await expect(page.locator("#rating")).toHaveValue("8.5");
+  console.log("[xlsx-test] nota correcta");
   await expect(page.locator("#hours")).toHaveValue("12");
+  console.log("[xlsx-test] horas correctas");
   await expect(page.locator('input[name="game-genre"][value="Metroidvania"]')).toBeChecked();
+  console.log("[xlsx-test] género Metroidvania correcto");
   await expect(page.locator('input[name="game-genre"][value="Acción"]')).toBeChecked();
+  console.log("[xlsx-test] género Acción correcto");
+  // Cierra el diálogo de edición antes de navegar al panel de administración.
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#dlg")).not.toBeVisible();
+  await page.locator('button[data-view="admin"]').click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator('[data-export="xlsx"]').click();
+  expect((await downloadPromise).suggestedFilename()).toBe("game-tracker-games.xlsx");
+  expect(externalRequests).toEqual([]);
 });
 
 test("exporta e importa una copia JSON completa conservando catálogo, ranking y datos de juego", async ({ page }) => {
