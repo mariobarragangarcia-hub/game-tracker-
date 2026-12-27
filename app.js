@@ -22,6 +22,7 @@ const defaultCatalogs = {
 };
 let catalogs = null;
 let rankings = [];
+let dataCleared = false;
 function mergeCatalogs(saved) {
  const result=JSON.parse(JSON.stringify(defaultCatalogs));
  if(saved&&typeof saved==="object") Object.keys(result).forEach(key=>{
@@ -42,7 +43,7 @@ function syncLegacyCatalogs() {
 function catalogItems(key,all=false){return (catalogs?.[key]||[]).filter(item=>all||item.active);}
 function catalogOptions(key,selected,empty=false){const items=(catalogs?.[key]||[]).filter(item=>item.active||item.id===selected);return (empty?'<option value="">Sin especificar</option>':"")+items.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label+(item.active?"":" (inactivo)"))+'</option>').join("");}
 function readSettings(){return new Promise((resolve,reject)=>{if(!db)return resolve(null);const r=db.transaction(SETTINGS_STORE,"readonly").objectStore(SETTINGS_STORE).get("main");r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
-function saveSettings(){return new Promise((resolve,reject)=>{const payload={id:"main",catalogs,rankings};if(!db){try{localStorage.setItem("gt-catalogs",JSON.stringify(catalogs));localStorage.setItem("gt-rankings",JSON.stringify(rankings));resolve();}catch(e){reject(e);}return;}const tx=db.transaction(SETTINGS_STORE,"readwrite");tx.objectStore(SETTINGS_STORE).put(payload);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+function saveSettings(){return new Promise((resolve,reject)=>{const payload={id:"main",catalogs,rankings,dataCleared};if(!db){try{localStorage.setItem("gt-catalogs",JSON.stringify(catalogs));localStorage.setItem("gt-rankings",JSON.stringify(rankings));resolve();}catch(e){reject(e);}return;}const tx=db.transaction(SETTINGS_STORE,"readwrite");tx.objectStore(SETTINGS_STORE).put(payload);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
 let db = null;
 let games = [];
 let view = "dashboard";
@@ -151,10 +152,11 @@ async function init() {
     db = await openDB();
     const stored = db ? await readIDB() : [];
     const legacy = readLocal();
-    const source = stored.length ? stored : legacy.length ? legacy : seed;
-    const merged = mergeStarterGames(source);
-    games = merged.games;
     const savedSettings = await readSettings();
+    try { dataCleared = savedSettings?.dataCleared === true || localStorage.getItem("gt-data-cleared") === "true"; } catch { dataCleared = savedSettings?.dataCleared === true; }
+    const source = stored.length ? stored : legacy.length ? legacy : dataCleared ? [] : seed;
+    const merged = dataCleared && !stored.length && !legacy.length ? { games: [], added: 0 } : mergeStarterGames(source);
+    games = merged.games;
     let savedCatalogs = savedSettings?.catalogs;
     if (!savedCatalogs) { try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {} }
     try { rankings = savedSettings?.rankings || JSON.parse(localStorage.getItem("gt-rankings") || "[]"); } catch { rankings = []; }
@@ -169,11 +171,13 @@ async function init() {
     if (db) db.close();
     db = null;
     const stored = readLocal();
-    games = mergeStarterGames(stored.length ? stored : seed).games;
+    try { dataCleared = localStorage.getItem("gt-data-cleared") === "true"; } catch { dataCleared = false; }
+    games = dataCleared && !stored.length ? [] : mergeStarterGames(stored.length ? stored : seed).games;
     try {
       let savedCatalogs = null; try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {}
       try { rankings = JSON.parse(localStorage.getItem("gt-rankings") || "[]"); } catch { rankings = []; }
       if (!Array.isArray(rankings)) rankings = [];
+      dataCleared = dataCleared || localStorage.getItem("gt-data-cleared") === "true";
       catalogs = mergeCatalogs(savedCatalogs);
       syncLegacyCatalogs();
       names = Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
@@ -323,6 +327,29 @@ function render() {
   );
 }
 
+async function removeEmbeddedImages(){
+ const affected=embeddedImageCount();
+ if(!affected)return showMessage("No hay imágenes incrustadas que eliminar.");
+ if(!confirm("Se eliminarán "+affected+" imágenes guardadas dentro de los datos. Las portadas con URL online se conservarán. ¿Continuar?"))return;
+ const previous=games;
+ games=games.map(game=>typeof game.cover==="string"&&/^(data:image\/|blob:)/i.test(game.cover)?{...game,cover:""}:game);
+ try{await save();render();showMessage("Se han eliminado "+affected+" imágenes incrustadas.");}
+ catch(error){games=previous;showMessage("No se pudieron eliminar las imágenes: "+error.message);}
+}
+async function clearAppCache(){
+ if(!("caches" in window))return showMessage("Este navegador no permite gestionar la caché de la aplicación.");
+ if(!confirm("Se borrarán las copias offline de Game Tracker. La aplicación volverá a descargarlas al navegar con conexión. ¿Continuar?"))return;
+ try{const keys=await caches.keys(),owned=keys.filter(key=>key.startsWith("game-tracker-"));await Promise.all(owned.map(key=>caches.delete(key)));showMessage("Caché offline borrada. Se reconstruirá al usar la aplicación online.");}
+ catch(error){showMessage("No se pudo borrar la caché: "+error.message);}
+}
+async function clearAllData(){
+ if(!confirm("ATENCIÓN: se eliminarán todos los juegos, catálogos y rankings de este dispositivo. Exporta antes una copia JSON. ¿Quieres continuar?"))return;
+ if(prompt("Para confirmar definitivamente, escribe BORRAR:")!=="BORRAR")return showMessage("Operación cancelada.");
+ const previous={games,catalogs,rankings,dataCleared};
+ games=[];catalogs=mergeCatalogs(null);rankings=[];dataCleared=true;
+ try{await save();await saveSettings();try{localStorage.setItem("gt-data-cleared","true");}catch{}names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));render();showMessage("Se han borrado todos los datos de este dispositivo.");}
+ catch(error){games=previous.games;catalogs=previous.catalogs;rankings=previous.rankings;dataCleared=previous.dataCleared;showMessage("No se pudieron borrar los datos: "+error.message);}
+}
 function parseObjectives(value, previous = []) {
   return String(value || "").split("\n").map(line => line.trim()).filter(Boolean).map(line => {
     const done = /^[✓✔xX]\s*/.test(line);
@@ -358,6 +385,17 @@ function showGameDetails(id,tab){
  '<section class="detail-panel '+(active==="notes"?"active":"")+'" data-detail-panel="notes"><h3>Reseña y notas personales</h3>'+(game.notes?'<p class="detail-notes">'+esc(game.notes)+'</p>':'<p class="muted-note">Sin notas personales.</p>')+'<button class="secondary" type="button" data-edit="'+esc(id)+'">Editar notas</button></section>';
  if(!dlg.open)dlg.showModal();
 }
+function asList(value, separators = /[|;,]/) {
+  if (Array.isArray(value)) return value;
+  if (value == null || value === "") return [];
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (!text) return [];
+    try { const parsed = JSON.parse(text); if (Array.isArray(parsed)) return parsed; } catch {}
+    return text.split(separators).map(item => item.trim()).filter(Boolean);
+  }
+  return [value];
+}
 function form(game) {
   $("#game-form").reset();
   $("#id").value = game?.id || "";
@@ -372,12 +410,12 @@ function form(game) {
   ["title", "rating", "hours", "cover", "notes", "developer", "releaseYear", "startedAt", "completedAt", "company", "publisher", "releaseDate", "summary", "igdbRating", "igdbRatingCount", "franchise", "gameSeries"].forEach((key) => {
     if (game && game[key] != null) $("#" + key).value = game[key];
   });
-  $("#genres").value = (game?.genres || []).join(", ");
-  ["gameModes","themes","playerPerspectives","platforms"].forEach(key=>{if($("#"+key))$("#"+key).value=(game?.[key]||[]).join(", ");});
-  $("#websites").value=(game?.websites||[]).map(x=>typeof x==="string"?x:(x.url||"")).join("\n");
+  $("#genres").value = asList(game?.genres).join(", ");
+  ["gameModes","themes","playerPerspectives","platforms"].forEach(key=>{if($("#"+key))$("#"+key).value=asList(game?.[key]).join(", ");});
+  $("#websites").value=asList(game?.websites).map(x=>typeof x==="string"?x:(x?.url||"")).join("\n");
   $("#progress").value = game?.progress ?? "";
-  $("#objectives").value = (game?.objectives || []).map(item => (item.done ? "✓ " : "○ ") + item.title).join("\n");
-  $("#resources").value = (game?.annexes || game?.resources || []).map(item => [item.type,item.title,item.url,item.description || ""].join(" | ")).join("\n");
+  $("#objectives").value = asList(game?.objectives).map(item => (item.done ? "✓ " : "○ ") + (item.title || item)).join("\n");
+  $("#resources").value = asList(game?.annexes || game?.resources).map(item => [item.type || "Otro",item.title || item.url || "",item.url || "",item.description || ""].join(" | ")).join("\n");
   $("#genre-options").innerHTML = catalogItems("genres").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
   $("#developer-options").innerHTML = catalogItems("developers").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
   $("#dlg").showModal();
@@ -596,10 +634,16 @@ function rankingsView() {
     (cards ? '<div class="ranking-grid">'+cards+'</div>' : '<div class="empty"><b>Aún no tienes rankings</b>Crea uno arriba. Puedes empezar con uno automático o construir tu propio top manual.</div>');
 }
 
+function storageBytes(){
+ try{return new Blob([JSON.stringify({games,catalogs,rankings})]).size;}catch{return 0;}
+}
+function formatBytes(bytes){if(bytes<1024)return bytes+" B";if(bytes<1024*1024)return (bytes/1024).toFixed(1)+" KB";return (bytes/1024/1024).toFixed(2)+" MB";}
+function embeddedImageCount(){return games.filter(game=>typeof game.cover==="string"&&/^(data:image\/|blob:)/i.test(game.cover)).length;}
 function administration() {
  const groups={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
  return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder la información de los juegos.</p>'+
  '<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>'+
+ '<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>'+
  '<div class="admin-grid">'+Object.keys(groups).map(key=>
   '<section class="panel catalog-panel"><div class="catalog-head"><h2>'+groups[key]+'</h2><button class="small" data-catalog-add="'+key+'">＋ Añadir</button></div>'+
   (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button class="small" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'">Editar</button> <button class="small" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'">'+(item.active?"Desactivar":"Activar")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</section>').join("")+'</div>';
@@ -649,7 +693,23 @@ function parseCSV(text){text=text.replace(/^\uFEFF/,"");const delimiter=detectCS
 const importAliases={title:["title","titulo","nombre","juego","game","game name","name"],status:["status","estado"],platform:["platform","plataforma","console","consola","system"],genres:["genres","generos","genero","genre","categoria","categories"],developer:["developer","desarrolladora","desarrollador","studio","estudio"],company:["company","compania","compañia"],publisher:["publisher","distribuidora","editor","publisher name"],releaseYear:["releaseyear","year","anio","año","lanzamiento"],rating:["rating","nota","valoracion","puntuacion","score"],hours:["hours","horas","played hours","tiempo jugado"],progress:["progress","progreso","avance","percent","porcentaje"],difficulty:["difficulty","dificultad"],cover:["cover","portada","image","imagen","cover url"],notes:["notes","notas","comentarios","review","resena","reseña"],summary:["summary","descripcion","description"],releaseDate:["releasedate","fecha lanzamiento"]};
 function normalizeHeader(value){return String(value??"").trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");}
 function mapImportedFields(row){const result={};for(const [key,value] of Object.entries(row||{})){const normalized=normalizeHeader(key);const target=Object.keys(importAliases).find(field=>importAliases[field].some(alias=>normalizeHeader(alias)===normalized))||key;if(result[target]===undefined||result[target]==="")result[target]=value;}return result;}
-function normalizeImportedGame(row){const g=mapImportedFields(row);Object.keys(g).forEach(k=>{if(typeof g[k]==="string"&&!g[k].trim())delete g[k];});for(const k of complexColumns)if(typeof g[k]==="string"&&g[k].trim()){try{g[k]=JSON.parse(g[k]);}catch{if(["genres","platforms","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);}}if(typeof g.genres==="string")g.genres=g.genres.split(/[|;,]/).map(x=>x.trim()).filter(Boolean);["rating","hours","progress","releaseYear","igdbRating","igdbRatingCount"].forEach(k=>{if(g[k]!=null&&Number.isFinite(Number(g[k])))g[k]=Number(g[k]);});if(!g.title||!String(g.title).trim())return null;g.title=String(g.title).trim();g.id=String(g.id||crypto.randomUUID());return g;}
+function normalizeImportedGame(row){
+ const g=mapImportedFields(row);
+ Object.keys(g).forEach(k=>{if(typeof g[k]==="string"&&!g[k].trim())delete g[k];});
+ for(const k of complexColumns)if(typeof g[k]==="string"&&g[k].trim()){
+  try{g[k]=JSON.parse(g[k]);}
+  catch{if(["genres","platforms","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);}
+ }
+ ["genres","platforms","gameModes","themes","playerPerspectives"].forEach(k=>{g[k]=asList(g[k]);});
+ g.websites=asList(g.websites).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
+ g.objectives=asList(g.objectives).map(x=>typeof x==="string"?{id:crypto.randomUUID(),title:x,done:false}:x);
+ g.annexes=asList(g.annexes||g.resources).filter(x=>x&&typeof x==="object");
+ if(!Array.isArray(g.resources)&&g.annexes.length)g.resources=g.annexes;
+ ["rating","hours","progress","releaseYear","igdbRating","igdbRatingCount"].forEach(k=>{if(g[k]!=null&&Number.isFinite(Number(g[k])))g[k]=Number(g[k]);});
+ if(!g.title||!String(g.title).trim())return null;
+ g.title=String(g.title).trim();g.id=String(g.id||crypto.randomUUID());
+ return g;
+}
 function parseTXT(text){return text.replace(/^\uFEFF/,"").split(/\r?\n/).map(line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,"").trim()).filter(Boolean).map(title=>({title}));}
 function parseXML(text){const doc=new DOMParser().parseFromString(text,"application/xml");if(doc.querySelector("parsererror"))throw Error("El XML no tiene una estructura válida.");const nodes=[...doc.querySelectorAll("game, videojuego, item")];if(!nodes.length)throw Error("El XML no contiene elementos game, videojuego o item.");return nodes.map(node=>{const row={};[...node.children].forEach(child=>{row[child.localName||child.nodeName]=child.textContent.trim();});if(!row.title&&!row.name&&!row.titulo&&!row.nombre){const attr=node.getAttribute("title")||node.getAttribute("name");if(attr)row.title=attr;}return row;});}
 async function readImportFile(file){const n=file.name.toLowerCase();if(n.endsWith(".json")||file.type==="application/json"){const p=JSON.parse(await file.text()),arr=Array.isArray(p)?p:p.games;if(!Array.isArray(arr))throw Error("El JSON no contiene una lista de juegos.");return {games:arr.map(normalizeImportedGame).filter(Boolean),backup:Array.isArray(p.games)?p:null};}if(n.endsWith(".csv")||file.type==="text/csv")return {games:parseCSV(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".txt")||file.type==="text/plain")return {games:parseTXT(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".xml")||file.type==="application/xml"||file.type==="text/xml")return {games:parseXML(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".xlsx")||n.endsWith(".xls")){await ensureXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:"array"}),sheet=wb.Sheets[wb.SheetNames[0]];if(!sheet)throw Error("El Excel no contiene ninguna hoja.");return {games:XLSX.utils.sheet_to_json(sheet,{defval:""}).map(normalizeImportedGame).filter(Boolean),backup:null};}throw Error("Formato no compatible. Usa JSON, CSV, Excel, TXT o XML.");}
@@ -746,6 +806,8 @@ document.addEventListener("click", async (event) => {
   }
   if (event.target.closest("#add")) form();
   if (event.target.closest("#close") || event.target.closest("#cancel")) $("#dlg").close();
+  const maintenance=event.target.closest("[data-maintenance]");
+  if(maintenance){if(maintenance.dataset.maintenance==="images")await removeEmbeddedImages();else if(maintenance.dataset.maintenance==="cache")await clearAppCache();else if(maintenance.dataset.maintenance==="all")await clearAllData();return;}
   const exportButton=event.target.closest("[data-export]"); if(exportButton){exportData(exportButton.dataset.export);return;}
   if (event.target.closest("#import-btn")) $("#import-file").click();
 });
