@@ -467,7 +467,7 @@ function dashboard() {
 }
 
 function normalizeLibrarySearch(value) {
-  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("es").trim();
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
 }
 function matchesLibraryQuery(game, query) {
   if (!query) return true;
@@ -475,7 +475,7 @@ function matchesLibraryQuery(game, query) {
     game.title, ...asList(game.genres), game.platform, ...asList(game.platforms),
     game.company, game.developer, game.publisher, game.notes, game.summary, game.storyline
   ].filter(Boolean).join(" "));
-  return normalizeLibrarySearch(query).split(/\\s+/).filter(Boolean).every(term => haystack.includes(term));
+  return normalizeLibrarySearch(query).split(/\s+/).filter(Boolean).every(term => haystack.includes(term));
 }
 function sortLibraryGames(items, sort) {
   const copy = [...items];
