@@ -435,17 +435,20 @@ test("permite traducir la sinopsis desde la ficha sin editar y conserva el origi
  await page.locator("#title").fill("Juego traducible");await page.locator("#summary").fill("A brave knight explores a forgotten kingdom.");
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
  await page.locator(".card",{hasText:"Juego traducible"}).click();
+ await page.locator('[data-detail-tab="info"]').click();
  await expect(page.locator("#detail-summary-translate")).toHaveText("Traducir al español");
  await page.locator("#detail-summary-translate").click();
  await expect(page.locator("#detail-summary-translation")).toContainText("Un valiente caballero explora un reino olvidado.");
  await expect(page.locator(".detail-summary").first()).toContainText("A brave knight explores a forgotten kingdom.");
  await page.reload();await page.locator('button[data-view="library"]').click();await page.locator(".card",{hasText:"Juego traducible"}).click();
+ await page.locator('[data-detail-tab="info"]').click();
  await page.locator("#detail-summary-translate").click();
  await expect(page.locator("#detail-summary-translation")).toContainText("Un valiente caballero explora un reino olvidado.");
  await page.getByRole("button",{name:"Editar ficha"}).click();
  await page.locator("#summary").fill("A different story about a brave explorer.");
  await page.getByRole("button",{name:"Guardar juego"}).click();
  await page.locator(".card",{hasText:"Juego traducible"}).click();
+ await page.locator('[data-detail-tab="info"]').click();
  await expect(page.locator("#detail-summary-translate")).toHaveText("Traducir al español");
  await expect(page.locator("#detail-summary-translation")).toBeHidden();
 });
@@ -898,6 +901,7 @@ test("guarda y recupera metadatos IGDB ampliados", async ({ page }) => {
 
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Metadatos IGDB ampliados - prueba" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
   await page.locator("details.detail-extra summary").click();
   await expect(page.locator("[data-detail-panel=info]")).toContainText("Argumento de prueba");
   await expect(page.locator("[data-detail-panel=info]")).toContainText("91.2/100");
@@ -1243,6 +1247,7 @@ test("permite editar rápidamente campos visibles de la ficha y conserva los cam
 
   await page.locator('button[data-view="library"]').click();
   await page.locator('.game-card[data-game-card]').filter({ hasText: "Edición rápida de ficha" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
 
   await page.locator('[data-inline-edit="company"]').click();
   await page.locator('[data-inline-editor="company"] input').fill("Compañía actualizada");
@@ -1259,6 +1264,7 @@ test("permite editar rápidamente campos visibles de la ficha y conserva los cam
   await page.reload();
   await page.locator('button[data-view="library"]').click();
   await page.locator('.game-card[data-game-card]').filter({ hasText: "Edición rápida de ficha" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
   await expect(page.locator('[data-detail-key="company"] [data-detail-value]')).toHaveText("Compañía actualizada");
   await page.locator('[data-detail-tab="play"]').click();
   await expect(page.locator('[data-detail-key="status"] [data-detail-value]')).toHaveText("Terminado");
@@ -1371,6 +1377,7 @@ test("los controles de edición usan iconos accesibles y los catálogos se puede
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".game-card", { hasText: "Juego de iconos de edición" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
   const editCard = page.getByRole("button", { name: "Editar ficha" });
   await expect(editCard.locator("svg.edit-icon")).toBeVisible();
   await expect(editCard).toHaveText("");
