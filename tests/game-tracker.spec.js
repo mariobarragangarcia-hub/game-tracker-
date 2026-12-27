@@ -1355,6 +1355,7 @@ test("los controles de edición usan iconos accesibles y los catálogos se puede
   const fieldEdit = page.locator('[data-inline-edit="company"]');
   await expect(fieldEdit.locator("svg.edit-icon")).toBeVisible();
   await expect(fieldEdit).toHaveAttribute("aria-label", "Editar Compañía");
+  await page.locator("#detail-close").click();
 
   await page.locator('button[data-view="admin"]').click();
   const sections = page.locator(".catalog-accordion");
