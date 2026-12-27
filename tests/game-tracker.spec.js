@@ -578,3 +578,65 @@ test("rechaza títulos duplicados dentro del mismo archivo antes de confirmar",a
  await page.locator('button[data-view="library"]').click();
  await expect(page.locator("#list .game-card",{hasText:"Juego repetido"})).toHaveCount(0);
 });
+
+
+test("la importación incremental actualiza por título sin duplicar y conserva campos personales ausentes", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  const before = await page.locator("#list .game-card").count();
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "actualizacion.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("title,rating\\nHOLLOW KNIGHT,9.5")
+  });
+  await (await confirmation).accept();
+  await expect(page.locator("#app-notice")).toContainText("1 actualizados");
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator("#list .game-card")).toHaveCount(before);
+  const card = page.locator("#list .game-card", { hasText: "Hollow Knight" });
+  await expect(card).toBeVisible();
+  await card.click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await expect(page.locator("#rating")).toHaveValue("9.5");
+  await expect(page.locator("#notes")).toContainText("Uno de tus grandes favoritos");
+});
+
+test("cancelar la restauración de una copia completa no modifica juegos ni configuración", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  const beforeTitles = await page.locator("#list .game-card .title").allTextContents();
+  await page.locator('button[data-view="admin"]').click();
+  const backup = {
+    version: 3,
+    exportedAt: "2026-12-27T00:00:00.000Z",
+    games: [{ id: "cancelled-restore", title: "No debe restaurarse", status: "playing" }],
+    catalogs: {
+      statuses: [
+        { id: "untracked", label: "Sin estado", active: true },
+        { id: "backlog", label: "Pendiente", active: true },
+        { id: "wishlist", label: "En deseados", active: true },
+        { id: "playing", label: "Jugando", active: true },
+        { id: "paused", label: "En pausa", active: true },
+        { id: "completed", label: "Terminado", active: true },
+        { id: "dropped", label: "Abandonado", active: true }
+      ],
+      platforms: [], genres: [], developers: [], publishers: [], difficulties: [], tags: []
+    },
+    rankings: []
+  };
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "copia-que-se-cancelara.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await (await confirmation).dismiss();
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator("#list .game-card .title")).toHaveText(beforeTitles);
+  await expect(page.locator("#list")).not.toContainText("No debe restaurarse");
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator("#list .game-card .title")).toHaveText(beforeTitles);
+});
