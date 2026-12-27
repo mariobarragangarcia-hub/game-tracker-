@@ -642,7 +642,7 @@ test("cancelar la restauración de una copia completa no modifica juegos ni conf
 });
 
 
-test("importa un Excel XLSX real y conserva campos básicos y multigénero", async ({ page }) => {
+test("importa un Excel XLSX real y conserva campos básicos y multigénero", async ({ page, context }) => {
   await page.goto("/");
   await page.waitForFunction(() => Boolean(window.XLSX));
   expect(await page.locator('script[src*="xlsx.full.min.js"]').getAttribute("src")).toContain("/vendor/xlsx.full.min.js");
