@@ -662,21 +662,17 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   const buffer = Buffer.from(XLSX.write(workbook, { bookType: "xlsx", type: "buffer" }));
 
   await page.locator('button[data-view="admin"]').click();
-  // Acepta la confirmación si la importación llega a la vista previa.
-  // Después comprobamos el aviso: si el parser falla, Playwright muestra el error real
-  // en lugar de quedarse esperando 30 segundos un diálogo que nunca aparece.
-  page.once("dialog", dialog => dialog.accept());
+  // Acepta la confirmación de la vista previa. No dependemos del aviso temporal,
+  // que puede desaparecer antes de que Playwright lo observe.
+  page.on("dialog", dialog => dialog.accept());
   await page.locator("#import-file").setInputFiles({
     name: "biblioteca.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer
   });
-  await page.waitForFunction(() => {
-    const notice = document.querySelector("#app-notice");
-    return Boolean(notice && !notice.hidden && notice.textContent.includes("Importación completada"));
-  }, null, { timeout: 10000 });
   await page.locator('button[data-view="library"]').click();
   const card = page.locator("#list .game-card", { hasText: "Juego desde Excel" });
+  await expect(card).toBeVisible({ timeout: 15000 });
   await expect(card).toBeVisible();
   await card.click();
   await page.getByRole("button", { name: "Editar ficha" }).click();
