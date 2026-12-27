@@ -933,8 +933,7 @@ async function importData(file) {
     names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
     games = [...map.values()];
     syncLegacyCatalogs();
-    await save();
-    await saveSettings();
+    await saveSnapshot();
     render();
     showMessage("Importación completada: " + added + " nuevos y " + updated + " actualizados.");
   } catch (error) {
