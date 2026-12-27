@@ -4,11 +4,13 @@ test("el service worker sirve la aplicación desde caché al navegar sin conexi�
   await page.goto("/");
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await expect(page.locator("#heading")).toHaveText("Resumen");
+  await expect.poll(() => page.evaluate(() => window.XLSX?.version)).toBe("0.18.5");
 
   await context.setOffline(true);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#heading")).toHaveText("Resumen");
   await expect(page.locator("#add")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.XLSX?.version)).toBe("0.18.5");
 });
 
 test("un recurso inexistente sin conexión no recibe el HTML de la aplicación", async ({ page, context }) => {
