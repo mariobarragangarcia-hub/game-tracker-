@@ -700,11 +700,13 @@ function normalizeImportedGame(row){
   try{g[k]=JSON.parse(g[k]);}
   catch{if(["genres","platforms","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);}
  }
- ["genres","platforms","gameModes","themes","playerPerspectives"].forEach(k=>{g[k]=asList(g[k]);});
- g.websites=asList(g.websites).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
- g.objectives=asList(g.objectives).map(x=>typeof x==="string"?{id:crypto.randomUUID(),title:x,done:false}:x);
- g.annexes=asList(g.annexes||g.resources).filter(x=>x&&typeof x==="object");
- if(!Array.isArray(g.resources)&&g.annexes.length)g.resources=g.annexes;
+ ["genres","platforms","gameModes","themes","playerPerspectives"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
+ if(g.websites!==undefined)g.websites=asList(g.websites).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
+ if(g.objectives!==undefined)g.objectives=asList(g.objectives).map(x=>typeof x==="string"?{id:crypto.randomUUID(),title:x,done:false}:x);
+ if(g.annexes!==undefined||g.resources!==undefined){
+  g.annexes=asList(g.annexes||g.resources).filter(x=>x&&typeof x==="object");
+  if(!Array.isArray(g.resources)&&g.annexes.length)g.resources=g.annexes;
+ }
  ["rating","hours","progress","releaseYear","igdbRating","igdbRatingCount"].forEach(k=>{if(g[k]!=null&&Number.isFinite(Number(g[k])))g[k]=Number(g[k]);});
  if(!g.title||!String(g.title).trim())return null;
  g.title=String(g.title).trim();g.id=String(g.id||crypto.randomUUID());
