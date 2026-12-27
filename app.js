@@ -831,13 +831,125 @@ function embeddedImageCount(){return games.filter(game=>typeof game.cover==="str
 function administration() {
  const groups={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
  return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder la información de los juegos.</p>'+
+ '<section class="panel igdb-bulk-panel"><div class="catalog-head"><div><h2>Actualizar fichas online</h2><p class="muted-note">Consulta IGDB para renovar metadatos de los juegos de tu biblioteca.</p></div><span class="muted-note">'+games.length+' juegos</span></div><p class="field-help">Se actualizan únicamente datos de catálogo: portada, desarrolladora, compañía, distribuidora, lanzamiento, géneros, plataformas, sinopsis, valoraciones IGDB y otros metadatos. Se conservan tus datos personales: estado, consola elegida, nota, horas, progreso, dificultad, fechas de partida, objetivos, notas, anexos y Game Pass. Solo se aplican resultados con coincidencia exacta de título o ID IGDB; los campos que IGDB no devuelva no se borran.</p><div class="toolbar"><button class="primary" id="igdb-bulk-start" '+(games.length?'':'disabled')+'>Actualizar biblioteca</button><button class="secondary" id="igdb-bulk-cancel" hidden>Cancelar</button></div><p id="igdb-bulk-progress" class="search-status" role="status" aria-live="polite">La actualización se ejecutará con conexión a Internet.</p></section>'+
  '<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>'+
  '<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>'+
  '<div class="admin-grid">'+Object.keys(groups).map(key=>
   '<section class="panel catalog-panel"><div class="catalog-head"><h2>'+groups[key]+'</h2><button class="small" data-catalog-add="'+key+'">＋ Añadir</button></div>'+
   (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button class="small" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'">Editar</button> <button class="small" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'">'+(item.active?"Desactivar":"Activar")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</section>').join("")+'</div>';
 }
-async function catalogAction(action,key,id) {
+async let bulkIGDBCancelled = false;
+function normalizeIGDBTitle(value) {
+ return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
+}
+function mergeIGDBMetadata(existing, online) {
+ const updated={...existing};
+ const developer=asList(online.developers)[0];
+ const fields={
+  igdbId:online.igdbId,
+  developer:developer,
+  company:online.company||developer,
+  publisher:online.publisher,
+  releaseYear:online.releaseYear,
+  releaseDate:online.releaseDate,
+  genres:asList(online.genres),
+  cover:online.cover,
+  summary:online.summary,
+  storyline:online.storyline,
+  igdbRating:online.igdbRating,
+  igdbRatingCount:online.igdbRatingCount,
+  aggregatedRating:online.aggregatedRating,
+  aggregatedRatingCount:online.aggregatedRatingCount,
+  totalRating:online.totalRating,
+  totalRatingCount:online.totalRatingCount,
+  franchise:online.franchise,
+  gameSeries:online.gameSeries,
+  gameModes:asList(online.gameModes),
+  themes:asList(online.themes),
+  playerPerspectives:asList(online.playerPerspectives),
+  platforms:asList(online.platforms),
+  ageRatings:Array.isArray(online.ageRatings)?online.ageRatings:[],
+  videos:Array.isArray(online.videos)?online.videos:[],
+  websites:Array.isArray(online.websites)?online.websites:[],
+  gameEngines:asList(online.gameEngines),
+  keywords:asList(online.keywords),
+  gameType:online.gameType,
+  gameStatus:online.gameStatus
+ };
+ for(const [key,value] of Object.entries(fields)){
+  const present=Array.isArray(value)?value.length>0:value!==undefined&&value!==null&&value!=="";
+  if(present)updated[key]=value;
+ }
+ if(fields.summary && fields.summary!==existing.summary){
+  updated.summaryOriginal=fields.summary;
+  if(existing.summaryEs && existing.summaryTranslatedFrom===existing.summary) {
+   updated.summaryEs="";
+   updated.summaryTranslatedFrom="";
+  }
+ }
+ updated.updatedAt=new Date().toISOString();
+ return updated;
+}
+async function refreshIGDBLibrary() {
+ const button=$("#igdb-bulk-start"),cancel=$("#igdb-bulk-cancel"),progress=$("#igdb-bulk-progress");
+ if(!button||button.disabled)return;
+ const eligible=games.filter(game=>String(game.title||"").trim());
+ if(!eligible.length)return showMessage("No hay juegos con título para consultar.");
+ if(!confirm("Se consultarán "+eligible.length+" juegos en IGDB. Se actualizarán metadatos online, sin modificar tus datos de partida. La operación requiere conexión y puede tardar. ¿Continuar?"))return;
+ bulkIGDBCancelled=false;
+ button.disabled=true;button.textContent="Actualizando…";cancel.hidden=false;
+ let processed=0,updatedCount=0,notFound=0,errors=0;
+ let working=games.map(game=>({...game}));
+ let committed=games;
+ try{
+  for(const game of eligible){
+   if(bulkIGDBCancelled)break;
+   processed++;
+   progress.textContent="Consultando "+processed+" de "+eligible.length+": "+game.title;
+   try{
+    const response=await fetch(IGDB_API_URL+"/search?q="+encodeURIComponent(game.title),{headers:{"Accept":"application/json"}});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Error HTTP "+response.status);
+    const results=Array.isArray(data.results)?data.results:[];
+    const match=game.igdbId
+      ?results.find(item=>String(item.igdbId)===String(game.igdbId))
+      :results.find(item=>normalizeIGDBTitle(item.title)===normalizeIGDBTitle(game.title));
+    if(!match){notFound++;continue;}
+    const index=working.findIndex(item=>item.id===game.id);
+    if(index<0)continue;
+    working[index]=mergeIGDBMetadata(working[index],match);
+    updatedCount++;
+    for(const genre of asList(match.genres)){
+     if(!catalogItems("genres",true).some(item=>item.label.toLocaleLowerCase("es")===String(genre).toLocaleLowerCase("es")))
+      catalogs.genres.push({id:String(genre),label:String(genre),active:true});
+    }
+   }catch(error){errors++;console.warn("No se pudo actualizar desde IGDB:",game.title,error);}
+   if(processed%8===0){
+    games=working;
+    await save();
+    committed=working.map(item=>({...item}));
+   }
+   if(processed<eligible.length&&!bulkIGDBCancelled)await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  games=working;
+  await save();
+  await saveSettings();
+  render();
+  const stopped=bulkIGDBCancelled?" · cancelada por el usuario":"";
+  showMessage("Actualización IGDB: "+updatedCount+" actualizadas, "+notFound+" sin coincidencia y "+errors+" errores"+stopped+".");
+  progress.textContent="Proceso finalizado: "+processed+" de "+eligible.length+" consultados. "+updatedCount+" actualizados, "+notFound+" sin coincidencia y "+errors+" errores."+ (bulkIGDBCancelled?" Se guardaron los cambios completados.":"");
+ }catch(error){
+  games=committed;
+  try{await save();}catch(saveError){console.error("No se pudo guardar el último lote confirmado.",saveError);}
+  progress.textContent="Proceso detenido. Se han conservado los lotes guardados. "+error.message;
+  showMessage("La actualización se detuvo: "+error.message);
+ }finally{
+  bulkIGDBCancelled=false;
+  if($("#igdb-bulk-start")){$("#igdb-bulk-start").disabled=false;$("#igdb-bulk-start").textContent="Actualizar biblioteca";}
+  if($("#igdb-bulk-cancel"))$("#igdb-bulk-cancel").hidden=true;
+ }
+}
+function catalogAction(action,key,id) {
  const list=catalogs[key]||[];const item=list.find(x=>x.id===id);
  if(action==="add"||action==="edit"){
   const value=prompt(action==="add"?"Nombre del nuevo valor:":"Nuevo nombre:",item?.label||"");if(value===null)return;
@@ -1121,6 +1233,8 @@ document.addEventListener("click", async (event) => {
   }
   if (event.target.closest("#add")) form();
   if (event.target.closest("#close") || event.target.closest("#cancel")) $("#dlg").close();
+  if(event.target.closest("#igdb-bulk-start")){await refreshIGDBLibrary();return;}
+  if(event.target.closest("#igdb-bulk-cancel")){bulkIGDBCancelled=true;event.target.disabled=true;event.target.textContent="Cancelando…";return;}
   const maintenance=event.target.closest("[data-maintenance]");
   if(maintenance){if(maintenance.dataset.maintenance==="images")await removeEmbeddedImages();else if(maintenance.dataset.maintenance==="cache")await clearAppCache();else if(maintenance.dataset.maintenance==="all")await clearAllData();return;}
   const exportButton=event.target.closest("[data-export]"); if(exportButton){exportData(exportButton.dataset.export);return;}
