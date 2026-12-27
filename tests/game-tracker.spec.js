@@ -1005,20 +1005,23 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await expect(page.locator('[data-igdb-bulk-game="not-selected"]')).not.toBeChecked();
 });
 
-test("los filtros IGDB no seleccionan registros automáticamente y las acciones masivas respetan los visibles", async ({ page }) => {
+test("los filtros IGDB no seleccionan automáticamente y la selección se limita a los registros marcados", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 15 visibles");
   await page.locator("#igdb-bulk-filter-status").selectOption("playing");
-  await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).toHaveCount(2);
-  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 2 visibles");
+  await page.locator("#igdb-bulk-filter-genre").selectOption("Metroidvania");
+  await page.locator("#igdb-bulk-filter-platform").selectOption("Sin especificar");
+  await page.locator("#igdb-bulk-filter-query").fill("Aeterna");
+  await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).toHaveCount(1);
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 1 visibles");
   await page.locator("#igdb-bulk-select-visible").click();
-  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("2 seleccionados · 2 visibles");
-  await page.locator("#igdb-bulk-filter-status").selectOption("completed");
-  await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).toHaveCount(2);
-  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("2 seleccionados · 2 visibles");
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("1 seleccionados · 1 visibles");
+  await page.locator("#igdb-bulk-filter-query").fill("Cuphead");
+  await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).toHaveCount(0);
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("1 seleccionados · 0 visibles");
   await page.locator("#igdb-bulk-clear-selection").click();
-  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 2 visibles");
+  await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 0 visibles");
   await expect(page.locator("#igdb-bulk-start")).toBeDisabled();
 });
 
