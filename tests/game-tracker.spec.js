@@ -379,8 +379,7 @@ test("mantenimiento elimina imágenes incrustadas pero conserva portadas online"
 test("borrar todos los datos no vuelve a insertar los juegos de ejemplo",async({page})=>{
  await page.goto("/");
  await page.getByRole("button",{name:/Administración/}).click();
- page.once("dialog",dialog=>dialog.accept());
- page.once("dialog",dialog=>dialog.accept("BORRAR"));
+ page.on("dialog",dialog=>dialog.type()==="prompt" ? dialog.accept("BORRAR") : dialog.accept());
  await page.locator('[data-maintenance="all"]').click();
  await expect(page.locator("#app-notice")).toContainText("Se han borrado todos los datos");
  await page.reload();
