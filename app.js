@@ -17,7 +17,7 @@ const defaultCatalogs = {
  statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"wishlist",label:"En deseados",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
  platforms: ["Sin especificar","Xbox Series S","Xbox","PC","PlayStation","Nintendo Switch","Otra"].map(label=>({id:label,label,active:true})),
  genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
- developers: [], publishers: [],
+ developers: [], companies: [], publishers: [],
  difficulties: [{id:"easy",label:"Fácil",active:true},{id:"normal",label:"Normal",active:true},{id:"hard",label:"Difícil",active:true},{id:"very-hard",label:"Muy difícil",active:true}],
  tags: []
 };
@@ -32,17 +32,18 @@ function mergeCatalogs(saved) {
  return result;
 }
 function syncLegacyCatalogs() {
- const add=(key,id,label)=>{if(!id)return;const list=catalogs[key]||(catalogs[key]=[]);if(!list.some(item=>item.id===id))list.push({id,label:label||id,active:true});};
+ const add=(key,id,label)=>{if(!id)return;const list=catalogs[key]||(catalogs[key]=[]);const normalized=String(label||id).trim().toLocaleLowerCase("es");if(!list.some(item=>item.id===id||String(item.label||"").trim().toLocaleLowerCase("es")===normalized))list.push({id,label:label||id,active:true});};
  games.forEach(game=>{
   add("statuses",game.status||"untracked",names[game.status]||game.status||"Sin estado");
   add("platforms",game.platform,game.platform);
   (Array.isArray(game.genres)?game.genres:[]).forEach(value=>add("genres",value,value));
   add("developers",game.developer,game.developer);
-  add("developers",game.company,game.company);
+  add("companies",game.company,game.company);
   add("publishers",game.publisher,game.publisher);
  });
 }
 function catalogItems(key,all=false){return (catalogs?.[key]||[]).filter(item=>all||item.active);}
+function catalogLabel(key,value){const text=String(value||"").trim();if(!text)return "";const normalized=text.toLocaleLowerCase("es");const item=(catalogs?.[key]||[]).find(entry=>entry.id.toLocaleLowerCase("es")===normalized||entry.label.toLocaleLowerCase("es")===normalized);return item?.label||text;}
 function catalogOptions(key,selected,empty=false){const items=(catalogs?.[key]||[]).filter(item=>item.active||item.id===selected);return (empty?'<option value="">Sin especificar</option>':"")+items.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label+(item.active?"":" (inactivo)"))+'</option>').join("");}
 function readSettings(){return new Promise((resolve,reject)=>{if(!db)return resolve(null);const r=db.transaction(SETTINGS_STORE,"readonly").objectStore(SETTINGS_STORE).get("main");r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
 async function saveSettings() {
@@ -455,7 +456,8 @@ function statistics() {
     ? '<div class="status-chart"><div class="status-donut" role="img" aria-label="Distribución de juegos por estado" style="background:conic-gradient(' + statusSegments.join(",") + ')"><div><strong>' + games.length + '</strong><span>juegos</span></div></div><div class="status-legend">' + statusEntries.map((entry,index) => '<div><i style="background:' + statusPalette[index % statusPalette.length] + '"></i><span>' + esc(entry[0]) + '</span><b>' + entry[1] + '</b></div>').join("") + '</div></div>'
     : '<p class="muted-note">Todavía no hay estados registrados.</p>';
   const genres = countBy((game) => asList(game.genres));
-  const developers = countBy((game) => [...new Set([game.company, game.developer].filter(Boolean))]);
+  const developers = countBy((game) => game.developer ? [catalogLabel("developers",game.developer)] : []);
+  const companies = countBy((game) => game.company ? [catalogLabel("companies",game.company)] : []);
   const publishers = countBy((game) => game.publisher ? [game.publisher] : []);
   const platforms = countBy((game) => [...new Set([...asList(game.platforms), game.platform].filter(value => value && value !== "Sin especificar"))]);
   const difficulties = countBy((game) => game.difficulty ? [{easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"}[game.difficulty] || game.difficulty] : []);
@@ -475,7 +477,8 @@ function statistics() {
     '<div class="statistics-grid">' +
     '<div class="panel"><h2>Distribución por estado</h2>' + statusChart + '</div>' +
     panel("Géneros", genres, "Añade géneros a tus juegos.", Math.max(8,genres.length), true) +
-    panel("Compañías / desarrolladoras", developers, "Añade desarrolladoras a tus juegos.") +
+    panel("Compañías", companies, "Añade compañías a tus juegos.") +
+    panel("Desarrolladoras", developers, "Añade desarrolladoras a tus juegos.") +
     panel("Distribuidoras", publishers, "Añade distribuidoras a tus juegos.") +
     panel("Consolas y plataformas", platforms, "Añade plataformas a tus juegos.") +
     panel("Dificultad", difficulties, "No hay dificultades registradas.") +
@@ -592,6 +595,7 @@ function form(game) {
   $("#objectives").value = asList(game?.objectives).map(item => (item.done ? "✓ " : "○ ") + (item.title || item)).join("\n");
   $("#resources").value = asList(game?.annexes || game?.resources).map(item => [item.type || "Otro",item.title || item.url || "",item.url || "",item.description || ""].join(" | ")).join("\n");
   $("#developer-options").innerHTML = catalogItems("developers").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
+  $("#company-options").innerHTML = catalogItems("companies").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
   $("#dlg").showModal();
 }
 
@@ -829,7 +833,7 @@ function storageBytes(){
 function formatBytes(bytes){if(bytes<1024)return bytes+" B";if(bytes<1024*1024)return (bytes/1024).toFixed(1)+" KB";return (bytes/1024/1024).toFixed(2)+" MB";}
 function embeddedImageCount(){return games.filter(game=>typeof game.cover==="string"&&/^(data:image\/|blob:)/i.test(game.cover)).length;}
 function administration() {
- const groups={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
+ const groups={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
  return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder la información de los juegos.</p>'+
  '<section class="panel igdb-bulk-panel"><div class="catalog-head"><div><h2>Actualizar fichas online</h2><p class="muted-note">Consulta IGDB para renovar metadatos de los juegos de tu biblioteca.</p></div><span class="muted-note">'+games.length+' juegos</span></div><p class="field-help">Se actualizan únicamente datos de catálogo: portada, desarrolladora, compañía, distribuidora, lanzamiento, géneros, plataformas, sinopsis, valoraciones IGDB y otros metadatos. Se conservan tus datos personales: estado, consola elegida, nota, horas, progreso, dificultad, fechas de partida, objetivos, notas, anexos y Game Pass. Solo se aplican resultados con coincidencia exacta de título o ID IGDB; los campos que IGDB no devuelva no se borran.</p><div class="toolbar"><button class="primary" id="igdb-bulk-start" '+(games.length?'':'disabled')+'>Actualizar biblioteca</button><button class="secondary" id="igdb-bulk-cancel" hidden>Cancelar</button></div><p id="igdb-bulk-progress" class="search-status" role="status" aria-live="polite">La actualización se ejecutará con conexión a Internet.</p></section>'+
  '<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>'+
@@ -953,16 +957,20 @@ async function refreshIGDBLibrary() {
 }
 async function catalogAction(action,key,id) {
  const list=catalogs[key]||[];const item=list.find(x=>x.id===id);
+ let previousLabel=null;let changedGames=[];
  if(action==="add"||action==="edit"){
   const value=prompt(action==="add"?"Nombre del nuevo valor:":"Nuevo nombre:",item?.label||"");if(value===null)return;
   const label=value.trim();if(!label)return showMessage("El nombre no puede estar vacío.");
-  if(list.some(x=>x.label.toLowerCase()===label.toLowerCase()&&x.id!==id))return showMessage("Ese valor ya existe.");
-  if(action==="add"){let newId=label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(key==="statuses"){const base=newId||"estado";newId=base;let n=2;while(list.some(x=>x.id===newId))newId=base+"-"+n++;}else newId=label;list.push({id:newId,label,active:true});}else item.label=label;
+  if(list.some(x=>x.label.toLocaleLowerCase("es")===label.toLocaleLowerCase("es")&&x.id!==id))return showMessage("Ese valor ya existe.");
+  if(action==="add"){let newId=label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(key==="statuses"){const base=newId||"estado";newId=base;let n=2;while(list.some(x=>x.id===newId))newId=base+"-"+n++;}else newId=label;list.push({id:newId,label,active:true});}
+  else {previousLabel=item.label;if(key==="companies"){const oldNames=new Set([String(item.id),String(item.label)].map(value=>value.toLocaleLowerCase("es")));changedGames=games.filter(game=>oldNames.has(String(game.company||"").toLocaleLowerCase("es")));changedGames.forEach(game=>game.company=label);}item.label=label;}
  }else if(item){
   if(item.active&&key==="statuses"&&games.some(g=>g.status===id)&&!confirm("Hay juegos con este estado. Se desactivará, pero seguirá conservado en sus fichas. ¿Continuar?"))return;
+  if(item.active&&key==="companies"&&games.some(game=>String(game.company||"").toLocaleLowerCase("es")===String(item.label).toLocaleLowerCase("es"))&&!confirm("Hay juegos asociados a esta compañía. Se desactivará en el catálogo, pero no se eliminará de sus fichas. ¿Continuar?"))return;
   item.active=!item.active;
  }
- try{await saveSettings();names=Object.fromEntries(catalogItems("statuses",true).map(x=>[x.id,x.label]));render();showMessage("Catálogo actualizado.");}catch(e){showMessage("No se pudo guardar: "+e.message);}
+ try{if(changedGames.length)await save();await saveSettings();names=Object.fromEntries(catalogItems("statuses",true).map(x=>[x.id,x.label]));render();showMessage("Catálogo actualizado.");}
+ catch(e){if(previousLabel!==null&&item){changedGames.forEach(game=>game.company=previousLabel);item.label=previousLabel;try{await save();await saveSettings();}catch(rollbackError){console.error("No se pudo completar la reversión del cambio de compañía.",rollbackError);}}showMessage("No se pudo guardar: "+e.message);}
 }
 function showMessage(message) {
   let notice = $("#app-notice");

@@ -939,10 +939,13 @@ test("incluye compañías y plataformas múltiples en las estadísticas", async 
   await (await confirmation).accept();
 
   await page.locator('button[data-view="statistics"]').click();
-  const companyPanel = page.locator(".panel", { hasText: "Compañías / desarrolladoras" });
+  const companyPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
+  const developerPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
   const platformPanel = page.locator(".panel", { hasText: "Consolas y plataformas" });
-  await expect(companyPanel).toContainText("Desarrolladora de prueba");
   await expect(companyPanel).toContainText("Compañía de prueba");
+  await expect(companyPanel).not.toContainText("Desarrolladora de prueba");
+  await expect(developerPanel).toContainText("Desarrolladora de prueba");
+  await expect(developerPanel).not.toContainText("Compañía de prueba");
   await expect(platformPanel).toContainText("Xbox Series S");
   await expect(platformPanel).toContainText("PC");
 });
@@ -1009,4 +1012,66 @@ test("la actualización masiva IGDB renueva metadatos y conserva los datos perso
   await expect(page.locator("#notes")).toHaveValue("Mi análisis personal");
   await expect(page.locator("#objectives")).toHaveValue("✓ Derrotar al jefe");
   await expect(page.locator("#gamepass-status")).toHaveValue("unchecked");
+});
+
+
+test("administra compañías por separado y las estadísticas las distinguen de las desarrolladoras", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Administración/ }).click();
+
+  page.once("dialog", dialog => dialog.accept("Compañía de prueba"));
+  await page.locator('[data-catalog-add="companies"]').click();
+  await expect(page.locator(".catalog-item", { hasText: "Compañía de prueba" })).toBeVisible();
+
+  await page.getByRole("button", { name: "＋ Añadir juego" }).click();
+  await page.locator("#title").fill("Juego de compañía diferenciada");
+  await page.locator("#developer").fill("Estudio desarrollador");
+  await page.locator("#company").fill("Compañía de prueba");
+  await expect(page.locator("#company")).toHaveAttribute("list", "company-options");
+  await expect(page.locator("#company-options option[value='Compañía de prueba']")).toHaveCount(1);
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.reload();
+  await page.getByRole("button", { name: /Estadísticas/ }).click();
+  const companyPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
+  const developerPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
+  await expect(companyPanel).toContainText("Compañía de prueba");
+  await expect(companyPanel).toContainText("1");
+  await expect(developerPanel).toContainText("Estudio desarrollador");
+  await expect(developerPanel).not.toContainText("Compañía de prueba");
+
+  await page.getByRole("button", { name: /Administración/ }).click();
+  page.once("dialog", dialog => dialog.accept("Compañía renombrada"));
+  await page.locator('[data-catalog-edit="companies"]').click();
+  await expect(page.locator(".catalog-item", { hasText: "Compañía renombrada" })).toBeVisible();
+  await page.locator('button[data-view="statistics"]').click();
+  await expect(page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) })).toContainText("Compañía renombrada");
+});
+
+
+test("inicia los catálogos de desarrolladoras, compañías y distribuidoras con los juegos existentes", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "catalogos-iniciales.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify([{
+      id: "catalog-seed-test",
+      title: "Juego para sembrar catálogos",
+      developer: "Estudio inicial",
+      company: "Compañía inicial",
+      publisher: "Distribuidora inicial"
+    }]))
+  });
+  await (await confirmation).accept();
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+
+  const developerGroup = page.locator(".catalog-panel").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
+  const companyGroup = page.locator(".catalog-panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
+  const publisherGroup = page.locator(".catalog-panel").filter({ has: page.locator("h2", { hasText: "Distribuidoras" }) });
+  await expect(developerGroup).toContainText("Estudio inicial");
+  await expect(companyGroup).toContainText("Compañía inicial");
+  await expect(publisherGroup).toContainText("Distribuidora inicial");
 });
