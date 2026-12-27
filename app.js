@@ -491,9 +491,12 @@ function render() {
   const titles = { dashboard: "Resumen", library: "Mi biblioteca", rankings: "Rankings", statistics: "Estadísticas", admin:"Administración" };
   $("#heading").textContent = titles[view];
   $("#content").innerHTML = view === "dashboard" ? dashboard() : view === "library" ? library() : view === "rankings" ? rankingsView() : view === "statistics" ? statistics() : administration();
-  document.querySelectorAll("[data-view]").forEach((button) =>
-    button.classList.toggle("active", button.dataset.view === view)
-  );
+  document.querySelectorAll("[data-view]").forEach((button) => {
+    const active = button.dataset.view === view;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
 }
 
 async function removeEmbeddedImages(){
