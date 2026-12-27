@@ -77,8 +77,8 @@ function syncLegacyCatalogs() {
  });
 }
 function catalogItems(key,all=false){return (catalogs?.[key]||[]).filter(item=>all||item.active);}
-function normalizeCatalogText(value){return String(value||"").trim().replace(/\\s+/g," ").toLocaleLowerCase("es");}
-function catalogLabel(key,value){const text=String(value||"").trim().replace(/\\s+/g," ");if(!text)return "";const normalized=normalizeCatalogText(text);const item=(catalogs?.[key]||[]).find(entry=>normalizeCatalogText(entry.id)===normalized||normalizeCatalogText(entry.label)===normalized);return item?.label||text;}
+function normalizeCatalogText(value){return String(value||"").trim().replace(/\s+/g," ").toLocaleLowerCase("es");}
+function catalogLabel(key,value){const text=String(value||"").trim().replace(/\s+/g," ");if(!text)return "";const normalized=normalizeCatalogText(text);const item=(catalogs?.[key]||[]).find(entry=>normalizeCatalogText(entry.id)===normalized||normalizeCatalogText(entry.label)===normalized);return item?.label||text;}
 function catalogOptions(key,selected,empty=false){const items=(catalogs?.[key]||[]).filter(item=>item.active||item.id===selected);return (empty?'<option value="">Sin especificar</option>':"")+items.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label+(item.active?"":" (inactivo)"))+'</option>').join("");}
 function readSettings(){return new Promise((resolve,reject)=>{if(!db)return resolve(null);const r=db.transaction(SETTINGS_STORE,"readonly").objectStore(SETTINGS_STORE).get("main");r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
 async function saveSettings() {
@@ -524,7 +524,7 @@ function statistics() {
   collectionGames.forEach(game=>{
    const unique=new Map();
    (selector(game)||[]).forEach(value=>{
-    const label=String(value||"").trim().replace(/\\s+/g," ");
+    const label=String(value||"").trim().replace(/\s+/g," ");
     if(!label)return;
     const key=normalizeCatalogText(label);
     if(!unique.has(key))unique.set(key,label);
@@ -582,6 +582,7 @@ function render() {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
+  if(view==="admin")syncAdminMoveButtons();
 }
 
 async function removeEmbeddedImages(){
@@ -1161,7 +1162,7 @@ document.addEventListener("dragend",()=>{
 });
 function administration() {
  const groups={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
- return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder la información de los juegos.</p>'+
+ return '<p class="admin-intro">Administra los valores de tus fichas. Desactiva los antiguos sin perder información. Arrastra las secciones o usa las flechas para cambiar su orden.</p>'+
  igdbBulkPanel()+
  '<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>'+
  '<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>'+
