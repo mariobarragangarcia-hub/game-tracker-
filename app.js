@@ -1284,7 +1284,7 @@ function getAdminSectionOrder(){
  }catch{}
  const legacyOrder=saved.filter(key=>Object.hasOwn(ADMIN_CATALOG_GROUPS,key));
  const hasGlobalOrder=saved.some(key=>["bulk-update","import-export","maintenance","duplicates"].includes(key));
- if(!hasGlobalOrder)return ["bulk-update","import-export","maintenance","duplicates",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
+ if(!hasGlobalOrder)return ["bulk-update","import-export","maintenance","duplicates","catalog-diagnostics",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
  return [...saved,...valid.filter(key=>!saved.includes(key))];
 }
 function persistAdminSectionOrder(){
