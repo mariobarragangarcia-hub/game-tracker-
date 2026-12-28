@@ -2116,3 +2116,37 @@ test("agrupa alias de consolas, incluye plataformas sin asignar y conserva intac
   });
   expect(savedPlatforms).toEqual(["Super Nintendo Entertainment System", "Sega Genesis"]);
 });
+
+
+test("sincroniza los sliders de nota y progreso con los campos numéricos del formulario y persiste la nota en la ficha", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con sliders");
+  await page.locator("#rating-slider").evaluate(el => { el.value = "8.7"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await expect(page.locator("#rating")).toHaveValue("8.7");
+  await page.locator("#progress-slider").evaluate(el => { el.value = "64"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await expect(page.locator("#progress")).toHaveValue("64");
+  await page.locator("#rating").fill("9.2");
+  await expect(page.locator("#rating-slider")).toHaveValue("9.2");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego con sliders" }).click();
+  await expect(page.locator("#detail-rating")).toHaveValue("9.2");
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await expect(page.locator("#rating-slider")).toHaveValue("9.2");
+  await expect(page.locator("#progress-slider")).toHaveValue("64");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+
+  await page.locator("#detail-rating").evaluate(el => {
+    el.value = "8.4";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(page.locator("#app-notice")).toContainText("Valoración guardada: 8.4/10.");
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego con sliders" }).click();
+  await expect(page.locator("#detail-rating")).toHaveValue("8.4");
+  await expect(page.locator("#detail-rating-value")).toHaveText("8.4/10");
+});

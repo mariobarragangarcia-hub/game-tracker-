@@ -49,6 +49,7 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | LIB-005 | Mostrar en el resumen los juegos en curso | IMPLEMENTADO — validar en uso | Comprobar el comportamiento final con la biblioteca real. |
 | LIB-006 | Evitar que una operación de metadatos sobrescriba datos personales | VERIFICADO en pruebas de flujos concretos | Debe seguir siendo una regla transversal y tener regresión. |
 | LIB-007 | Mantener una experiencia adaptable a ordenador y móvil | IMPLEMENTADO — validar en uso | Revisar especialmente iPhone y acceso como aplicación web. |
+| LIB-008 | Introducir la valoración personal y el progreso mediante sliders en el formulario y en la ficha | EN IMPLEMENTACIÓN | Valoración: 0–10 con paso 0,1; progreso: 0–100 con paso 1. Mantener el valor numérico visible, sincronizar controles, validar límites y persistir sin modificar otros datos del juego. |
 
 # 2. Resumen, estadísticas y rankings
 

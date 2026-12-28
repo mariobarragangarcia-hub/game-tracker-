@@ -153,6 +153,8 @@
 .detail-field{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}
 .detail-field small{display:block;color:var(--muted);margin-bottom:5px}.detail-field b{display:block;overflow-wrap:anywhere;font-weight:600}
 .progress-slider{width:100%;accent-color:var(--accent);margin:12px 0;cursor:pointer}
+.slider-field{display:grid;gap:6px;min-width:0}
+.form-range-slider{display:block;width:100%;accent-color:var(--accent);margin:9px 0 3px;cursor:pointer;touch-action:pan-y}
 .progress-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
 .annex-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.annex-heading h3{margin:0 0 5px}
 .annex-form{padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0}.annex-form[hidden]{display:none}
