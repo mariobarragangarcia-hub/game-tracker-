@@ -1405,6 +1405,7 @@ function renderCatalogDiagnostics(){
 }
 function administration(){
  const sections={
+  "catalog-diagnostics":()=>catalogDiagnosticsPanel(),
   "bulk-update":()=>igdbBulkPanel(),
   duplicates:()=>duplicateReviewPanel(),
   "import-export":()=>'<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>',
