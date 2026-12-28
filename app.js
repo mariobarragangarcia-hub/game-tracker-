@@ -132,7 +132,7 @@ function setStatsFilter(type,value) {
 }
 function statFilterLabel(filter) {
  if(!filter)return "";
- const labels={status:"Estado",genre:"Género",company:"Compañía",developer:"Desarrolladora",publisher:"Distribuidora",platform:"Plataforma",difficulty:"Dificultad",completedYear:"Año de finalización",ratingBand:"Valoración",rated:"Juegos valorados",hasHours:"Juegos con horas",collection:"Colección"};
+ const labels={status:"Estado",genre:"Género",company:"Compañía",developer:"Desarrolladora",publisher:"Distribuidora",platform:"Plataforma",playedPlatform:"Plataforma jugada",supportedPlatform:"Plataforma compatible",difficulty:"Dificultad",completedYear:"Año de finalización",ratingBand:"Valoración",rated:"Juegos valorados",hasHours:"Juegos con horas",collection:"Colección"};
  return (labels[filter.type]||"Filtro")+": "+(filter.type==="status"?(names[filter.value]||filter.value):filter.value);
 }
 function statValues(game,type) {
@@ -142,6 +142,8 @@ function statValues(game,type) {
  if(type==="developer")return game.developer?[catalogLabel("developers",game.developer)]:[];
  if(type==="publisher")return game.publisher?[catalogLabel("publishers",game.publisher)]:[];
  if(type==="platform")return [...new Set([game.platform,...asList(game.platforms)].filter(Boolean).map(normalizePlatform))].filter(value=>value!=="Sin especificar");
+ if(type==="playedPlatform")return game.platform&&normalizePlatform(game.platform)!=="Sin especificar"?[normalizePlatform(game.platform)]:[];
+ if(type==="supportedPlatform")return [...new Set(asList(game.platforms).map(normalizePlatform).filter(value=>value&&value!=="Sin especificar"))];
  if(type==="difficulty")return game.difficulty?[({easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"})[game.difficulty]||game.difficulty]:[];
  if(type==="completedYear")return game.status==="completed"&&game.completedAt?[game.completedAt.slice(0,4)]:[];
  if(type==="ratingBand"){if(game.rating==null)return [];const rating=Number(game.rating);return [rating>=9?"9–10":rating>=7?"7–8,9":rating>=5?"5–6,9":"0–4,9"];}
@@ -524,28 +526,34 @@ function library() {
     '<p class="muted-note" id="library-result-count">'+filtered.length+' juegos encontrados</p><div id="list" class="grid">'+filtered.map(card).join("")+'</div>';
 }
 
+const STATS_PANEL_ORDER_KEY="gt-stat-panel-order";
+const STATS_PANEL_COLLAPSED_KEY="gt-stat-panel-collapsed";
+function readStatsPanelOrder(){try{const value=JSON.parse(localStorage.getItem(STATS_PANEL_ORDER_KEY)||"[]");return Array.isArray(value)?value.filter((key,index)=>typeof key==="string"&&value.indexOf(key)===index):[];}catch{return [];}}
+function readStatsPanelCollapsed(){try{const value=JSON.parse(localStorage.getItem(STATS_PANEL_COLLAPSED_KEY)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{};}catch{return {};}}
+function statsPanel(key,title,content){
+ const collapsed=readStatsPanelCollapsed()[key]===true;
+ return '<section class="panel stats-panel" data-stat-panel="'+esc(key)+'"><div class="stats-panel-header"><h2>'+esc(title)+'</h2><div class="stats-panel-actions"><button type="button" class="stats-panel-action" data-stat-move="up" aria-label="Mover '+esc(title)+' hacia arriba" title="Mover hacia arriba">↑</button><button type="button" class="stats-panel-action" data-stat-move="down" aria-label="Mover '+esc(title)+' hacia abajo" title="Mover hacia abajo">↓</button><button type="button" class="stats-panel-action stats-collapse-action" data-stat-toggle="'+esc(key)+'" aria-expanded="'+(!collapsed)+'" aria-controls="stats-body-'+esc(key)+'">'+(collapsed?'Mostrar':'Ocultar')+'</button></div></div><div class="stats-panel-body" id="stats-body-'+esc(key)+'"'+(collapsed?' hidden':'')+'>'+content+'</div></section>';
+}
+function applyStatsPanelOrder(){const grid=document.querySelector(".statistics-grid");if(!grid)return;const panels=[...grid.querySelectorAll("[data-stat-panel]")],byKey=new Map(panels.map(panel=>[panel.dataset.statPanel,panel])),saved=readStatsPanelOrder(),ordered=[...saved.filter(key=>byKey.has(key)),...panels.map(panel=>panel.dataset.statPanel).filter(key=>!saved.includes(key))];ordered.forEach(key=>{const panel=byKey.get(key);if(panel)grid.append(panel);});}
+function persistStatsPanelOrder(){const grid=document.querySelector(".statistics-grid");if(!grid)return;try{localStorage.setItem(STATS_PANEL_ORDER_KEY,JSON.stringify([...grid.querySelectorAll("[data-stat-panel]")].map(panel=>panel.dataset.statPanel)));}catch(error){console.warn("No se pudo guardar el orden de estadísticas.",error);showMessage("No se pudo guardar el orden de estadísticas: "+error.message);}}
+function syncStatsMoveButtons(){const panels=[...document.querySelectorAll(".statistics-grid > [data-stat-panel]")];panels.forEach((panel,index)=>{const up=panel.querySelector('[data-stat-move="up"]'),down=panel.querySelector('[data-stat-move="down"]');if(up)up.disabled=index===0;if(down)down.disabled=index===panels.length-1;});}
+function moveStatsPanel(panel,direction){if(!panel||!panel.parentElement)return;const sibling=direction==="up"?panel.previousElementSibling:panel.nextElementSibling;if(!sibling)return;if(direction==="up")panel.parentElement.insertBefore(panel,sibling);else panel.parentElement.insertBefore(sibling,panel);persistStatsPanelOrder();syncStatsMoveButtons();}
+
 function statistics() {
  const collectionGames=games.filter(game=>game.status!=="wishlist");
  const countBy=(selector)=>{
   const counts=new Map();
   collectionGames.forEach(game=>{
    const unique=new Map();
-   (selector(game)||[]).forEach(value=>{
-    const label=String(value||"").trim().replace(/\s+/g," ");
-    if(!label)return;
-    const key=normalizeCatalogText(label);
-    if(!unique.has(key))unique.set(key,label);
-   });
-   unique.forEach((label,key)=>{
-    const entry=counts.get(key)||{label,count:0};
-    entry.count+=1;counts.set(key,entry);
-   });
+   (selector(game)||[]).forEach(value=>{const label=String(value||"").trim().replace(/\s+/g," ");if(!label)return;const key=normalizeCatalogText(label);if(!unique.has(key))unique.set(key,label);});
+   unique.forEach((label,key)=>{const entry=counts.get(key)||{label,count:0};entry.count+=1;counts.set(key,entry);});
   });
   return [...counts.values()].map(entry=>[entry.label,entry.count]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"es"));
  };
- const panel=(title,entries,emptyText,type,limit=8)=>{
+ const panel=(key,title,entries,emptyText,type,limit=8)=>{
   const rows=entries.slice(0,limit),max=Math.max(1,...rows.map(entry=>entry[1]));
-  return '<div class="panel"><h2>'+title+'</h2>'+(rows.length?rows.map(entry=>'<button type="button" class="distribution-row stat-row-button" data-stat-filter="'+esc(type)+'" data-stat-value="'+esc(entry[0])+'"'+(type==="genre"?' data-genre-filter="'+esc(entry[0])+'"':"")+' aria-label="Ver juegos: '+esc(entry[0])+'"><span class="distribution-label"><span>'+esc(entry[0])+'</span><b>'+entry[1]+'</b></span><span class="bar"><span style="width:'+(entry[1]/max*100)+'%"></span></span></button>').join(""):'<p class="muted-note">'+emptyText+'</p>')+'</div>';
+  const content=rows.length?rows.map(entry=>'<button type="button" class="distribution-row stat-row-button" data-stat-filter="'+esc(type)+'" data-stat-value="'+esc(entry[0])+'"'+(type==="genre"?' data-genre-filter="'+esc(entry[0])+'"':"")+' aria-label="Ver juegos: '+esc(entry[0])+'"><span class="distribution-label"><span>'+esc(entry[0])+'</span><b>'+entry[1]+'</b></span><span class="bar"><span style="width:'+(entry[1]/max*100)+'%"></span></span></button>').join(""):'<p class="muted-note">'+emptyText+'</p>';
+  return statsPanel(key,title,content);
  };
  const statusEntries=Object.keys(names).map(key=>[key,games.filter(game=>(game.status||"untracked")===key).length]).filter(entry=>entry[1]>0).sort((a,b)=>b[1]-a[1]);
  const statusPalette=["#60a5fa","#a1a1aa","#fbbf24","#4ade80","#f87171","#a78bfa","#5eead4","#fb923c"];
@@ -556,7 +564,8 @@ function statistics() {
  const developers=countBy(game=>game.developer?[catalogLabel("developers",game.developer)]:[]);
  const companies=countBy(game=>game.company?[catalogLabel("companies",game.company)]:[]);
  const publishers=countBy(game=>game.publisher?[catalogLabel("publishers",game.publisher)]:[]);
- const platforms=countBy(game=>[...new Set([game.platform,...asList(game.platforms)].filter(Boolean).map(normalizePlatform))].filter(value=>value!=="Sin especificar"));
+ const playedPlatforms=countBy(game=>game.platform&&normalizePlatform(game.platform)!=="Sin especificar"?[normalizePlatform(game.platform)]:[]);
+ const supportedPlatforms=countBy(game=>asList(game.platforms).map(normalizePlatform).filter(value=>value&&value!=="Sin especificar"));
  const difficulties=countBy(game=>game.difficulty?[({easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"})[game.difficulty]||game.difficulty]:[]);
  const completedYears=countBy(game=>game.status==="completed"&&game.completedAt?[game.completedAt.slice(0,4)]:[]);
  const rated=collectionGames.filter(game=>game.rating!=null&&Number.isFinite(Number(game.rating)));
@@ -568,15 +577,17 @@ function statistics() {
  '<button type="button" class="overview-card stat-overview-link" data-stat-filter="rated" data-stat-value="Valorados"><small>VALORACIÓN MEDIA</small><strong>'+average+'<em>/10</em></strong><span>'+rated.length+' valorados · Ver juegos</span></button>'+
  '<button type="button" class="overview-card stat-overview-link" data-stat-filter="hasHours" data-stat-value="Con horas registradas"><small>HORAS REGISTRADAS</small><strong>'+totalHours.toFixed(1)+'<em>h</em></strong><span>Ver juegos con horas</span></button>'+
  '<button type="button" class="overview-card stat-overview-link" data-stat-filter="status" data-stat-value="completed"><small>COMPLETADOS</small><strong>'+collectionGames.filter(game=>game.status==="completed").length+'</strong><span>Ver juegos completados</span></button></div>';
- return overview+'<div class="statistics-grid"><div class="panel"><h2>Distribución por estado</h2>'+statusChart+'</div>'+
- panel("Géneros",genres,"Añade géneros a tus juegos.","genre",Math.max(8,genres.length))+
- panel("Compañías",companies,"Añade compañías a tus juegos.","company")+
- panel("Desarrolladoras",developers,"Añade desarrolladoras a tus juegos.","developer")+
- panel("Distribuidoras",publishers,"Añade distribuidoras a tus juegos.","publisher")+
- panel("Consolas y plataformas",platforms,"Añade plataformas a tus juegos.","platform",Math.max(8,platforms.length))+
- panel("Dificultad",difficulties,"No hay dificultades registradas.","difficulty")+
- panel("Completados por año",completedYears,"Añade fechas de finalización.","completedYear")+
- panel("Tus valoraciones",ratedBands,"Todavía no has valorado juegos.","ratingBand",4)+'</div>';
+ return overview+'<div class="statistics-grid">'+
+ statsPanel("status","Distribución por estado",statusChart)+
+ panel("genres","Géneros",genres,"Añade géneros a tus juegos.","genre",Math.max(8,genres.length))+
+ panel("companies","Compañías",companies,"Añade compañías a tus juegos.","company")+
+ panel("developers","Desarrolladoras",developers,"Añade desarrolladoras a tus juegos.","developer")+
+ panel("publishers","Distribuidoras",publishers,"Añade distribuidoras a tus juegos.","publisher")+
+ panel("played-platforms","Plataforma jugada",playedPlatforms,"Registra la plataforma principal en la ficha de cada juego.","playedPlatform",Math.max(8,playedPlatforms.length))+
+ panel("supported-platforms","Plataformas compatibles",supportedPlatforms,"IGDB todavía no aporta plataformas compatibles para tus juegos.","supportedPlatform",Math.max(8,supportedPlatforms.length))+
+ panel("difficulties","Dificultad",difficulties,"No hay dificultades registradas.","difficulty")+
+ panel("completed-years","Completados por año",completedYears,"Añade fechas de finalización.","completedYear")+
+ panel("ratings","Tus valoraciones",ratedBands,"Todavía no has valorado juegos.","ratingBand",4)+'</div>';
 }
 
 function render() {
@@ -590,6 +601,7 @@ function render() {
     else button.removeAttribute("aria-current");
   });
   if(view==="admin")syncAdminMoveButtons();
+  if(view==="statistics"){applyStatsPanelOrder();syncStatsMoveButtons();}
 }
 
 async function removeEmbeddedImages(){
@@ -1772,6 +1784,16 @@ document.addEventListener("click", async (event) => {
   if(event.target.closest("[data-duplicate-restore]")){await restoreDuplicateMergeBackup();return;}
   const duplicateMerge=event.target.closest("[data-duplicate-merge]");
   if(duplicateMerge){await executeDuplicateMerge(duplicateMerge.dataset.duplicateA,duplicateMerge.dataset.duplicateB);return;}
+  const statsToggle=event.target.closest("[data-stat-toggle]");
+  if(statsToggle){
+   const key=statsToggle.dataset.statToggle,collapsed=readStatsPanelCollapsed(),next=statsToggle.getAttribute("aria-expanded")==="true";
+   collapsed[key]=next;
+   try{localStorage.setItem(STATS_PANEL_COLLAPSED_KEY,JSON.stringify(collapsed));}catch(error){return showMessage("No se pudo guardar el estado del panel: "+error.message);}
+   const body=document.getElementById("stats-body-"+key);if(body)body.hidden=next;
+   statsToggle.setAttribute("aria-expanded",String(!next));statsToggle.textContent=next?"Mostrar":"Ocultar";return;
+  }
+  const statsMove=event.target.closest("[data-stat-move]");
+  if(statsMove){moveStatsPanel(statsMove.closest("[data-stat-panel]"),statsMove.dataset.statMove);return;}
   const adminMove=event.target.closest("[data-admin-move]");
   if(adminMove){moveAdminSection(adminMove.closest("[data-admin-section]"),adminMove.dataset.adminMove);return;}
   if(event.target.closest("#bulk-edit-preview")){bulkEditPreviewAction();return;}

@@ -60,9 +60,9 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | STA-004 | Añadir otras estadísticas útiles cuando aporten valor | PENDIENTE | Evitar gráficos decorativos o redundantes. |
 | STA-005 | Usar gráficos de barras o sectores cuando ayuden a interpretar datos | IMPLEMENTADO — validar en uso | No convertir toda estadística en un gráfico. |
 | STA-006 | Permitir pulsar una distribución estadística para filtrar la biblioteca | VERIFICADO en pruebas | PR #40. |
-| STA-007 | Permitir plegar y desplegar cada bloque estadístico | PENDIENTE | Mantener visibles los indicadores principales y permitir compactar secciones para reducir desplazamiento. |
-| STA-008 | Permitir ordenar los bloques estadísticos y conservar el orden elegido | PENDIENTE | Reutilizar un patrón sencillo y usable en móvil; persistir la preferencia localmente. |
-| STA-009 | Mostrar una distribución de juegos por plataforma jugada | PENDIENTE | Contar la plataforma principal registrada en cada ficha, no todas las plataformas de metadatos IGDB; permitir filtrar la biblioteca desde cada resultado. |
+| STA-007 | Permitir plegar y desplegar cada bloque estadístico | VERIFICADO EN CI — pendiente de despliegue | Controles accesibles por panel; estado plegado recordado localmente. |
+| STA-008 | Permitir ordenar los bloques estadísticos y conservar el orden elegido | VERIFICADO EN CI — pendiente de despliegue | Botones arriba/abajo accesibles y persistencia local; sin depender de arrastrar en móvil. |
+| STA-009 | Mostrar una distribución de juegos por plataforma jugada | VERIFICADO EN CI — pendiente de despliegue | Panel «Plataforma jugada» cuenta solo game.platform; panel independiente «Plataformas compatibles» cuenta game.platforms de IGDB. Ambos filtran la biblioteca. |
 | RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
 
 # 3. Catálogos y relaciones de datos
@@ -172,7 +172,7 @@ La revisión de `app.js` y de las pruebas actuales confirma que los catálogos u
 | IGDB-003 | Mantener credenciales fuera del frontend | PENDIENTE de auditoría | Las credenciales deben residir en el Worker/servidor, nunca en el código cliente. |
 | IGDB-004 | Desplegar y probar el Worker IGDB v2 con el servicio real | PENDIENTE | El código del Worker superó comprobaciones de CI, pero el despliegue real y la conexión deben validarse. |
 | IGDB-005 | Mejorar la calidad y consistencia de los metadatos | PENDIENTE | Depende en parte de la auditoría de catálogos. |
-| IGDB-006 | Recuperar y guardar las distribuidoras devueltas por IGDB | IMPLEMENTADO EN PR — pendiente de CI | El Worker actual no solicitaba el rol publisher ni lo devolvía; la aplicación ya tiene mapeo para guardarlo. No afecta a juegos existentes ni hace backfill automáticamente. |
+| IGDB-006 | Recuperar y guardar las distribuidoras devueltas por IGDB | VERIFICADO EN CI — pendiente de despliegue Cloudflare | El Worker solicita y normaliza el rol publisher; la aplicación ya puede guardarlo. No afecta a juegos existentes ni hace backfill automáticamente. |
 
 # 7. Integración Xbox
 
@@ -268,6 +268,10 @@ Estas funcionalidades están aplazadas hasta estabilizar la aplicación actual.
 | 28-12-2026 | Este documento | Registro maestro de requisitos y estado | En incorporación al repositorio |
 
 ## 14. Próximos pasos acordados
+
+La corrección del mapeo de distribuidoras está fusionada en `main` (PR #51) y ha superado CI. Falta desplegar el Worker `game-tracker-api` en Cloudflare y comprobar una búsqueda real.
+
+Las mejoras STA-007, STA-008 y STA-009 están implementadas y han superado CI en la PR #50; falta fusionarlas y desplegar la aplicación.
 
 La corrección del mapeo de distribuidoras está en la rama `fix/igdb-publisher-metadata`; requiere CI y despliegue controlado del Worker `game-tracker-api` para afectar a búsquedas reales.
 
