@@ -1376,6 +1376,8 @@ function normalizeImportedGame(row){
   catch{if(["genres","platforms","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else if(k==="videos")g[k]=g[k].split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url}));else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
  }
  ["genres","platforms","gameModes","themes","playerPerspectives","gameEngines","keywords","ageRatings","videos"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
+ if(g.platform)g.platform=normalizePlatform(g.platform);
+ if(g.platforms!==undefined)g.platforms=[...new Set(asList(g.platforms).map(normalizePlatform).filter(Boolean))];
  if(g.websites!==undefined)g.websites=asList(g.websites).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
  if(g.videos!==undefined)g.videos=asList(g.videos).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
  if(g.objectives!==undefined)g.objectives=asList(g.objectives).map(x=>typeof x==="string"?{id:crypto.randomUUID(),title:x,done:false}:x).filter(x=>x&&typeof x==="object"&&typeof x.title==="string");
