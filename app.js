@@ -2,6 +2,7 @@ const $ = (selector) => document.querySelector(selector);
 const DB_NAME = "gt-db";
 const STORE_NAME = "games";
 const SETTINGS_STORE = "settings";
+const BACKUP_STORE_NAME = "mergeBackups";
 const STORAGE_MODE_KEY = "gt-storage-mode";
 const IGDB_API_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev";
 let names = {
@@ -191,10 +192,11 @@ const seed = [
 function openDB() {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) return resolve(null);
-    const request = indexedDB.open(DB_NAME, 2);
+    const request = indexedDB.open(DB_NAME, 3);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
       if (!request.result.objectStoreNames.contains(SETTINGS_STORE)) request.result.createObjectStore(SETTINGS_STORE, { keyPath: "id" });
+      if (!request.result.objectStoreNames.contains(BACKUP_STORE_NAME)) request.result.createObjectStore(BACKUP_STORE_NAME, { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("No se pudo abrir la base de datos."));
@@ -788,6 +790,8 @@ async function submit(event) {
   if (updated.resources.some(item => !isSafeExternalUrl(item.url))) {
     return showMessage("Hay una URL no válida. Utiliza una dirección http o https completa.");
   }
+  const possibleDuplicate=findDuplicateMatchForGame(updated,old?.id);
+  if(possibleDuplicate&&!confirm("POSIBLE DUPLICADO\n\n«"+updated.title+"» se parece a «"+possibleDuplicate.game.title+"» ("+possibleDuplicate.reason+").\n\nPuedes revisar las fichas desde Administración → Revisar duplicados. ¿Quieres añadirlo de todas formas?"))return;
   const previous = games, previousCatalogs = JSON.parse(JSON.stringify(catalogs));
   games = old ? games.map((game) => game.id === id ? updated : game) : [...games, updated];
   syncLegacyCatalogs();
@@ -1119,8 +1123,155 @@ function igdbBulkPanel() {
  '<div id="bulk-update-manual-panel" hidden><div class="bulk-edit-target"><label>Campo que quieres cambiar<select id="bulk-edit-field">'+fields+'</select></label><label>Nuevo valor<span id="bulk-edit-value-wrap">'+bulkEditValueControl("status")+'</span></label></div><div id="bulk-edit-array-operation-wrap" class="bulk-edit-target" hidden><label>Operación sobre la lista<select id="bulk-edit-array-operation"><option value="replace">Sustituir la lista completa</option><option value="add">Añadir este valor</option><option value="remove">Quitar este valor</option></select></label></div><div class="toolbar"><button type="button" class="secondary" id="bulk-edit-preview">Vista previa</button><button type="button" class="primary" id="bulk-edit-apply" disabled>Aplicar cambios</button></div><div id="bulk-edit-preview-result" class="bulk-edit-preview" hidden aria-live="polite"></div><p class="field-help">Solo se modifica el campo elegido. En géneros y plataformas puedes sustituir la lista, añadir un valor o quitarlo. En los demás campos se reemplaza el valor existente. La operación afecta exclusivamente a los juegos marcados.</p></div></section>';
 }
 const ADMIN_SECTION_ORDER_KEY="gt-admin-section-order";
+
+function cloneGameValue(value){return value===undefined?undefined:JSON.parse(JSON.stringify(value));}
+function duplicateTitleKey(value){
+ let text=String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
+ const parts=text.split(" "),last=parts[parts.length-1];
+ const romanValues={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10,xi:11,xii:12,xiii:13,xiv:14,xv:15,xvi:16,xvii:17,xviii:18,xix:19,xx:20};
+ if(last&&romanValues[last])parts[parts.length-1]=String(romanValues[last]);
+ return parts.join(" ");
+}
+
+function duplicateMatchReason(a,b){
+ const aIgdb=String(a.igdbId||"").trim(),bIgdb=String(b.igdbId||"").trim();
+ if(aIgdb&&bIgdb&&aIgdb===bIgdb)return {score:100,reason:"Mismo identificador IGDB"};
+ const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
+ const ta=normalize(a.title),tb=normalize(b.title);
+ if(!ta||!tb)return null;
+ if(ta===tb)return {score:98,reason:"Título equivalente tras normalizar espacios, signos y mayúsculas"};
+ if(duplicateTitleKey(ta)===duplicateTitleKey(tb))return {score:94,reason:"Posible variante de numeración romana y arábiga"};
+ return null;
+}
+function findDuplicateMatchForGame(game,excludeId){
+ return games.filter(existing=>String(existing.id)!==String(excludeId||game.id))
+  .map(existing=>({game:existing,...(duplicateMatchReason(game,existing)||{})}))
+  .filter(match=>match.score)
+  .sort((a,b)=>b.score-a.score)[0]||null;
+}
+
+function findDuplicateCandidates(){
+ const pairs=new Map(),addPair=(a,b,score,reason)=>{
+  if(a.id===b.id)return;
+  const ids=[String(a.id),String(b.id)].sort(),key=ids.join("::"),old=pairs.get(key);
+  if(!old||score>old.score)pairs.set(key,{a,b,score,reason});
+ };
+ for(let i=0;i<games.length;i++)for(let j=i+1;j<games.length;j++){
+  const a=games[i],b=games[j],aIgdb=String(a.igdbId||"").trim(),bIgdb=String(b.igdbId||"").trim();
+  if(aIgdb&&bIgdb&&aIgdb===bIgdb){addPair(a,b,100,"Mismo identificador IGDB");continue;}
+  const ta=String(a.title||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
+  const tb=String(b.title||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
+  if(!ta||!tb)continue;
+  if(ta===tb)addPair(a,b,98,"Título equivalente tras normalizar espacios, signos y mayúsculas");
+  else if(duplicateTitleKey(ta)===duplicateTitleKey(tb))addPair(a,b,94,"Posible variante de numeración romana y arábiga");
+ }
+ return [...pairs.values()].sort((x,y)=>y.score-x.score||String(x.a.title).localeCompare(String(y.a.title),"es"));
+}
+function duplicateFieldLabel(key){
+ const labels={title:"Título",status:"Estado",platform:"Plataforma principal",platforms:"Otras plataformas",genres:"Géneros",developer:"Desarrolladora",company:"Compañía",publisher:"Distribuidora",rating:"Valoración personal",hours:"Horas jugadas",progress:"Progreso",notes:"Notas personales",objectives:"Objetivos",annexes:"Anexos",resources:"Recursos",cover:"Portada",summary:"Sinopsis",summaryEs:"Sinopsis traducida",igdbId:"ID de IGDB",releaseYear:"Año de lanzamiento",releaseDate:"Fecha de lanzamiento",difficulty:"Dificultad",startedAt:"Fecha de inicio",completedAt:"Fecha de finalización",gamePassStatus:"Estado de Game Pass"};
+ return labels[key]||key;
+}
+function duplicateValueEmpty(value){return value===undefined||value===null||value===""||(Array.isArray(value)&&value.length===0);}
+function duplicateValuesEqual(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function duplicateConflicts(primary,secondary){
+ const keys=new Set([...Object.keys(primary),...Object.keys(secondary)]);
+ return [...keys].filter(key=>!["id","title","createdAt","updatedAt"].includes(key)&&!Array.isArray(primary[key])&&!Array.isArray(secondary[key])&&!duplicateValueEmpty(primary[key])&&!duplicateValueEmpty(secondary[key])&&!duplicateValuesEqual(primary[key],secondary[key]));
+}
+function mergeDuplicateRecord(primary,secondary,choices={}){
+ const merged={...cloneGameValue(secondary),...cloneGameValue(primary)};
+ const keys=new Set([...Object.keys(primary),...Object.keys(secondary)]);
+ for(const key of keys){
+  const p=primary[key],s=secondary[key];
+  if(duplicateValueEmpty(p)&&!duplicateValueEmpty(s)){merged[key]=cloneGameValue(s);continue;}
+  if(Array.isArray(p)||Array.isArray(s)){
+   const combined=[...(Array.isArray(p)?p:[]),...(Array.isArray(s)?s:[])],seen=new Set();
+   merged[key]=combined.filter(item=>{const signature=JSON.stringify(item);if(seen.has(signature))return false;seen.add(signature);return true;});
+   continue;
+  }
+  if(!duplicateValueEmpty(p)&&!duplicateValueEmpty(s)&&!duplicateValuesEqual(p,s)&&choices[key]==="secondary")merged[key]=cloneGameValue(s);
+ }
+ const attachments=[...(Array.isArray(primary.annexes)?primary.annexes:[]),...(Array.isArray(primary.resources)?primary.resources:[]),...(Array.isArray(secondary.annexes)?secondary.annexes:[]),...(Array.isArray(secondary.resources)?secondary.resources:[])];
+ const attachmentMap=new Map();attachments.forEach(item=>{const key=JSON.stringify(item);if(!attachmentMap.has(key))attachmentMap.set(key,item);});
+ if(attachmentMap.size){merged.annexes=[...attachmentMap.values()];merged.resources=[...attachmentMap.values()];}
+ merged.id=primary.id;merged.title=primary.title;
+ merged.createdAt=[primary.createdAt,secondary.createdAt].filter(Boolean).sort()[0]||primary.createdAt||secondary.createdAt;
+ merged.updatedAt=new Date().toISOString();
+ return merged;
+}
+function duplicateReviewPanel(){
+ const pairs=findDuplicateCandidates();
+ const list=pairs.slice(0,40).map(pair=>'<div class="duplicate-candidate"><div><b>'+esc(pair.a.title)+'</b><span> ↔ </span><b>'+esc(pair.b.title)+'</b><small>'+esc(pair.reason)+' · '+pair.score+'/100</small></div><button type="button" class="secondary" data-duplicate-review data-duplicate-a="'+esc(pair.a.id)+'" data-duplicate-b="'+esc(pair.b.id)+'">Comparar fichas</button></div>').join("");
+ return '<section class="panel duplicate-review-panel"><h2>Revisar duplicados</h2><p class="muted-note">Se comparan identificadores IGDB y títulos normalizados. Las coincidencias son sugerencias: nunca se fusiona nada automáticamente.</p><div class="duplicate-summary"><strong>'+pairs.length+'</strong><span>posibles parejas · '+games.length+' juegos analizados</span></div>'+(pairs.length?'<div class="duplicate-candidates">'+list+'</div>':'<div class="empty">No se han detectado posibles duplicados en la biblioteca actual.</div>')+'<div id="duplicate-review-detail"></div><div class="duplicate-backup-tools"><button type="button" class="secondary" data-duplicate-restore>Restaurar última copia previa a una fusión</button><small>Antes de cada fusión se guarda una copia completa de juegos, catálogos y rankings en el almacenamiento local.</small></div></section>';
+}
+function renderDuplicateReview(idA,idB){
+ const a=games.find(game=>String(game.id)===idA),b=games.find(game=>String(game.id)===idB),target=$("#duplicate-review-detail");
+ if(!a||!b||!target)return;
+ const primaryId=target.querySelector("#duplicate-primary")?.value||idA;
+ const primary=String(a.id)===primaryId?a:b,secondary=primary===a?b:a,conflicts=duplicateConflicts(primary,secondary);
+ const conflictRows=conflicts.map(key=>'<label class="duplicate-conflict"><span>'+esc(duplicateFieldLabel(key))+'</span><select data-duplicate-conflict="'+esc(key)+'"><option value="primary">Conservar '+esc(primary.title)+'</option><option value="secondary">Conservar '+esc(secondary.title)+'</option></select><small>Ambas fichas tienen valores distintos. Debes elegir cuál conservar.</small></label>').join("");
+ const plan=mergeDuplicateRecord(primary,secondary);
+ const filled=Object.keys(plan).filter(key=>!duplicateValueEmpty(plan[key])).length;
+ target.innerHTML='<div class="duplicate-detail"><div class="duplicate-detail-head"><h3>Comparación de fichas</h3><button type="button" class="secondary" data-duplicate-close>Cerrar</button></div><label class="duplicate-primary-choice">Registro principal (conservará su identificador y título)<select id="duplicate-primary"><option value="'+esc(a.id)+'" '+(primary===a?"selected":"")+'>'+esc(a.title)+'</option><option value="'+esc(b.id)+'" '+(primary===b?"selected":"")+'>'+esc(b.title)+'</option></select></label><div class="duplicate-records"><div><b>'+esc(primary.title)+'</b><small>'+esc(primary.id)+'</small><span>'+Object.keys(primary).length+' campos</span></div><div><b>'+esc(secondary.title)+'</b><small>'+esc(secondary.id)+'</small><span>'+Object.keys(secondary).length+' campos</span></div></div><p class="muted-note">Los campos vacíos se completan desde la otra ficha. Las listas se combinan sin repetir elementos. Los conflictos individuales requieren tu elección.</p>'+(conflicts.length?'<h4>Resolver conflictos ('+conflicts.length+')</h4><div class="duplicate-conflicts">'+conflictRows+'</div>':'<p class="duplicate-no-conflicts">No hay conflictos entre campos individuales.</p>')+'<p class="field-help">La fusión conservará '+filled+' campos con información. Se actualizarán las referencias de rankings y se retirará el registro secundario solo después de guardar una copia completa.</p><button type="button" class="primary" data-duplicate-merge data-duplicate-a="'+esc(a.id)+'" data-duplicate-b="'+esc(b.id)+'">Preparar fusión</button></div>';
+}
+async function saveDuplicateMergeBackup(){
+ const backup={id:"merge-"+Date.now(),createdAt:new Date().toISOString(),games:cloneGameValue(games),catalogs:cloneGameValue(catalogs),rankings:cloneGameValue(rankings),dataCleared};
+ if(db&&db.objectStoreNames.contains(BACKUP_STORE_NAME)){
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(BACKUP_STORE_NAME,"readwrite"),store=tx.objectStore(BACKUP_STORE_NAME);
+   store.put(backup);
+   const request=store.getAll();
+   request.onsuccess=()=>request.result.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(10).forEach(item=>store.delete(item.id));
+   request.onerror=()=>{try{tx.abort();}catch{}};
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("No se pudo guardar la copia previa a la fusión."));tx.onabort=()=>reject(tx.error||new Error("Se canceló la copia previa."));
+  });
+  localStorage.setItem("gt-last-duplicate-merge-backup",backup.id);
+ }else{
+  localStorage.setItem("gt-last-duplicate-merge-backup-data",JSON.stringify(backup));
+  localStorage.setItem("gt-last-duplicate-merge-backup",backup.id);
+ }
+ return backup;
+}
+async function restoreDuplicateMergeBackup(){
+ try{
+  let backup=null,id=localStorage.getItem("gt-last-duplicate-merge-backup");
+  if(db&&id&&db.objectStoreNames.contains(BACKUP_STORE_NAME))backup=await new Promise((resolve,reject)=>{const req=db.transaction(BACKUP_STORE_NAME,"readonly").objectStore(BACKUP_STORE_NAME).get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});
+  if(!backup){const raw=localStorage.getItem("gt-last-duplicate-merge-backup-data");if(raw)backup=JSON.parse(raw);}
+  if(!backup)return showMessage("No hay una copia previa a una fusión disponible.");
+  if(!confirm("Se restaurará la copia del "+new Date(backup.createdAt).toLocaleString("es-ES")+". La biblioteca y configuración actuales serán sustituidas. ¿Continuar?"))return;
+  const previous={games,catalogs,rankings,dataCleared,names};
+  games=cloneGameValue(backup.games);catalogs=mergeCatalogs(backup.catalogs);rankings=cloneGameValue(backup.rankings);dataCleared=backup.dataCleared===true;
+  names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
+  try{await saveSnapshot();render();showMessage("Copia previa restaurada: "+games.length+" juegos.");}
+  catch(error){games=previous.games;catalogs=previous.catalogs;rankings=previous.rankings;dataCleared=previous.dataCleared;names=previous.names;throw error;}
+ }catch(error){showMessage("No se pudo restaurar la copia: "+error.message);}
+}
+async function executeDuplicateMerge(idA,idB){
+ const a=games.find(game=>String(game.id)===idA),b=games.find(game=>String(game.id)===idB);
+ if(!a||!b)return showMessage("Las fichas ya no están disponibles. Actualiza la revisión.");
+ const target=$("#duplicate-review-detail"),primaryId=target.querySelector("#duplicate-primary")?.value||idA,primary=String(a.id)===primaryId?a:b,secondary=primary===a?b:a;
+ const choices=Object.fromEntries([...target.querySelectorAll("[data-duplicate-conflict]")].map(select=>[select.dataset.duplicateConflict,select.value]));
+ const merged=mergeDuplicateRecord(primary,secondary,choices);
+ const preview="Registro principal: "+primary.title+"\\nRegistro que se retirará: "+secondary.title+"\\nCampos en conflicto: "+Object.keys(choices).length+"\\nSe combinarán listas, anexos, objetivos y metadatos.\\nSe actualizarán las referencias de rankings.\\nSe guardará una copia completa antes de modificar la biblioteca.";
+ if(!confirm("CONFIRMAR FUSIÓN\\n\\n"+preview+"\\n\\nEsta acción no se puede deshacer desde la ficha. ¿Continuar?"))return;
+ const previous={games:cloneGameValue(games),catalogs:cloneGameValue(catalogs),rankings:cloneGameValue(rankings)};
+ try{
+  await saveDuplicateMergeBackup();
+  games=games.filter(game=>String(game.id)!==String(secondary.id)).map(game=>String(game.id)===String(primary.id)?merged:game);
+  rankings=rankings.map(ranking=>({...ranking,gameIds:[...new Set((ranking.gameIds||[]).map(id=>String(id)===String(secondary.id)?primary.id:id))]}));
+  syncLegacyCatalogs();names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
+  bulkIGDBSelectedIds.delete(secondary.id);
+  await saveSnapshot();
+  render();
+  showMessage("Fusión completada. Se ha conservado «"+primary.title+"» y guardado un backup previo.");
+ }catch(error){
+  games=previous.games;catalogs=previous.catalogs;rankings=previous.rankings;names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
+  try{await saveSnapshot();}catch(rollbackError){console.error("No se pudo restaurar el estado anterior tras un fallo de fusión.",rollbackError);}
+  showMessage("No se pudo completar la fusión: "+error.message+". Se ha intentado restaurar el estado anterior.");
+ }
+}
+
 const ADMIN_CATALOG_GROUPS={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
-const ADMIN_SECTION_LABELS={"bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",...ADMIN_CATALOG_GROUPS};
+const ADMIN_SECTION_LABELS={"bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
 function adminMoveControls(label){
  return '<span class="admin-order-controls"><button type="button" class="icon-button admin-move-button" data-admin-move="up" aria-label="Mover '+esc(label)+' hacia arriba" title="Mover hacia arriba">↑</button><button type="button" class="icon-button admin-move-button" data-admin-move="down" aria-label="Mover '+esc(label)+' hacia abajo" title="Mover hacia abajo">↓</button></span>';
 }
@@ -1131,8 +1282,8 @@ function getAdminSectionOrder(){
   if(Array.isArray(parsed))saved=parsed.filter((key,index)=>valid.includes(key)&&parsed.indexOf(key)===index);
  }catch{}
  const legacyOrder=saved.filter(key=>Object.hasOwn(ADMIN_CATALOG_GROUPS,key));
- const hasGlobalOrder=saved.some(key=>["bulk-update","import-export","maintenance"].includes(key));
- if(!hasGlobalOrder)return ["bulk-update","import-export","maintenance",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
+ const hasGlobalOrder=saved.some(key=>["bulk-update","import-export","maintenance","duplicates"].includes(key));
+ if(!hasGlobalOrder)return ["bulk-update","import-export","maintenance","duplicates",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
  return [...saved,...valid.filter(key=>!saved.includes(key))];
 }
 function persistAdminSectionOrder(){
@@ -1194,6 +1345,7 @@ function catalogAdminBlock(key){
 function administration(){
  const sections={
   "bulk-update":()=>igdbBulkPanel(),
+  duplicates:()=>duplicateReviewPanel(),
   "import-export":()=>'<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>',
   maintenance:()=>'<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>'
  };
@@ -1464,6 +1616,13 @@ async function importData(file) {
     }
 
     const importCatalogs = backup?.catalogs ? mergeCatalogs(backup.catalogs) : catalogs;
+    if(!backup){
+      const possibleDuplicates=incoming.flatMap(item=>games.map(existing=>({item,existing,match:duplicateMatchReason(item,existing)})).filter(pair=>pair.match&&String(pair.item.id)!==String(pair.existing.id)&&String(pair.item.title||"").trim().toLocaleLowerCase("es")!==String(pair.existing.title||"").trim().toLocaleLowerCase("es"))).slice(0,8);
+      if(possibleDuplicates.length){
+        const summary=possibleDuplicates.map(pair=>"• "+pair.item.title+" ↔ "+pair.existing.title+" ("+pair.match.reason+")").join("\n");
+        if(!confirm("POSIBLES DUPLICADOS EN LA IMPORTACIÓN\n\n"+summary+"\n\nLa importación podría añadir juegos ya existentes. Podrás revisarlos después en Administración → Revisar duplicados. ¿Continuar de todas formas?"))return;
+      }
+    }
     const importNames = Object.fromEntries((importCatalogs?.statuses || []).map(item => [item.id, item.label]));
     incoming.forEach(item => {
       if (item.status && !Object.prototype.hasOwnProperty.call(importNames, item.status)) item.status = "untracked";
@@ -1545,6 +1704,12 @@ document.addEventListener("click", async (event) => {
   if(rankingRemove){const ranking=rankings.find(item=>item.id===rankingRemove.dataset.rankingRemove);if(ranking){ranking.gameIds=ranking.gameIds.filter(id=>id!==rankingRemove.dataset.gameId);await saveSettings();render();}return;}
   const rankingMove=event.target.closest("[data-ranking-up], [data-ranking-down]");
   if(rankingMove){const rankingId=rankingMove.getAttribute("data-ranking-up")||rankingMove.getAttribute("data-ranking-down");const ranking=rankings.find(item=>item.id===rankingId);if(ranking){const ids=[...(ranking.gameIds||[])];const index=ids.indexOf(rankingMove.getAttribute("data-game-id"));const direction=rankingMove.hasAttribute("data-ranking-up")?-1:1;const next=index+direction;if(index>=0&&next>=0&&next<ids.length){[ids[index],ids[next]]=[ids[next],ids[index]];ranking.gameIds=ids;await saveSettings();render();}}return;}
+  const duplicateReview=event.target.closest("[data-duplicate-review]");
+  if(duplicateReview){renderDuplicateReview(duplicateReview.dataset.duplicateA,duplicateReview.dataset.duplicateB);return;}
+  if(event.target.closest("[data-duplicate-close]")){$("#duplicate-review-detail").innerHTML="";return;}
+  if(event.target.closest("[data-duplicate-restore]")){await restoreDuplicateMergeBackup();return;}
+  const duplicateMerge=event.target.closest("[data-duplicate-merge]");
+  if(duplicateMerge){await executeDuplicateMerge(duplicateMerge.dataset.duplicateA,duplicateMerge.dataset.duplicateB);return;}
   const adminMove=event.target.closest("[data-admin-move]");
   if(adminMove){moveAdminSection(adminMove.closest("[data-admin-section]"),adminMove.dataset.adminMove);return;}
   if(event.target.closest("#bulk-edit-preview")){bulkEditPreviewAction();return;}
@@ -1723,6 +1888,14 @@ document.addEventListener("input", (event) => {
   ), sort);
   $("#list").innerHTML = filtered.map(card).join("") || '<div class="empty">No hay resultados. Prueba a cambiar la búsqueda o los filtros.</div>';
   if($("#library-result-count"))$("#library-result-count").textContent=filtered.length+" juegos encontrados";
+});
+
+
+document.addEventListener("change",event=>{
+ if(event.target.id==="duplicate-primary"){
+  const mergeButton=$("#duplicate-review-detail [data-duplicate-merge]");
+  if(mergeButton)renderDuplicateReview(mergeButton.dataset.duplicateA,mergeButton.dataset.duplicateB);
+ }
 });
 
 if ("serviceWorker" in navigator) {
