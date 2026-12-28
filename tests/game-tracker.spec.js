@@ -157,15 +157,28 @@ test("ordena alfabéticamente los listados de Administración y las opciones de 
   }
 });
 
-test("normaliza plataformas duplicadas por espacios y alias conocidos", async ({ page }) => {
+test("normaliza plataformas duplicadas, alias de Xbox y conserva los datos de las partidas", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("gt-catalogs", JSON.stringify({
       platforms: [
         { id: " Xbox   Series X ", label: " Xbox   Series X ", active: true },
+        { id: "Xbox Series S", label: "Xbox Series S", active: true },
+        { id: "Xbox Series X|S", label: "Xbox Series X|S", active: true },
         { id: "PS5", label: "PS5", active: true },
         { id: "PlayStation 5 ", label: "PlayStation 5 ", active: true }
       ]
     }));
+    localStorage.setItem("gt-games", JSON.stringify([{
+      id: "xbox-alias-preservation",
+      title: "Juego de prueba de migración Xbox",
+      status: "playing",
+      platform: "Xbox Series S",
+      platforms: ["Xbox Series X", "Xbox Series S", "Xbox Series X|S"],
+      hours: 42.5,
+      progress: 68,
+      rating: 9.2,
+      notes: "Nota personal que debe conservarse"
+    }]));
   });
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
@@ -173,18 +186,42 @@ test("normaliza plataformas duplicadas por espacios y alias conocidos", async ({
   await section.locator("summary").click();
 
   const labels = await section.locator(".catalog-item > span:first-child").allTextContents();
-  expect(labels.filter(label => label === "Xbox Series X")).toHaveLength(1);
+  expect(labels.filter(label => label === "Xbox Series X|S")).toHaveLength(1);
+  expect(labels).not.toContain("Xbox Series X");
+  expect(labels).not.toContain("Xbox Series S");
   expect(labels.filter(label => label === "PlayStation 5")).toHaveLength(1);
   expect(labels).not.toContain("PS5");
   expect(labels.every(label => label === label.trim() && !/\s{2,}/.test(label))).toBeTruthy();
 
-  page.once("dialog", dialog => dialog.accept("  Xbox    Series X  "));
+  const migrated = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const games = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return games.find(game => game.id === "xbox-alias-preservation");
+  });
+  expect(migrated.platform).toBe("Xbox Series X|S");
+  expect(migrated.platforms).toEqual(["Xbox Series X|S"]);
+  expect(migrated).toMatchObject({
+    hours: 42.5,
+    progress: 68,
+    rating: 9.2,
+    notes: "Nota personal que debe conservarse"
+  });
+
+  page.once("dialog", dialog => dialog.accept("  Xbox Series S  "));
   await page.locator('[data-catalog-add="platforms"]').click();
   await expect(page.locator("#app-notice")).toContainText("Ese valor ya existe.");
   const updatedLabels = await section.locator(".catalog-item > span:first-child").allTextContents();
-  expect(updatedLabels.filter(label => label === "Xbox Series X")).toHaveLength(1);
+  expect(updatedLabels.filter(label => label === "Xbox Series X|S")).toHaveLength(1);
 });
-
 test("administra catálogos personalizados y los conserva al recargar", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Administración/ }).click();
