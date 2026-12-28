@@ -2062,3 +2062,55 @@ test("diagnóstico local de catálogos detecta incidencias sin modificar datos",
   });
   expect(after).toEqual(before);
 });
+
+
+test("agrupa alias de consolas, incluye plataformas sin asignar y conserva intactos los metadatos IGDB", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego sin plataforma asignada");
+  await page.locator("#platform").selectOption("Sin especificar");
+  await page.locator("#platforms").fill("Super Nintendo Entertainment System, Sega Genesis");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
+
+  const aliases = await page.evaluate(() => [
+    normalizePlatform("SNES"),
+    normalizePlatform("Super Nintendo Entertainment System"),
+    normalizePlatform("MegaDrive"),
+    normalizePlatform("Mega Drive"),
+    normalizePlatform("Sega Genesis"),
+    normalizePlatform("Genesis")
+  ]);
+  expect(aliases).toEqual([
+    "Super Nintendo (SNES)",
+    "Super Nintendo (SNES)",
+    "Sega Mega Drive / Genesis",
+    "Sega Mega Drive / Genesis",
+    "Sega Mega Drive / Genesis",
+    "Sega Mega Drive / Genesis"
+  ]);
+
+  await page.locator('button[data-view="statistics"]').click();
+  const playedPanel = page.locator('[data-stat-panel="played-platforms"]');
+  await expect(playedPanel.locator('[data-stat-filter="playedPlatform"][data-stat-value="Sin asignar"]')).toBeVisible();
+  await playedPanel.locator('[data-stat-filter="playedPlatform"][data-stat-value="Sin asignar"]').click();
+  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+  await expect(page.locator("#list .game-card")).toContainText("Juego sin plataforma asignada");
+
+  await page.reload();
+  const savedPlatforms = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const result = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").getAll();
+      request.onsuccess = () => resolve(request.result.find(game => game.title === "Juego sin plataforma asignada")?.platforms);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return result;
+  });
+  expect(savedPlatforms).toEqual(["Super Nintendo Entertainment System", "Sega Genesis"]);
+});
