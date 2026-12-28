@@ -1775,7 +1775,8 @@ document.addEventListener("click", async (event) => {
   if(adminMove){moveAdminSection(adminMove.closest("[data-admin-section]"),adminMove.dataset.adminMove);return;}
   if(event.target.closest("#bulk-edit-preview")){bulkEditPreviewAction();return;}
   if(event.target.closest("#bulk-edit-apply")){await bulkEditApplyAction();return;}
-  if(event.target.closest("#catalog-diagnostics-run")){renderCatalogDiagnostics();return;}\n  const addCatalog=event.target.closest("[data-catalog-add]"); if(addCatalog){await catalogAction("add",addCatalog.dataset.catalogAdd);return;}
+  if(event.target.closest("#catalog-diagnostics-run")){renderCatalogDiagnostics();return;}
+  const addCatalog=event.target.closest("[data-catalog-add]"); if(addCatalog){await catalogAction("add",addCatalog.dataset.catalogAdd);return;}
   const editCatalog=event.target.closest("[data-catalog-edit]"); if(editCatalog){await catalogAction("edit",editCatalog.dataset.catalogEdit,editCatalog.dataset.catalogId);return;}
   const toggleCatalog=event.target.closest("[data-catalog-toggle]"); if(toggleCatalog){await catalogAction("toggle",toggleCatalog.dataset.catalogToggle, toggleCatalog.dataset.catalogId);return;}
   const nav = event.target.closest("[data-view]");
