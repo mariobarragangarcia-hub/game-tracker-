@@ -1795,6 +1795,8 @@ test("las tarjetas de estado mantienen alineados icono y texto en móvil estrech
 test("detecta variantes de numeración romana y fusiona solo con confirmación preservando datos", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
   await page.goto("/");
+  // Espera a que init() termine antes de escribir la fixture en IndexedDB.
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
@@ -1839,6 +1841,24 @@ test("detecta variantes de numeración romana y fusiona solo con confirmación p
     });
   });
   await page.reload();
+  // El resumen se renderiza al final de init(); a partir de aquí los ajustes ya están cargados.
+  await expect(page.locator("#content > *").first()).toBeVisible();
+  const seededRankings = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const settings = await new Promise((resolve, reject) => {
+      const request = db.transaction("settings", "readonly").objectStore("settings").get("main");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return settings?.rankings || [];
+  });
+  expect(seededRankings).toEqual([{ id: "ranking-a", name: "Favoritos", mode: "manual", gameIds: ["blasphemous-secondary"] }]);
+
   await page.locator('button[data-view="admin"]').click();
 
   const candidate = page.locator('[data-duplicate-review][data-duplicate-a="blasphemous-primary"], [data-duplicate-review][data-duplicate-b="blasphemous-primary"]');
