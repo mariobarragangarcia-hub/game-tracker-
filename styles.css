@@ -422,3 +422,5 @@
 .stats-collapse-action{font-size:11px}
 .stats-panel-body[hidden]{display:none}
 @media(max-width:700px){.stats-panel-header{align-items:flex-start;flex-wrap:wrap}.stats-panel-actions{margin-left:auto}.stats-panel-action{min-width:38px;height:38px}}
+
+.brand-icon{display:block;width:42px;height:42px;flex:0 0 42px;object-fit:contain;border-radius:11px;filter:drop-shadow(0 3px 9px #11182799)}
