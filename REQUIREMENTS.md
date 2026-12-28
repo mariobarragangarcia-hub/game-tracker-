@@ -92,6 +92,19 @@ El usuario señala que los problemas más visibles se concentran en **plataforma
 
 Los demás catálogos también se comprobarán para evitar dejar inconsistencias estructurales, pero no desplazarán este foco prioritario. La corrección debe basarse en el diagnóstico local de solo lectura y conservar los datos personales de cada juego.
 
+### Plan de trabajo por fases — prioridad de catálogos
+
+Prioridad confirmada por el usuario: **plataformas, desarrolladoras, compañías y distribuidoras**.
+
+1. **Diagnóstico local de solo lectura:** medir duplicados y variantes, referencias antiguas, valores huérfanos/inactivos y discrepancias entre catálogos y fichas. No modificar datos.
+2. **Plataformas:** corregir equivalencias y referencias; probar Xbox, PlayStation, PC y plataformas personalizadas.
+3. **Desarrolladoras:** normalizar nombres y propagar altas, renombrados y fusiones de forma consistente.
+4. **Compañías:** revisar y reforzar la propagación de cambios, que ya existe parcialmente.
+5. **Distribuidoras:** normalizar nombres y propagar cambios a las fichas.
+6. **Revisión global:** géneros, estados, dificultades y etiquetas; regresión de estadísticas, filtros, importaciones, IGDB y edición masiva.
+
+Cada fase debe incluir: vista previa, backup o mecanismo de recuperación cuando haya cambios de datos, pruebas automatizadas, verificación de persistencia y despliegue controlado. No avanzar a la siguiente fase si quedan errores importantes. El diagnóstico no enviará datos de la biblioteca a servicios externos.
+
 ### Hallazgos de la auditoría estática (28-12-2026)
 
 La revisión de `app.js` y de las pruebas actuales confirma que los catálogos utilizan modelos distintos:
