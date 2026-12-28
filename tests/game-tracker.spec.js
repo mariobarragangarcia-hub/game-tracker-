@@ -2006,6 +2006,10 @@ test("detecta duplicados por ID IGDB aunque el título esté escrito de forma di
 test("diagnóstico local de catálogos detecta incidencias sin modificar datos", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
   await page.goto("/");
+  // Espera a que init() termine antes de inyectar los datos de prueba en IndexedDB.
+  // Si se escribe durante el arranque, la inicialización puede sobrescribir el fixture.
+  await expect(page.locator("#heading")).toHaveText("Resumen");
+  await expect(page.locator("#content")).not.toBeEmpty();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
