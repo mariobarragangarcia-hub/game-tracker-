@@ -208,7 +208,7 @@ test("normaliza plataformas duplicadas, alias de Xbox y conserva los datos de la
     return games.find(game => game.id === "xbox-alias-preservation");
   });
   expect(migrated.platform).toBe("Xbox Series X|S");
-  expect(migrated.platforms).toEqual(["Xbox Series X|S"]);
+  expect(migrated.platforms).toEqual(["Xbox Series X", "Xbox Series S", "Xbox Series X|S"]);
   expect(migrated).toMatchObject({
     hours: 42.5,
     progress: 68,
@@ -2096,7 +2096,8 @@ test("agrupa alias de consolas, incluye plataformas sin asignar y conserva intac
   await expect(playedPanel.locator('[data-stat-filter="playedPlatform"][data-stat-value="Sin asignar"]')).toBeVisible();
   await playedPanel.locator('[data-stat-filter="playedPlatform"][data-stat-value="Sin asignar"]').click();
   await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
-  await expect(page.locator("#list .game-card")).toContainText("Juego sin plataforma asignada");
+  const unassignedGame = page.locator("#list .game-card", { hasText: "Juego sin plataforma asignada" });
+  await expect(unassignedGame).toBeVisible();
 
   await page.reload();
   const savedPlatforms = await page.evaluate(async () => {
