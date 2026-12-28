@@ -449,7 +449,7 @@ test("importa CSV con separador punto y coma y encabezados alternativos",async({
  await card.click();
  await page.getByRole("button",{name:"Editar ficha"}).click();
  await expect(page.locator("#status")).toHaveValue("playing");
- await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
+ await expect(page.locator("#platform")).toHaveValue("Xbox Series X|S");
  await expect(page.locator('input[name="game-genre"][value="Metroidvania"]')).toBeChecked();
 });
 
@@ -1529,7 +1529,7 @@ test("abre las fichas en Partida y muestra la plataforma como dato personal edit
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego con plataforma personal");
-  await page.locator("#platform").selectOption("Xbox Series S");
+  await page.locator("#platform").selectOption("Xbox Series X|S");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Juego con plataforma personal" }).click();
