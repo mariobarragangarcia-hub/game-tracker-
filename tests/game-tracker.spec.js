@@ -1633,20 +1633,21 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const sections = page.locator("#admin-sections > [data-admin-section]");
-  await expect(sections).toHaveCount(12);
+  await expect(sections).toHaveCount(13);
   await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "bulk-update");
   await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "import-export");
   await expect(sections.nth(2)).toHaveAttribute("data-admin-section", "maintenance");
   await expect(sections.nth(3)).toHaveAttribute("data-admin-section", "duplicates");
-  await expect(sections.nth(4)).toHaveAttribute("data-admin-section", "platforms");
-  await expect(sections.nth(5)).toHaveAttribute("data-admin-section", "statuses");
+  await expect(sections.nth(4)).toHaveAttribute("data-admin-section", "catalog-diagnostics");
+  await expect(sections.nth(5)).toHaveAttribute("data-admin-section", "platforms");
+  await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "statuses");
 
   // Los controles táctiles de un catálogo deben estar visibles aunque su acordeón esté cerrado.
   const statusSection = page.locator('#admin-sections > [data-admin-section="statuses"]');
   await expect(statusSection.locator('[data-admin-move="down"]')).toBeVisible();
   await statusSection.locator('[data-admin-move="down"]').click();
-  await expect(sections.nth(5)).toHaveAttribute("data-admin-section", "genres");
-  await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "statuses");
+  await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "genres");
+  await expect(sections.nth(7)).toHaveAttribute("data-admin-section", "statuses");
 
   // También se pueden mover los bloques no pertenecientes a catálogos.
   await sections.nth(0).locator('[data-admin-move="down"]').click();
@@ -1656,11 +1657,11 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
   const reloaded = page.locator("#admin-sections > [data-admin-section]");
-  await expect(reloaded).toHaveCount(12);
+  await expect(reloaded).toHaveCount(13);
   await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "import-export");
   await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "bulk-update");
-  await expect(reloaded.nth(5)).toHaveAttribute("data-admin-section", "genres");
-  await expect(reloaded.nth(6)).toHaveAttribute("data-admin-section", "statuses");
+  await expect(reloaded.nth(6)).toHaveAttribute("data-admin-section", "genres");
+  await expect(reloaded.nth(7)).toHaveAttribute("data-admin-section", "statuses");
 });
 
 test("Partida aparece como primera pestaña y se abre por defecto", async ({ page }) => {
@@ -1794,6 +1795,8 @@ test("las tarjetas de estado mantienen alineados icono y texto en móvil estrech
 test("detecta variantes de numeración romana y fusiona solo con confirmación preservando datos", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
   await page.goto("/");
+  // Espera a que init() termine antes de escribir la fixture en IndexedDB.
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
@@ -1838,6 +1841,24 @@ test("detecta variantes de numeración romana y fusiona solo con confirmación p
     });
   });
   await page.reload();
+  // El resumen se renderiza al final de init(); a partir de aquí los ajustes ya están cargados.
+  await expect(page.locator("#content > *").first()).toBeVisible();
+  const seededRankings = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const settings = await new Promise((resolve, reject) => {
+      const request = db.transaction("settings", "readonly").objectStore("settings").get("main");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return settings?.rankings || [];
+  });
+  expect(seededRankings).toEqual([{ id: "ranking-a", name: "Favoritos", mode: "manual", gameIds: ["blasphemous-secondary"] }]);
+
   await page.locator('button[data-view="admin"]').click();
 
   const candidate = page.locator('[data-duplicate-review][data-duplicate-a="blasphemous-primary"], [data-duplicate-review][data-duplicate-b="blasphemous-primary"]');
@@ -1912,4 +1933,90 @@ test("detecta duplicados por ID IGDB aunque el título esté escrito de forma di
   await expect(page.locator(".duplicate-candidate")).toHaveCount(1);
   await expect(page.locator(".duplicate-candidate")).toContainText("Mismo identificador IGDB");
   await expect(page.locator("#duplicate-review-detail")).toBeEmpty();
+});
+
+
+test("diagnóstico local de catálogos detecta incidencias sin modificar datos", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(["games", "settings"], "readwrite");
+      tx.objectStore("games").clear();
+      tx.objectStore("games").put({
+        id: "catalog-diagnostic-game",
+        title: "Juego de diagnóstico",
+        status: "untracked",
+        platform: "Xbox Series S",
+        developer: "Studio Example",
+        company: "Acme Studio",
+        publisher: "Acme Publishing"
+      });
+      tx.objectStore("settings").put({
+        id: "main",
+        catalogs: {
+          developers: [
+            { id: "dev-a", label: "Studio Example", active: true },
+            { id: "dev-b", label: " studio example ", active: true }
+          ],
+          companies: [{ id: "company-a", label: "Acme Studio", active: false }],
+          publishers: [{ id: "publisher-a", label: "Acme Publishing", active: false }]
+        },
+        rankings: [],
+        dataCleared: true
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+
+  const before = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const result = await new Promise((resolve, reject) => {
+      const tx = db.transaction(["games", "settings"], "readonly");
+      const gamesRequest = tx.objectStore("games").getAll();
+      const settingsRequest = tx.objectStore("settings").get("main");
+      tx.oncomplete = () => resolve({ games: gamesRequest.result, settings: settingsRequest.result });
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    return result;
+  });
+
+  await page.locator("#catalog-diagnostics-run").click();
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Desarrolladoras");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Nombres duplicados en el catálogo (1)");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Compañías");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Referencias a valores inactivos (1)");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Distribuidoras");
+
+  const after = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const result = await new Promise((resolve, reject) => {
+      const tx = db.transaction(["games", "settings"], "readonly");
+      const gamesRequest = tx.objectStore("games").getAll();
+      const settingsRequest = tx.objectStore("settings").get("main");
+      tx.oncomplete = () => resolve({ games: gamesRequest.result, settings: settingsRequest.result });
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    return result;
+  });
+  expect(after).toEqual(before);
 });
