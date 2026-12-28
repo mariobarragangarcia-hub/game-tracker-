@@ -1280,7 +1280,8 @@ test("muestra etiquetas visibles de los catálogos en la ficha del juego", async
   await page.locator('input[name="game-genre"][value="Metroidvania"]').check();
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await expect(page.locator("#dlg")).not.toBeVisible();
-  await page.locator(".card").filter({ hasText: "Juego para comprobar etiquetas de catálogo" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator('.game-card[data-game-card]').filter({ hasText: "Juego para comprobar etiquetas de catálogo" }).click();
   await expect(page.locator("#detail-dialog")).toBeVisible();
   await page.locator('[data-detail-tab="play"]').click();
   await expect(page.locator('[data-detail-key="difficulty"] [data-detail-value]')).toHaveText("Difícil");
