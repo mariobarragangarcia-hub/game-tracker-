@@ -73,12 +73,63 @@ La aplicación dispone de catálogos administrables. Es un área prioritaria por
 | CAT-003 | Normalizar espacios y diferencias de mayúsculas/minúsculas al comparar plataformas | VERIFICADO | PR #43. |
 | CAT-004 | Unificar Xbox Series X, Xbox Series S y Xbox Series X|S bajo Xbox Series X|S | VERIFICADO en migración de código | PR #43; preservar los datos asociados a cada juego. |
 | CAT-005 | Aplicar alias conocidos de plataformas, por ejemplo PS5 → PlayStation 5 | VERIFICADO en código | PR #43. |
-| CAT-006 | Auditar cómo se guardan y referencian todos los catálogos | EN CURSO | Inventariar IDs, etiquetas, cadenas y listas; no asumir que todos usan el mismo modelo. |
+| CAT-006 | Auditar cómo se guardan y referencian todos los catálogos | EN CURSO — auditoría estática completada | Inventario inicial documentado abajo. Falta ejecutar el diagnóstico sobre los datos locales reales y cerrar la auditoría con esos resultados. |
 | CAT-007 | Detectar referencias huérfanas, valores no válidos y variantes equivalentes | PENDIENTE | Diseñar diagnóstico local, sin enviar la biblioteca privada a servicios externos. |
 | CAT-008 | Revisar alta, edición, renombrado, eliminación y desactivación de valores | PENDIENTE | Comprobar todas las referencias afectadas. |
 | CAT-009 | Revisar consistencia entre catálogos, fichas, filtros, estadísticas e importaciones | PENDIENTE | Debe formar parte de la auditoría. |
 | CAT-010 | Diseñar, si procede, identificadores estables y migración compatible | PENDIENTE | Decidir después de conocer el modelo actual. |
 | CAT-011 | Garantizar que una migración conserva juegos y datos personales | PENDIENTE | Requiere backup, vista previa, validación y pruebas de regresión. |
+
+
+### Prioridad de la auditoría según los problemas observados
+
+El usuario señala que los problemas más visibles se concentran en **plataformas, desarrolladoras, compañías y distribuidoras**. Por tanto, el diagnóstico y la corrección deben abordar estos cuatro catálogos primero, en este orden de trabajo:
+
+1. **Plataformas:** alias, nombres canónicos, IDs y listas de plataformas procedentes de metadatos IGDB; coherencia entre ficha, filtros y estadísticas.
+2. **Desarrolladoras:** normalización de nombres, referencias guardadas en `game.developer`, renombrados y variantes duplicadas.
+3. **Compañías:** coherencia entre el catálogo y `game.company`, incluidos renombrados y valores equivalentes.
+4. **Distribuidoras:** normalización, referencias guardadas en `game.publisher`, renombrados y variantes duplicadas.
+
+Los demás catálogos también se comprobarán para evitar dejar inconsistencias estructurales, pero no desplazarán este foco prioritario. La corrección debe basarse en el diagnóstico local de solo lectura y conservar los datos personales de cada juego.
+
+### Plan de trabajo por fases — prioridad de catálogos
+
+Prioridad confirmada por el usuario: **plataformas, desarrolladoras, compañías y distribuidoras**.
+
+1. **Diagnóstico local de solo lectura:** medir duplicados y variantes, referencias antiguas, valores huérfanos/inactivos y discrepancias entre catálogos y fichas. No modificar datos.
+2. **Plataformas:** corregir equivalencias y referencias; probar Xbox, PlayStation, PC y plataformas personalizadas.
+3. **Desarrolladoras:** normalizar nombres y propagar altas, renombrados y fusiones de forma consistente.
+4. **Compañías:** revisar y reforzar la propagación de cambios, que ya existe parcialmente.
+5. **Distribuidoras:** normalizar nombres y propagar cambios a las fichas.
+6. **Revisión global:** géneros, estados, dificultades y etiquetas; regresión de estadísticas, filtros, importaciones, IGDB y edición masiva.
+
+Cada fase debe incluir: vista previa, backup o mecanismo de recuperación cuando haya cambios de datos, pruebas automatizadas, verificación de persistencia y despliegue controlado. No avanzar a la siguiente fase si quedan errores importantes. El diagnóstico no enviará datos de la biblioteca a servicios externos.
+
+### Hallazgos de la auditoría estática (28-12-2026)
+
+La revisión de `app.js` y de las pruebas actuales confirma que los catálogos utilizan modelos distintos:
+
+| Catálogo | Cómo se guarda en los juegos | Hallazgo de mantenimiento |
+|---|---|---|
+| Estados (`statuses`) | `game.status` guarda el ID estable. | El cambio de etiqueta conserva la referencia. La desactivación avisa si hay juegos asociados y mantiene el estado en sus fichas. |
+| Plataformas (`platforms`) | `game.platform` guarda el ID; `game.platforms` guarda una lista de nombres procedentes de metadatos. | La normalización especial de plataformas evita algunos alias duplicados, pero renombrar una plataforma no actualiza los nombres ya guardados ni su presentación en todos los lugares. La desactivación no comprueba referencias existentes. |
+| Géneros (`genres`) | `game.genres` guarda una lista de etiquetas, no IDs independientes. | Renombrar el catálogo no actualiza las etiquetas guardadas en los juegos. Las fichas, estadísticas y filtros pueden seguir mostrando o usando el nombre anterior. |
+| Desarrolladoras (`developers`) | `game.developer` guarda texto. | El renombrado cambia la etiqueta del catálogo, pero no actualiza el texto guardado en las fichas. Algunas estadísticas resuelven la etiqueta por ID; tarjetas y detalles muestran el valor original. |
+| Compañías (`companies`) | `game.company` guarda texto. | Es el único catálogo de texto cuyo renombrado actualiza expresamente las fichas asociadas. Debe revisarse la consistencia de esa actualización y su reversión ante errores. |
+| Distribuidoras (`publishers`) | `game.publisher` guarda texto. | El renombrado cambia la etiqueta del catálogo, pero no actualiza el texto guardado en las fichas. |
+| Dificultades (`difficulties`) | `game.difficulty` guarda el ID. | La ficha usa etiquetas del catálogo en el desplegable, pero algunas vistas traducen solo los IDs predeterminados; las dificultades personalizadas pueden mostrarse como su ID. La desactivación no comprueba referencias. |
+| Etiquetas (`tags`) | No se ha localizado una referencia funcional desde las fichas de juego. | El catálogo aparece en Administración, pero no está integrado en el formulario, filtros o estadísticas actuales. Confirmar si es una funcionalidad futura o un catálogo prescindible antes de modificarlo. |
+
+**Problemas transversales confirmados en el código:**
+
+- `mergeCatalogs` combina entradas por ID exacto; no elimina por sí solo etiquetas equivalentes con IDs distintos.
+- `syncLegacyCatalogs` recupera valores de juegos que faltan en los catálogos, pero su comparación no aplica toda la normalización de texto usada por `normalizeCatalogText`.
+- La normalización especial y la migración automática están implementadas para plataformas; no existe un mecanismo equivalente y común para el resto de catálogos.
+- La edición de etiquetas solo propaga expresamente el cambio a `game.company`; no hay propagación equivalente para géneros, desarrolladoras, distribuidoras ni plataformas.
+- Las pruebas actuales cubren altas de catálogos, persistencia y normalización de plataformas, pero no cubren sistemáticamente el renombrado, desactivación y consistencia de referencias de los ocho catálogos.
+
+**Límite de esta auditoría:** el código no permite conocer qué variantes o referencias concretas existen en la biblioteca local de cada usuario. No se ha leído ni enviado ningún dato privado. Se necesita un diagnóstico de solo lectura ejecutado en el propio dispositivo para cuantificar duplicados, referencias antiguas, valores inactivos usados y discrepancias reales.
+
 
 **Criterio técnico:** no cambiar todavía el modelo de almacenamiento de los catálogos. Primero documentar el modelo real y sus dependencias; después elegir la migración menos arriesgada.
 
