@@ -77,7 +77,7 @@ La aplicación dispone de catálogos administrables. Es un área prioritaria por
 | CAT-004 | Unificar Xbox Series X, Xbox Series S y Xbox Series X|S bajo Xbox Series X|S | VERIFICADO en migración de código | PR #43; preservar los datos asociados a cada juego. |
 | CAT-005 | Aplicar alias conocidos de plataformas, por ejemplo PS5 → PlayStation 5 | VERIFICADO en código | PR #43. |
 | CAT-006 | Auditar cómo se guardan y referencian todos los catálogos | EN CURSO — auditoría estática completada | Inventario inicial documentado abajo. Falta ejecutar el diagnóstico sobre los datos locales reales y cerrar la auditoría con esos resultados. |
-| CAT-007 | Detectar referencias huérfanas, valores no válidos y variantes equivalentes | PENDIENTE | Diseñar diagnóstico local, sin enviar la biblioteca privada a servicios externos. |
+| CAT-007 | Detectar referencias huérfanas, valores no válidos y variantes equivalentes | IMPLEMENTADO EN PR — pendiente de CI | El diagnóstico separa las referencias por campo, especialmente plataforma principal y plataformas de metadatos IGDB. Sigue siendo de solo lectura y local. |
 | CAT-008 | Revisar alta, edición, renombrado, eliminación y desactivación de valores | PENDIENTE | Comprobar todas las referencias afectadas. |
 | CAT-009 | Revisar consistencia entre catálogos, fichas, filtros, estadísticas e importaciones | PENDIENTE | Debe formar parte de la auditoría. |
 | CAT-010 | Diseñar, si procede, identificadores estables y migración compatible | PENDIENTE | Decidir después de conocer el modelo actual. |
