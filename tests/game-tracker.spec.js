@@ -1527,22 +1527,57 @@ test("estadísticas agrupa nombres con diferencias de mayúsculas y espacios y p
   await expect(page.locator("#app-notice")).toContainText("Biblioteca filtrada");
 });
 
-test("las secciones de Administración se pueden mover y el orden persiste", async ({ page }) => {
+test("todos los bloques de Administración se pueden mover y el orden persiste", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("gt-admin-order-test-seeded")) {
+      localStorage.setItem("gt-admin-section-order", JSON.stringify(["platforms", "statuses", "genres", "developers", "companies", "publishers", "difficulties", "tags"]));
+      sessionStorage.setItem("gt-admin-order-test-seeded", "1");
+    }
+  });
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const sections = page.locator("#admin-sections > [data-admin-section]");
-  await expect(sections).toHaveCount(8);
-  await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "statuses");
-  const statusDetails = sections.nth(0).locator('[data-catalog-section="statuses"]');
-  if (!(await statusDetails.evaluate(element => element.open))) await statusDetails.locator("summary").click();
+  await expect(sections).toHaveCount(11);
+  await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "bulk-update");
+  await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "import-export");
+  await expect(sections.nth(2)).toHaveAttribute("data-admin-section", "maintenance");
+  await expect(sections.nth(3)).toHaveAttribute("data-admin-section", "platforms");
+  await expect(sections.nth(4)).toHaveAttribute("data-admin-section", "statuses");
+
+  // Los controles táctiles de un catálogo deben estar visibles aunque su acordeón esté cerrado.
+  const statusSection = page.locator('#admin-sections > [data-admin-section="statuses"]');
+  await expect(statusSection.locator('[data-admin-move="down"]')).toBeVisible();
+  await statusSection.locator('[data-admin-move="down"]').click();
+  await expect(sections.nth(4)).toHaveAttribute("data-admin-section", "genres");
+  await expect(sections.nth(5)).toHaveAttribute("data-admin-section", "statuses");
+
+  // También se pueden mover los bloques no pertenecientes a catálogos.
   await sections.nth(0).locator('[data-admin-move="down"]').click();
-  await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "platforms");
-  await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "statuses");
+  await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "import-export");
+  await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "bulk-update");
+
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
   const reloaded = page.locator("#admin-sections > [data-admin-section]");
-  await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "platforms");
-  await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "statuses");
+  await expect(reloaded).toHaveCount(11);
+  await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "import-export");
+  await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "bulk-update");
+  await expect(reloaded.nth(4)).toHaveAttribute("data-admin-section", "genres");
+  await expect(reloaded.nth(5)).toHaveAttribute("data-admin-section", "statuses");
+});
+
+test("Partida aparece como primera pestaña y se abre por defecto", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego para comprobar pestañas");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".game-card", { hasText: "Juego para comprobar pestañas" }).click();
+  const tabs = page.locator("#detail-content .detail-tab");
+  await expect(tabs).toHaveCount(4);
+  await expect(tabs.nth(0)).toHaveText("Partida");
+  await expect(tabs.nth(0)).toHaveClass(/active/);
+  await expect(page.locator('[data-detail-panel="play"]')).toHaveClass(/active/);
 });
 
 
@@ -1637,4 +1672,23 @@ test("restaura backups completos con vídeos en formato URL antiguo o lista de o
   const exported = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   expect(exported.games.find(game => game.id === "video-url-antigua").videos).toEqual(restored["video-url-antigua"]);
   expect(exported.games.find(game => game.id === "video-lista-objetos").videos).toEqual(restored["video-lista-objetos"]);
+});
+
+
+test("las tarjetas de estado mantienen alineados icono y texto en móvil estrecho", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/");
+  const cards = page.locator(".status-stat");
+  await expect(cards.first()).toBeVisible();
+  await expect(page.locator(".status-stat-heading .status-stat-icon")).toHaveCount(await cards.count());
+  for (const card of await cards.all()) {
+    const heading = await card.locator(".status-stat-heading").boundingBox();
+    const count = await card.locator("strong").boundingBox();
+    const hint = await card.locator(".status-hint").boundingBox();
+    expect(heading).not.toBeNull();
+    expect(count).not.toBeNull();
+    expect(hint).not.toBeNull();
+    expect(heading.x + heading.width).toBeLessThanOrEqual(count.x + 1);
+    expect(heading.y + heading.height).toBeLessThanOrEqual(hint.y + 2);
+  }
 });
