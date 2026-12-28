@@ -126,6 +126,58 @@ test("guarda los nuevos campos de ficha y los recupera al editar", async ({ page
 });
 
 
+
+test("ordena alfabéticamente los listados de Administración y las opciones de catálogos", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+
+  const catalogKeys = ["statuses", "platforms", "genres", "developers", "companies", "publishers", "difficulties", "tags"];
+  for (const key of catalogKeys) {
+    const section = page.locator('[data-catalog-section="' + key + '"]');
+    await section.locator("summary").click();
+    const labels = await section.locator(".catalog-item > span:first-child").allTextContents();
+    const sorted = [...labels].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base", numeric: true }));
+    expect(labels).toEqual(sorted);
+  }
+
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  for (const selector of ["#status", "#platform", "#difficulty"]) {
+    const values = await page.locator(selector + " option").evaluateAll(options =>
+      options.map(option => option.textContent.trim()).filter(Boolean)
+    );
+    const valuesToSort = selector === "#platform" && values[0] === "Sin especificar" ? values.slice(1) : values;
+    expect(valuesToSort).toEqual([...valuesToSort].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base", numeric: true })));
+  }
+});
+
+test("normaliza plataformas duplicadas por espacios y alias conocidos", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("gt-catalogs", JSON.stringify({
+      platforms: [
+        { id: " Xbox   Series X ", label: " Xbox   Series X ", active: true },
+        { id: "PS5", label: "PS5", active: true },
+        { id: "PlayStation 5 ", label: "PlayStation 5 ", active: true }
+      ]
+    }));
+  });
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const section = page.locator('[data-catalog-section="platforms"]');
+  await section.locator("summary").click();
+
+  const labels = await section.locator(".catalog-item > span:first-child").allTextContents();
+  expect(labels.filter(label => label === "Xbox Series X")).toHaveLength(1);
+  expect(labels.filter(label => label === "PlayStation 5")).toHaveLength(1);
+  expect(labels).not.toContain("PS5");
+  expect(labels.every(label => label === label.trim() && !/\\s{2,}/.test(label))).toBeTruthy();
+
+  page.once("dialog", dialog => dialog.accept("  Xbox    Series X  "));
+  await page.locator('[data-catalog-add="platforms"]').click();
+  await expect(page.locator("#app-notice")).toContainText("Ese valor ya existe.");
+  const updatedLabels = await section.locator(".catalog-item > span:first-child").allTextContents();
+  expect(updatedLabels.filter(label => label === "Xbox Series X")).toHaveLength(1);
+});
+
 test("administra catálogos personalizados y los conserva al recargar", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Administración/ }).click();
