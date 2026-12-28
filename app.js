@@ -1271,6 +1271,8 @@ async function executeDuplicateMerge(idA,idB){
 }
 
 const ADMIN_CATALOG_GROUPS={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
+const CATALOG_DIAGNOSTIC_GROUPS={platforms:"Plataformas",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras"};
+const ADMIN_SECTION_LABELS={"catalog-diagnostics":"Diagnóstico de catálogos",statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
 const ADMIN_SECTION_LABELS={"bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
 function adminMoveControls(label){
  return '<span class="admin-order-controls"><button type="button" class="icon-button admin-move-button" data-admin-move="up" aria-label="Mover '+esc(label)+' hacia arriba" title="Mover hacia arriba">↑</button><button type="button" class="icon-button admin-move-button" data-admin-move="down" aria-label="Mover '+esc(label)+' hacia abajo" title="Mover hacia abajo">↓</button></span>';
@@ -1341,6 +1343,66 @@ function catalogAdminBlock(key){
  const label=ADMIN_CATALOG_GROUPS[key];
  return '<section class="panel catalog-panel"><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+label+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><button type="button" class="icon-button add-icon-button" data-catalog-add="'+key+'" aria-label="Añadir valor" title="Añadir valor">'+actionIconMarkup("add")+'</button></div>'+
  (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button type="button" class="icon-button catalog-edit-icon" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="Editar '+esc(item.label)+'" title="Editar '+esc(item.label)+'">'+editIconMarkup("Editar "+item.label)+'</button> <button type="button" class="icon-button catalog-toggle-icon" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'" title="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'">'+actionIconMarkup(item.active?"deactivate":"activate")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</div></details></section>';
+}
+function buildCatalogDiagnostics(){
+ const specs={
+  platforms:[["platform","Plataforma principal"],["platforms","Plataformas IGDB"]],
+  developers:[["developer","Desarrolladora"]],
+  companies:[["company","Compañía"]],
+  publishers:[["publisher","Distribuidora"]]
+ };
+ const report={games:games.length,catalogs:{}};
+ for(const [key,fields] of Object.entries(specs)){
+  const entries=catalogItems(key,true),byName=new Map(),references=[],usage=new Map();
+  entries.forEach(item=>{
+   const normalized=normalizeCatalogText(item.label);
+   if(!byName.has(normalized))byName.set(normalized,[]);
+   byName.get(normalized).push(item);
+  });
+  games.forEach(game=>{
+   fields.forEach(([field,label])=>{
+    const values=field==="platforms"?asList(game.platforms):[game[field]];
+    values.filter(value=>value!==undefined&&value!==null&&String(value).trim()!=="").forEach(value=>{
+     const raw=String(value).trim().replace(/\\s+/g," ");
+     const normalized=normalizeCatalogText(raw);
+     const match=entries.find(item=>normalizeCatalogText(item.id)===normalized||normalizeCatalogText(item.label)===normalized);
+     references.push({raw,normalized,field:label,game:game.title||"Juego sin título",gameId:game.id,match});
+     if(match)usage.set(match.id,(usage.get(match.id)||0)+1);
+    });
+   });
+  });
+  const duplicates=[...byName.entries()].filter(([,items])=>items.length>1).map(([normalized,items])=>({normalized,items}));
+  const unmatched=references.filter(item=>!item.match);
+  const inactive=references.filter(item=>item.match&&item.match.active===false);
+  const unused=entries.filter(item=>!usage.has(item.id));
+  const variants=new Map();
+  references.forEach(item=>{
+   if(!variants.has(item.normalized))variants.set(item.normalized,new Set());
+   variants.get(item.normalized).add(item.raw);
+  });
+  const spellingVariants=[...variants.entries()].filter(([,values])=>values.size>1).map(([normalized,values])=>({normalized,values:[...values]}));
+  report.catalogs[key]={label:CATALOG_DIAGNOSTIC_GROUPS[key],entries:entries.length,references:references.length,duplicates,unmatched,inactive,unused,spellingVariants};
+ }
+ return report;
+}
+function catalogDiagnosticsPanel(){
+ return '<section class="panel catalog-diagnostics-panel"><h2>Diagnóstico de catálogos</h2><p class="muted-note">Analiza localmente plataformas, desarrolladoras, compañías y distribuidoras. Es una revisión de solo lectura: no cambia fichas ni catálogos y no envía datos fuera de este dispositivo.</p><button type="button" class="secondary" id="catalog-diagnostics-run">Ejecutar diagnóstico</button><div id="catalog-diagnostics-results" aria-live="polite"></div></section>';
+}
+function renderCatalogDiagnostics(){
+ const target=$("#catalog-diagnostics-results");if(!target)return;
+ const report=buildCatalogDiagnostics();
+ const sections=Object.entries(report.catalogs).map(([key,data])=>{
+  const issues=data.duplicates.length+data.unmatched.length+data.inactive.length+data.spellingVariants.length;
+  const rows=[
+   ["Nombres duplicados en el catálogo",data.duplicates.map(group=>group.items.map(item=>item.label+" ["+item.id+"]").join(" · "))],
+   ["Referencias sin correspondencia",data.unmatched.map(item=>item.game+": "+item.field+" = "+item.raw)],
+   ["Referencias a valores inactivos",data.inactive.map(item=>item.game+": "+item.raw)],
+   ["Variantes de escritura en fichas",data.spellingVariants.map(group=>group.values.join(" / "))],
+   ["Valores del catálogo sin uso",data.unused.map(item=>item.label)]
+  ].filter(([,items])=>items.length);
+  return '<section class="catalog-diagnostic-group"><h3>'+esc(data.label)+'</h3><p class="muted-note">'+data.entries+' valores de catálogo · '+data.references+' referencias en juegos · '+issues+' grupos con incidencias</p>'+(rows.length?rows.map(([label,items])=>'<div class="catalog-diagnostic-result"><b>'+esc(label)+' ('+items.length+')</b><ul>'+items.slice(0,30).map(value=>'<li>'+esc(value)+'</li>').join("")+'</ul>'+(items.length>30?'<small>Se muestran 30 de '+items.length+'.</small>':'')+'</div>').join(""):'<p class="muted-note">No se han detectado incidencias en este grupo.</p>')+'</section>';
+ }).join("");
+ target.innerHTML='<div class="duplicate-summary"><strong>'+report.games+'</strong><span>juegos analizados · datos procesados localmente</span></div>'+sections+'<p class="field-help">Este informe no guarda cambios. Las variantes son coincidencias por mayúsculas/minúsculas y espacios; no se consideran equivalentes automáticamente.</p>';
 }
 function administration(){
  const sections={
@@ -1714,7 +1776,7 @@ document.addEventListener("click", async (event) => {
   if(adminMove){moveAdminSection(adminMove.closest("[data-admin-section]"),adminMove.dataset.adminMove);return;}
   if(event.target.closest("#bulk-edit-preview")){bulkEditPreviewAction();return;}
   if(event.target.closest("#bulk-edit-apply")){await bulkEditApplyAction();return;}
-  const addCatalog=event.target.closest("[data-catalog-add]"); if(addCatalog){await catalogAction("add",addCatalog.dataset.catalogAdd);return;}
+  if(event.target.closest("#catalog-diagnostics-run")){renderCatalogDiagnostics();return;}\n  const addCatalog=event.target.closest("[data-catalog-add]"); if(addCatalog){await catalogAction("add",addCatalog.dataset.catalogAdd);return;}
   const editCatalog=event.target.closest("[data-catalog-edit]"); if(editCatalog){await catalogAction("edit",editCatalog.dataset.catalogEdit,editCatalog.dataset.catalogId);return;}
   const toggleCatalog=event.target.closest("[data-catalog-toggle]"); if(toggleCatalog){await catalogAction("toggle",toggleCatalog.dataset.catalogToggle, toggleCatalog.dataset.catalogId);return;}
   const nav = event.target.closest("[data-view]");
