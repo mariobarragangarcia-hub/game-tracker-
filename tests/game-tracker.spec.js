@@ -1824,7 +1824,7 @@ test("detecta variantes de numeración romana y fusiona solo con confirmación p
         notes: "Nota secundaria que no debe perderse",
         genres: ["Acción"],
         objectives: [{ id: "objective-b", title: "Encontrar el mapa", done: true }],
-        resources: [{ id: "resource-b", title: "Guía B", url: "https://example.com/b" }],
+        resources: [{ id: "resource-b", title: "Guía B", url: "https://example.com/a", description: "Información adicional de la segunda ficha" }],
         progress: 65
       });
       tx.objectStore("settings").put({
