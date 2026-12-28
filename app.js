@@ -1362,7 +1362,7 @@ function buildCatalogDiagnostics(){
    fields.forEach(([field,label])=>{
     const values=field==="platforms"?asList(game.platforms):[game[field]];
     values.filter(value=>value!==undefined&&value!==null&&String(value).trim()!=="").forEach(value=>{
-     const raw=String(value).trim().replace(/\\s+/g," ");
+     const raw=String(value).trim().replace(/\s+/g," ");
      const normalized=normalizeCatalogText(raw);
      const match=entries.find(item=>normalizeCatalogText(item.id)===normalized||normalizeCatalogText(item.label)===normalized);
      references.push({raw,normalized,field:label,game:game.title||"Juego sin título",gameId:game.id,match});
