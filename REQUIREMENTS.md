@@ -1,0 +1,236 @@
+# Game Tracker — requisitos y estado del proyecto
+
+> Documento maestro del proyecto. Sirve para consultar qué debe hacer la aplicación, qué está implementado, qué se ha verificado y qué queda pendiente.
+>
+> **Última revisión:** 28-12-2026  
+> **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)
+
+## Cómo leer este documento
+
+Los estados distinguen implementación de validación real:
+
+| Estado | Significado |
+|---|---|
+| **VERIFICADO** | Implementado y comprobado mediante pruebas y/o despliegue confirmado. |
+| **IMPLEMENTADO — validar en uso** | El código está integrado, pero falta comprobar el comportamiento real con la biblioteca o el dispositivo del usuario. |
+| **EN CURSO** | Se está analizando o desarrollando. |
+| **PENDIENTE** | Acordado, pero todavía no implementado. |
+| **BLOQUEADO / POR DECIDIR** | Necesita una decisión, credenciales, validación externa o resolver una dependencia. |
+| **APLAZADO** | Idea aceptada para el futuro, fuera de las prioridades actuales. |
+
+Una funcionalidad no se considera verificada solo porque exista código. Las pruebas automatizadas tampoco sustituyen siempre una comprobación con datos reales.
+
+## Resumen ejecutivo
+
+| Área | Estado |
+|---|---|
+| Biblioteca y fichas de juegos | VERIFICADO en funcionalidades principales; seguir validando en uso |
+| Estados y presentación visual | VERIFICADO |
+| Estadísticas y filtros | VERIFICADO en pruebas |
+| Catálogos y relaciones entre datos | EN CURSO: auditoría estructural pendiente de completar |
+| Detección y fusión de duplicados | VERIFICADO en CI y despliegue |
+| Importación, exportación y copias de seguridad | IMPLEMENTADO; quedan pruebas de robustez y uso real |
+| Integración IGDB actual | Implementada; revisar fiabilidad y credenciales en el entorno real |
+| Agente de IA | PENDIENTE de decisión final de fallback y desarrollo |
+| Integración Xbox | PENDIENTE de validar viabilidad técnica y de datos |
+| Sincronización entre dispositivos y usuarios | APLAZADO |
+| Documentación de requisitos | Este documento: en preparación; mantenerlo actualizado con cada PR |
+
+---
+
+# 1. Biblioteca y gestión de juegos
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| LIB-001 | Añadir juegos a la biblioteca | VERIFICADO | Funcionalidad principal existente. |
+| LIB-002 | Consultar y editar fichas de juegos | VERIFICADO | La ficha está organizada por secciones/pestañas. |
+| LIB-003 | Mantener información personal del juego: estado, horas, progreso, valoración y notas | IMPLEMENTADO — validar en uso | Estos datos deben preservarse en importaciones, actualizaciones y fusiones. |
+| LIB-004 | Mostrar de forma clara el estado del juego en tarjetas y fichas | VERIFICADO | Etiquetas e identidad visual diferenciada por estado. PR #37 y #40. |
+| LIB-005 | Mostrar en el resumen los juegos en curso | IMPLEMENTADO — validar en uso | Comprobar el comportamiento final con la biblioteca real. |
+| LIB-006 | Evitar que una operación de metadatos sobrescriba datos personales | VERIFICADO en pruebas de flujos concretos | Debe seguir siendo una regla transversal y tener regresión. |
+| LIB-007 | Mantener una experiencia adaptable a ordenador y móvil | IMPLEMENTADO — validar en uso | Revisar especialmente iPhone y acceso como aplicación web. |
+
+# 2. Resumen, estadísticas y rankings
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| STA-001 | Mostrar tarjetas resumen por estado | VERIFICADO | Colores asociados al estado; abandonados en rojo. |
+| STA-002 | Mantener las tarjetas compactas y legibles | IMPLEMENTADO — validar en uso | Ajuste visual solicitado. |
+| STA-003 | Estadísticas por género, estado, compañía y consola | IMPLEMENTADO — validar en uso | Revisar consistencia con catálogos y datos reales. |
+| STA-004 | Añadir otras estadísticas útiles cuando aporten valor | PENDIENTE | Evitar gráficos decorativos o redundantes. |
+| STA-005 | Usar gráficos de barras o sectores cuando ayuden a interpretar datos | IMPLEMENTADO — validar en uso | No convertir toda estadística en un gráfico. |
+| STA-006 | Permitir pulsar una distribución estadística para filtrar la biblioteca | VERIFICADO en pruebas | PR #40. |
+| RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
+
+# 3. Catálogos y relaciones de datos
+
+La aplicación dispone de catálogos administrables. Es un área prioritaria porque los valores de catálogo alimentan fichas, filtros, estadísticas e importaciones.
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| CAT-001 | Administrar los valores de los catálogos desde Administración | IMPLEMENTADO — validar en uso | Hay ocho grupos de catálogo identificados en la interfaz actual. |
+| CAT-002 | Ordenar alfabéticamente catálogos y opciones de desplegables | VERIFICADO | PR #43. |
+| CAT-003 | Normalizar espacios y diferencias de mayúsculas/minúsculas al comparar plataformas | VERIFICADO | PR #43. |
+| CAT-004 | Unificar Xbox Series X, Xbox Series S y Xbox Series X|S bajo Xbox Series X|S | VERIFICADO en migración de código | PR #43; preservar los datos asociados a cada juego. |
+| CAT-005 | Aplicar alias conocidos de plataformas, por ejemplo PS5 → PlayStation 5 | VERIFICADO en código | PR #43. |
+| CAT-006 | Auditar cómo se guardan y referencian todos los catálogos | EN CURSO | Inventariar IDs, etiquetas, cadenas y listas; no asumir que todos usan el mismo modelo. |
+| CAT-007 | Detectar referencias huérfanas, valores no válidos y variantes equivalentes | PENDIENTE | Diseñar diagnóstico local, sin enviar la biblioteca privada a servicios externos. |
+| CAT-008 | Revisar alta, edición, renombrado, eliminación y desactivación de valores | PENDIENTE | Comprobar todas las referencias afectadas. |
+| CAT-009 | Revisar consistencia entre catálogos, fichas, filtros, estadísticas e importaciones | PENDIENTE | Debe formar parte de la auditoría. |
+| CAT-010 | Diseñar, si procede, identificadores estables y migración compatible | PENDIENTE | Decidir después de conocer el modelo actual. |
+| CAT-011 | Garantizar que una migración conserva juegos y datos personales | PENDIENTE | Requiere backup, vista previa, validación y pruebas de regresión. |
+
+**Criterio técnico:** no cambiar todavía el modelo de almacenamiento de los catálogos. Primero documentar el modelo real y sus dependencias; después elegir la migración menos arriesgada.
+
+# 4. Duplicados y fusión de juegos
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| DUP-001 | Detectar duplicados por ID de IGDB | VERIFICADO | PR #44. |
+| DUP-002 | Detectar títulos equivalentes normalizando texto y números romanos/arábigos | VERIFICADO en pruebas | Ejemplos: Blasphemous 2 / Blasphemous II. |
+| DUP-003 | Mostrar candidatos, nivel de confianza y motivo | VERIFICADO en CI y despliegue | Administración → Revisar duplicados. |
+| DUP-004 | Comparar fichas y elegir el registro principal | VERIFICADO en CI y despliegue | La decisión corresponde al usuario. |
+| DUP-005 | Mostrar vista previa y pedir confirmación explícita | VERIFICADO en CI y despliegue | No hay fusión automática. |
+| DUP-006 | Crear copia de seguridad antes de fusionar y permitir restaurar | VERIFICADO en pruebas | Backup en IndexedDB y restauración de la última copia. |
+| DUP-007 | Combinar datos sin perder información personal ni anexos | VERIFICADO en pruebas | Conflictos deben resolverse sin sobrescritura silenciosa. |
+| DUP-008 | Actualizar referencias de rankings al fusionar registros | VERIFICADO en pruebas | PR #44. |
+| DUP-009 | Avisar de posibles duplicados al añadir o importar | VERIFICADO en CI y despliegue | Requiere validar casos reales de uso. |
+
+# 5. Importación, actualización y copias de seguridad
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| IMP-001 | Importar copias de seguridad de la biblioteca | IMPLEMENTADO — validar en uso | PR #41 corrigió compatibilidad con determinados campos antiguos. |
+| IMP-002 | Exportar una copia de seguridad completa | IMPLEMENTADO — validar en uso | Debe conservar datos y estructura. |
+| IMP-003 | Revisar datos antes de confirmar una importación | IMPLEMENTADO — validar en uso | Reutilizar la detección de duplicados. |
+| IMP-004 | Seleccionar registros individualmente o en conjunto mediante filtros | VERIFICADO en pruebas | PR #36 y #39. |
+| IMP-005 | Actualizar metadatos online sin alterar datos personales | VERIFICADO en pruebas de flujos concretos | PR #39 y #44; mantener pruebas de regresión. |
+| IMP-006 | Normalizar formatos antiguos durante la importación | VERIFICADO en CI | PR #41, incluyendo compatibilidad de vídeos. |
+| IMP-007 | Reutilizar selección, filtros y vista previa en nuevas fuentes | PENDIENTE | Diseñar una experiencia común para IGDB y Xbox. |
+| IMP-008 | Proteger al usuario frente a importaciones parciales o fallidas | PENDIENTE | Revisar transacciones, validación, backup y recuperación. |
+
+# 6. IGDB
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| IGDB-001 | Buscar juegos y obtener metadatos desde IGDB | IMPLEMENTADO — validar en uso | Integración existente. |
+| IGDB-002 | Actualizar metadatos de juegos seleccionados | VERIFICADO en pruebas | PR #39. |
+| IGDB-003 | Mantener credenciales fuera del frontend | PENDIENTE de auditoría | Las credenciales deben residir en el Worker/servidor, nunca en el código cliente. |
+| IGDB-004 | Desplegar y probar el Worker IGDB v2 con el servicio real | PENDIENTE | El código del Worker superó comprobaciones de CI, pero el despliegue real y la conexión deben validarse. |
+| IGDB-005 | Mejorar la calidad y consistencia de los metadatos | PENDIENTE | Depende en parte de la auditoría de catálogos. |
+
+# 7. Integración Xbox
+
+La integración debe añadirse dentro de los módulos existentes **Importar** y **Actualizar**, no como módulos independientes.
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| XBX-001 | Evaluar fuentes y APIs que permitan consultar datos de Xbox | EN CURSO / investigación pendiente | Validar disponibilidad real, términos, límites y fiabilidad. |
+| XBX-002 | Autorizar la cuenta mediante OAuth/consentimiento seguro | PENDIENTE | Nunca pedir ni almacenar la contraseña Microsoft. |
+| XBX-003 | Mantener la integración en modo solo lectura | PENDIENTE | No realizar acciones en la cuenta Xbox. |
+| XBX-004 | Importar juegos usando filtros y selección existentes | PENDIENTE | Incluir detección de duplicados, revisión y confirmación. |
+| XBX-005 | Actualizar solo los datos que Xbox proporcione realmente | PENDIENTE | Comparar cambios antes de aplicarlos. |
+| XBX-006 | Preservar estados, notas, valoraciones, progreso y datos personales | PENDIENTE | No sobrescribir información propia. |
+| XBX-007 | No inventar ni poner a cero las horas de juego cuando la fuente no las facilite | PENDIENTE | Ausencia de dato no equivale a cero. |
+
+**Condición previa:** no implementar hasta demostrar qué datos se pueden obtener realmente y bajo qué condiciones. No asumir que Microsoft ofrece una API pública general para todo el historial.
+
+# 8. Agente de inteligencia artificial
+
+Objetivo: un asistente especializado en la biblioteca, útil desde iPhone y Mac, con coste de uso controlado.
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| AI-001 | Consultar biblioteca y estadísticas mediante lenguaje natural | PENDIENTE | Primera fase; solo lectura. |
+| AI-002 | Analizar hábitos y recomendar juegos de la propia biblioteca | PENDIENTE | Segunda fase. |
+| AI-003 | Proponer acciones sobre juegos | PENDIENTE | Nunca ejecutar cambios sin confirmación. |
+| AI-004 | Mostrar vista previa antes de aplicar cambios | PENDIENTE | Tercera fase. |
+| AI-005 | Diseñar una arquitectura multi-proveedor | PENDIENTE | Evaluar Gemini y Groq, sus cuotas gratuitas y condiciones vigentes. |
+| AI-006 | Permitir elegir proveedor principal y alternativo | PENDIENTE | Selector visible y controlado por el usuario. |
+| AI-007 | Cambiar automáticamente al proveedor alternativo al agotarse la cuota o ante fallos transitorios | POR DECIDIR | Falta confirmar si el usuario quiere fallback automático. |
+| AI-008 | No generar costes ni activar proveedores de pago sin autorización | PENDIENTE | Objetivo de coste total: 0 €. |
+| AI-009 | Proteger las claves API en el servidor/Worker | PENDIENTE | Nunca exponerlas en frontend ni repositorio. |
+| AI-010 | Seguir permitiendo funciones locales sin IA | PENDIENTE | La aplicación no debe depender del proveedor de IA para operaciones básicas. |
+
+**Restricción importante:** ChatGPT Free de la web/app no se puede reutilizar como API integrada en Game Tracker. La integración debe usar proveedores con API y cuotas propias; sus condiciones y límites gratuitos se comprobarán antes de implementarlos.
+
+# 9. Seguridad, almacenamiento y fiabilidad
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| SEC-001 | No exponer credenciales o secretos en el frontend | PENDIENTE de auditoría global | Revisar código, configuración y despliegues. |
+| SEC-002 | Crear copias de seguridad antes de operaciones destructivas | VERIFICADO en fusión de duplicados | Extender a migraciones e importaciones. |
+| SEC-003 | Poder recuperar datos ante errores de migración o importación | PENDIENTE | Definir estrategia global de recuperación. |
+| SEC-004 | Validar entradas y datos externos antes de guardarlos | PENDIENTE de auditoría | IGDB, Xbox, backups y formularios. |
+| SEC-005 | Mantener los datos personales en el dispositivo salvo autorización explícita | PRINCIPIO DE DISEÑO | La auditoría debe ser local; no subir bibliotecas para diagnosticar. |
+| SEC-006 | Añadir pruebas de regresión para operaciones que modifican varios registros | EN CURSO | Prioridad alta para catálogos, fusiones y actualizaciones masivas. |
+
+# 10. Arquitectura futura y sincronización
+
+Estas funcionalidades están aplazadas hasta estabilizar la aplicación actual.
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| ARC-001 | Usar Game Tracker como base de una plataforma de aplicaciones personales | APLAZADO | Idea Personal Apps Hub. |
+| ARC-002 | Compartir bibliotecas entre miembros autorizados de la familia | APLAZADO | Con permisos de lectura y edición. |
+| ARC-003 | Sincronizar datos entre iPhone y Mac | APLAZADO | La biblioteca actual es principalmente local por dispositivo. |
+| ARC-004 | Mantener funcionamiento offline y sincronizar al recuperar conexión | APLAZADO | Requiere diseñar conflictos y cola de sincronización. |
+| ARC-005 | Evaluar Supabase para base de datos, autenticación y sincronización | APLAZADO | No iniciar antes de consolidar el modelo de datos. |
+| ARC-006 | Usar Google Drive como copia de seguridad, no como base de datos concurrente | DECISIÓN DE DISEÑO | Evitar sobrescrituras y conflictos por edición simultánea. |
+
+# 11. Ideas de aplicaciones futuras
+
+| ID | Requisito | Estado | Notas |
+|---|---|---|---|
+| FUT-001 | Crear Comic Tracker como aplicación hermana | APLAZADO | Reutilizar núcleo común, con modelo de cómics propio. |
+| FUT-002 | Gestionar series, números, tomos, ediciones, autores y editoriales | APLAZADO | Dominio específico de cómics. |
+| FUT-003 | Leer CBZ, CBR, CB7 y PDF | APLAZADO | Lector con progreso y última página. |
+
+---
+
+# 12. Decisiones técnicas y de producto
+
+| ID | Decisión | Motivo / consecuencia |
+|---|---|---|
+| ADR-001 | Priorizar herramientas y servicios gratuitos | Presupuesto objetivo de 0 €, sin suscripciones ni costes ocultos. |
+| ADR-002 | No fusionar duplicados automáticamente | El usuario debe revisar y confirmar cualquier fusión. |
+| ADR-003 | Mostrar vista previa antes de operaciones masivas o destructivas | Reducir errores y pérdida de datos. |
+| ADR-004 | Crear backup antes de fusiones y migraciones | Permitir recuperación. |
+| ADR-005 | Preservar siempre los datos personales del usuario | Los metadatos externos no deben sustituir notas, progreso, horas o valoraciones. |
+| ADR-006 | Mantener Xbox dentro de Importar y Actualizar | Reutilizar la experiencia y evitar módulos redundantes. |
+| ADR-007 | Integración Xbox solo lectura y sin contraseñas | Reducir riesgos de seguridad y alcance. |
+| ADR-008 | Separar proveedor de IA de la lógica del agente | Poder cambiar de proveedor sin rehacer la aplicación. |
+| ADR-009 | No iniciar sincronización multiusuario todavía | Primero estabilizar catálogos, datos y operaciones actuales. |
+| ADR-010 | Diagnosticar los datos locales sin subir la biblioteca | Privacidad y control del usuario. |
+
+# 13. Registro de cambios del proyecto
+
+| Fecha | PR / referencia | Cambio | Estado |
+|---|---|---|---|
+| 28-12-2026 | PR #43 | Orden alfabético, normalización y unificación de plataformas Xbox Series | VERIFICADO |
+| 28-12-2026 | PR #44 | Detección y fusión segura de duplicados | VERIFICADO; CI y despliegue correctos |
+| 28-12-2026 | Auditoría de catálogos | Inicio de revisión del modelo y las relaciones | EN CURSO |
+| 28-12-2026 | Este documento | Registro maestro de requisitos y estado | En incorporación al repositorio |
+
+## 14. Próximos pasos acordados
+
+1. Completar la auditoría de catálogos y sus referencias.
+2. Crear un diagnóstico local de valores duplicados, equivalentes y huérfanos.
+3. Proponer el modelo objetivo y una migración compatible, con backup y pruebas.
+4. Corregir las relaciones y añadir pruebas de regresión.
+5. Auditar importaciones, almacenamiento, seguridad y recuperación.
+6. Cerrar el diseño del agente IA y la política de proveedores/fallback.
+7. Desplegar y probar IGDB v2 con el servicio real.
+8. Investigar y validar la viabilidad de Xbox antes de desarrollar la integración.
+9. Retomar sincronización y aplicaciones hermanas cuando la base sea estable.
+
+---
+
+## Reglas para mantener este documento actualizado
+
+- Cada funcionalidad nueva debe tener un ID y un estado.
+- Cada PR que cambie el comportamiento debe actualizar este documento si afecta a un requisito.
+- Al fusionar una PR, anotar el número y el resultado de las pruebas.
+- Marcar **VERIFICADO** solo cuando exista evidencia de pruebas y/o despliegue; si falta comprobarlo en el dispositivo o con datos reales, indicarlo.
+- Si una decisión cambia, actualizar la tabla de decisiones y explicar brevemente el motivo.
+- Mantener los requisitos pendientes visibles: no borrarlos cuando se pospongan; cambiar su estado y explicar por qué.
