@@ -107,3 +107,11 @@ A partir de ahora, cada entrega funcional debe:
 - [Requisitos y hoja de ruta](REQUIREMENTS.md)
 - [Pull Requests](https://github.com/mariobarragangarcia-hub/game-tracker-/pulls)
 - [GitHub Actions](https://github.com/mariobarragangarcia-hub/game-tracker-/actions)
+
+
+## 2026-12-28 — Identidad visual de Game Tracker
+
+- Preparada una nueva marca SVG con monograma GT, degradado azul/violeta y fondo oscuro.
+- Sustituido el texto «GT» del encabezado lateral por el emblema; actualizadas las referencias de favicon/manifest y la versión de caché del service worker.
+- Alcance: presentación y recursos estáticos; sin cambios en datos, biblioteca ni lógica funcional.
+- Pendiente: CI, publicación de GitHub Pages y comprobación visual en iPhone/navegador.

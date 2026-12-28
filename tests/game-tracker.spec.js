@@ -2006,6 +2006,10 @@ test("detecta duplicados por ID IGDB aunque el título esté escrito de forma di
 test("diagnóstico local de catálogos detecta incidencias sin modificar datos", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
   await page.goto("/");
+  // Espera a que init() termine antes de inyectar los datos de prueba en IndexedDB.
+  // Si se escribe durante el arranque, la inicialización puede sobrescribir el fixture.
+  await expect(page.locator("#heading")).toHaveText("Resumen");
+  await expect(page.locator("#content")).not.toBeEmpty();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
@@ -2176,4 +2180,14 @@ test("sincroniza los sliders de nota y progreso con los campos numéricos del fo
   await page.locator(".card", { hasText: "Juego con sliders" }).click();
   await expect(page.locator("#detail-rating")).toHaveValue("8.4");
   await expect(page.locator("#detail-rating-value")).toHaveText("8.4/10");
+});
+
+
+test("muestra el nuevo emblema de Game Tracker en la navegación", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const brandIcon = page.locator(".brand-icon");
+  await expect(brandIcon).toBeVisible();
+  await expect(brandIcon).toHaveAttribute("src", "./icon.svg?v=4");
+  await expect.poll(() => brandIcon.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
 });
