@@ -1905,7 +1905,7 @@ async function persistDetailRating(showFeedback=false){
  const previous=game.rating,next=Math.round(Number(input.value)*10)/10;if(!Number.isFinite(next)||next<0||next>10){showMessage("La valoración debe estar entre 0 y 10.");return;}
  game.rating=next;
  try{await save();if(showFeedback)showMessage("Valoración guardada: "+next.toFixed(1)+"/10.");}
- catch(error){game.rating=previous;showMessage("No se pudo guardar la valoración: "+error.message);}
+ catch(error){game.rating=previous;input.value=previous==null?0:previous;$("#detail-rating-value").textContent=previous==null?"Sin valorar":Number(previous).toFixed(1)+"/10";showMessage("No se pudo guardar la valoración: "+error.message);}
 }
 $("#detail-content").addEventListener("input",event=>{if(event.target.id!=="detail-rating")return;$("#detail-rating-value").textContent=Number(event.target.value).toFixed(1)+"/10";clearTimeout(ratingSaveTimer);ratingSaveTimer=setTimeout(()=>persistDetailRating(false),450);});
 $("#detail-content").addEventListener("change",async event=>{if(event.target.id!=="detail-rating")return;clearTimeout(ratingSaveTimer);await persistDetailRating(true);showGameDetails($("#detail-dialog").dataset.gameId,"play");});
