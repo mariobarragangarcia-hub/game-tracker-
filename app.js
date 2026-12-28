@@ -1272,8 +1272,7 @@ async function executeDuplicateMerge(idA,idB){
 
 const ADMIN_CATALOG_GROUPS={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
 const CATALOG_DIAGNOSTIC_GROUPS={platforms:"Plataformas",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras"};
-const ADMIN_SECTION_LABELS={"catalog-diagnostics":"Diagnóstico de catálogos",statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
-const ADMIN_SECTION_LABELS={"bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
+const ADMIN_SECTION_LABELS={"catalog-diagnostics":"Diagnóstico de catálogos","bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
 function adminMoveControls(label){
  return '<span class="admin-order-controls"><button type="button" class="icon-button admin-move-button" data-admin-move="up" aria-label="Mover '+esc(label)+' hacia arriba" title="Mover hacia arriba">↑</button><button type="button" class="icon-button admin-move-button" data-admin-move="down" aria-label="Mover '+esc(label)+' hacia abajo" title="Mover hacia abajo">↓</button></span>';
 }
