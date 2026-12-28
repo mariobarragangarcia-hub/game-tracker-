@@ -2037,7 +2037,8 @@ test("diagnóstico local de catálogos detecta incidencias sin modificar datos",
   });
 
   await page.locator("#catalog-diagnostics-run").click();
-  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Plataforma principal: 1 · Plataformas IGDB: 2");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Plataforma principal: 1");
+  await expect(page.locator("#catalog-diagnostics-results")).not.toContainText("Plataformas IGDB");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Desarrolladoras");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Nombres duplicados en el catálogo (1)");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Compañías");
