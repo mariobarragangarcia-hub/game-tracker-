@@ -172,6 +172,7 @@ La revisión de `app.js` y de las pruebas actuales confirma que los catálogos u
 | IGDB-003 | Mantener credenciales fuera del frontend | PENDIENTE de auditoría | Las credenciales deben residir en el Worker/servidor, nunca en el código cliente. |
 | IGDB-004 | Desplegar y probar el Worker IGDB v2 con el servicio real | PENDIENTE | El código del Worker superó comprobaciones de CI, pero el despliegue real y la conexión deben validarse. |
 | IGDB-005 | Mejorar la calidad y consistencia de los metadatos | PENDIENTE | Depende en parte de la auditoría de catálogos. |
+| IGDB-006 | Recuperar y guardar las distribuidoras devueltas por IGDB | IMPLEMENTADO EN PR — pendiente de CI | El Worker actual no solicitaba el rol publisher ni lo devolvía; la aplicación ya tiene mapeo para guardarlo. No afecta a juegos existentes ni hace backfill automáticamente. |
 
 # 7. Integración Xbox
 
@@ -267,6 +268,8 @@ Estas funcionalidades están aplazadas hasta estabilizar la aplicación actual.
 | 28-12-2026 | Este documento | Registro maestro de requisitos y estado | En incorporación al repositorio |
 
 ## 14. Próximos pasos acordados
+
+La corrección del mapeo de distribuidoras está en la rama `fix/igdb-publisher-metadata`; requiere CI y despliegue controlado del Worker `game-tracker-api` para afectar a búsquedas reales.
 
 1. Completar la auditoría de catálogos y sus referencias.
 2. Crear un diagnóstico local de valores duplicados, equivalentes y huérfanos.
