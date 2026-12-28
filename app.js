@@ -131,18 +131,18 @@ function setStatsFilter(type,value) {
 function statFilterLabel(filter) {
  if(!filter)return "";
  const labels={status:"Estado",genre:"Género",company:"Compañía",developer:"Desarrolladora",publisher:"Distribuidora",platform:"Plataforma",playedPlatform:"Plataforma jugada",supportedPlatform:"Plataforma compatible",difficulty:"Dificultad",completedYear:"Año de finalización",ratingBand:"Valoración",rated:"Juegos valorados",hasHours:"Juegos con horas",collection:"Colección"};
- return (labels[filter.type]||"Filtro")+": "+(filter.type==="status"?(names[filter.value]||filter.value):filter.value);
+ const catalogKeys={difficulty:"difficulties",company:"companies",developer:"developers",publisher:"publishers",platform:"platforms"};const value=filter.type==="status"?(names[filter.value]||catalogLabel("statuses",filter.value)||filter.value):catalogKeys[filter.type]?catalogLabel(catalogKeys[filter.type],filter.value):filter.value;return (labels[filter.type]||"Filtro")+": "+value;
 }
 function statValues(game,type) {
  if(type==="status")return [game.status||"untracked"];
- if(type==="genre")return asList(game.genres);
+ if(type==="genre")return asList(game.genres).map(value=>catalogLabel("genres",value));
  if(type==="company")return game.company?[catalogLabel("companies",game.company)]:[];
  if(type==="developer")return game.developer?[catalogLabel("developers",game.developer)]:[];
  if(type==="publisher")return game.publisher?[catalogLabel("publishers",game.publisher)]:[];
  if(type==="platform")return [...new Set([game.platform,...asList(game.platforms)].filter(Boolean).map(normalizePlatform))].filter(value=>value!=="Sin especificar");
  if(type==="playedPlatform"){const value=String(game.platform||"").trim();return [!value||normalizeCatalogText(value)===normalizeCatalogText("Sin especificar")?"Sin asignar":normalizePlatform(value)];}
  if(type==="supportedPlatform")return [...new Set(asList(game.platforms).map(normalizePlatform).filter(value=>value&&value!=="Sin especificar"))];
- if(type==="difficulty")return game.difficulty?[({easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"})[game.difficulty]||game.difficulty]:[];
+ if(type==="difficulty")return game.difficulty?[catalogLabel("difficulties",game.difficulty)]:[];
  if(type==="completedYear")return game.status==="completed"&&game.completedAt?[game.completedAt.slice(0,4)]:[];
  if(type==="ratingBand"){if(game.rating==null)return [];const rating=Number(game.rating);return [rating>=9?"9–10":rating>=7?"7–8,9":rating>=5?"5–6,9":"0–4,9"];}
  if(type==="rated")return game.rating==null?[]:["Valorados"];
@@ -646,7 +646,8 @@ function isSafeExternalUrl(value) {
 }
 function editIconMarkup(label){return '<svg class="edit-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M11.7 2.3a1.4 1.4 0 0 1 2 2l-8.8 8.8-3.1.8.8-3.1zM9.9 4.1l2 2"/></svg>';}
 function actionIconMarkup(kind){if(kind==="add")return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2.5v11M2.5 8h11"/></svg>';if(kind==="activate")return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3 8.2 3.1 3.1L13 4.5"/></svg>';return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6"/><path d="M4 8h8"/></svg>';}
-function detailValue(label,value,key=""){if((value==null||value===""||(Array.isArray(value)&&!value.length))&&!key)return "";const shown=value==null||value===""||(Array.isArray(value)&&!value.length)?"Sin especificar":Array.isArray(value)?value.join(", "):String(value);return '<div class="detail-field" '+(key?'data-detail-key="'+esc(key)+'"':"") + '><small>'+esc(label)+'</small><div class="detail-value-row"><b data-detail-value>'+esc(shown)+'</b>'+(key?'<button type="button" class="icon-button inline-edit-trigger" data-inline-edit="'+esc(key)+'" aria-label="Editar '+esc(label)+'" title="Editar '+esc(label)+'">'+editIconMarkup(label)+'</button>':"")+'</div></div>';}
+function catalogDisplayValue(key,value){const catalogKeys={platform:"platforms",difficulty:"difficulties",developer:"developers",company:"companies",publisher:"publishers",genre:"genres"};if(key==="status")return names[value]||catalogLabel("statuses",value)||String(value||"");const catalogKey=catalogKeys[key];if(!catalogKey)return value;if(Array.isArray(value))return value.map(item=>catalogLabel(catalogKey,item)).join(", ");return catalogLabel(catalogKey,value);}
+function detailValue(label,value,key=""){if((value==null||value===""||(Array.isArray(value)&&!value.length))&&!key)return "";const displayValue=key?catalogDisplayValue(key,value):value;const shown=displayValue==null||displayValue===""||(Array.isArray(displayValue)&&!displayValue.length)?"Sin especificar":Array.isArray(displayValue)?displayValue.join(", "):String(displayValue);return '<div class="detail-field" '+(key?'data-detail-key="'+esc(key)+'"':"") + '><small>'+esc(label)+'</small><div class="detail-value-row"><b data-detail-value>'+esc(shown)+'</b>'+(key?'<button type="button" class="icon-button inline-edit-trigger" data-inline-edit="'+esc(key)+'" aria-label="Editar '+esc(label)+'" title="Editar '+esc(label)+'">'+editIconMarkup(label)+'</button>':"")+"</div></div>";}
 function detailRatingControl(game){const hasRating=game.rating!=null&&game.rating!=="";const value=hasRating?Math.max(0,Math.min(10,Number(game.rating)||0)):0;const label=hasRating?Number(value.toFixed(1))+"/10":"Sin valorar";return '<div class="detail-field" data-detail-key="rating"><small>Valoración personal</small><div class="detail-value-row"><b id="detail-rating-value">'+esc(label)+'</b></div><input id="detail-rating" class="progress-slider" type="range" min="0" max="10" step="0.1" value="'+value+'" aria-label="Valoración personal"><div class="progress-scale"><span>0</span><span>10</span></div></div>';}
 function detailLinks(label,items){const links=asList(items).filter(item=>item&&isSafeExternalUrl(typeof item==="string"?item:item.url)).map(item=>{const url=typeof item==="string"?item:item.url;const name=typeof item==="string"?item:(item.name||url);return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+' ↗</a>';});return links.length?'<div class="detail-field"><small>'+esc(label)+'</small><b>'+links.join(" · ") +'</b></div>':"";}
 
