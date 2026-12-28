@@ -60,9 +60,9 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | STA-004 | Añadir otras estadísticas útiles cuando aporten valor | PENDIENTE | Evitar gráficos decorativos o redundantes. |
 | STA-005 | Usar gráficos de barras o sectores cuando ayuden a interpretar datos | IMPLEMENTADO — validar en uso | No convertir toda estadística en un gráfico. |
 | STA-006 | Permitir pulsar una distribución estadística para filtrar la biblioteca | VERIFICADO en pruebas | PR #40. |
-| STA-007 | Permitir plegar y desplegar cada bloque estadístico | PENDIENTE | Mantener visibles los indicadores principales y permitir compactar secciones para reducir desplazamiento. |
-| STA-008 | Permitir ordenar los bloques estadísticos y conservar el orden elegido | PENDIENTE | Reutilizar un patrón sencillo y usable en móvil; persistir la preferencia localmente. |
-| STA-009 | Mostrar una distribución de juegos por plataforma jugada | PENDIENTE | Contar la plataforma principal registrada en cada ficha, no todas las plataformas de metadatos IGDB; permitir filtrar la biblioteca desde cada resultado. |
+| STA-007 | Permitir plegar y desplegar cada bloque estadístico | IMPLEMENTADO EN PR — pendiente de CI | Controles accesibles por panel; estado plegado recordado localmente. |
+| STA-008 | Permitir ordenar los bloques estadísticos y conservar el orden elegido | IMPLEMENTADO EN PR — pendiente de CI | Botones arriba/abajo accesibles y persistencia local; sin depender de arrastrar en móvil. |
+| STA-009 | Mostrar una distribución de juegos por plataforma jugada | IMPLEMENTADO EN PR — pendiente de CI | Panel «Plataforma jugada» cuenta solo game.platform; panel independiente «Plataformas compatibles» cuenta game.platforms de IGDB. Ambos filtran la biblioteca. |
 | RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
 
 # 3. Catálogos y relaciones de datos
@@ -267,6 +267,8 @@ Estas funcionalidades están aplazadas hasta estabilizar la aplicación actual.
 | 28-12-2026 | Este documento | Registro maestro de requisitos y estado | En incorporación al repositorio |
 
 ## 14. Próximos pasos acordados
+
+La implementación de STA-007, STA-008 y STA-009 se ha incorporado en la rama `feature/statistics-controls-platform-breakdown`; su verificación queda pendiente de CI y revisión del comportamiento desplegado.
 
 1. Completar la auditoría de catálogos y sus referencias.
 2. Crear un diagnóstico local de valores duplicados, equivalentes y huérfanos.
