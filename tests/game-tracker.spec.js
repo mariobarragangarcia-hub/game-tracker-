@@ -1633,7 +1633,7 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const sections = page.locator("#admin-sections > [data-admin-section]");
-  await expect(sections).toHaveCount(12);
+  await expect(sections).toHaveCount(13);
   await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "bulk-update");
   await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "import-export");
   await expect(sections.nth(2)).toHaveAttribute("data-admin-section", "maintenance");
@@ -1656,7 +1656,7 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
   const reloaded = page.locator("#admin-sections > [data-admin-section]");
-  await expect(reloaded).toHaveCount(12);
+  await expect(reloaded).toHaveCount(13);
   await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "import-export");
   await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "bulk-update");
   await expect(reloaded.nth(5)).toHaveAttribute("data-admin-section", "genres");
