@@ -1122,7 +1122,6 @@ function igdbBulkPanel() {
 }
 const ADMIN_SECTION_ORDER_KEY="gt-admin-section-order";
 
-const BACKUP_STORE_NAME = "mergeBackups";
 function cloneGameValue(value){return value===undefined?undefined:JSON.parse(JSON.stringify(value));}
 function duplicateTitleKey(value){
  let text=String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
@@ -1860,6 +1859,14 @@ document.addEventListener("input", (event) => {
   ), sort);
   $("#list").innerHTML = filtered.map(card).join("") || '<div class="empty">No hay resultados. Prueba a cambiar la búsqueda o los filtros.</div>';
   if($("#library-result-count"))$("#library-result-count").textContent=filtered.length+" juegos encontrados";
+});
+
+
+document.addEventListener("change",event=>{
+ if(event.target.id==="duplicate-primary"){
+  const mergeButton=$("#duplicate-review-detail [data-duplicate-merge]");
+  if(mergeButton)renderDuplicateReview(mergeButton.dataset.duplicateA,mergeButton.dataset.duplicateB);
+ }
 });
 
 if ("serviceWorker" in navigator) {
