@@ -2177,3 +2177,13 @@ test("sincroniza los sliders de nota y progreso con los campos numéricos del fo
   await expect(page.locator("#detail-rating")).toHaveValue("8.4");
   await expect(page.locator("#detail-rating-value")).toHaveText("8.4/10");
 });
+
+
+test("muestra el nuevo emblema de Game Tracker en la navegación", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const brandIcon = page.locator(".brand-icon");
+  await expect(brandIcon).toBeVisible();
+  await expect(brandIcon).toHaveAttribute("src", "./icon.svg?v=4");
+  await expect.poll(() => brandIcon.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+});
