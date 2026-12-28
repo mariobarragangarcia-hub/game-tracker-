@@ -1,0 +1,102 @@
+# Historial de cambios — Game Tracker
+
+Este documento registra las entregas integradas en el repositorio. Cada entrada enlaza a su Pull Request (PR) original y resume qué se incorporó.
+
+> **Fecha de corte:** 28-12-2026  
+> **Rama de referencia:** `main`  
+> **Última entrega de aplicación comprobada:** PR #53, publicada mediante GitHub Pages en la ejecución [#315](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52325341526).
+
+## Cómo interpretar el historial
+
+- **Integrada** significa que la PR se fusionó en `main`.
+- **Publicada en Pages** significa que el workflow de GitHub Pages terminó correctamente. No debe deducirse solo de que una PR esté fusionada.
+- **Worker** es el servicio backend de Cloudflare. Su código puede estar integrado en el repositorio sin que eso demuestre que se haya desplegado en Cloudflare.
+- Las entradas describen el alcance de cada PR. No significan que se hayan modificado datos personales de la biblioteca, salvo que se indique expresamente.
+- Las PR cerradas sin fusionar no forman parte de las entregas integradas.
+
+## Entregas integradas
+
+### 28 de diciembre de 2026
+
+| PR | Entrega | Qué se incorporó |
+|---|---|---|
+| [#53](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/53) | Separar plataformas IGDB y completar estadísticas de plataforma jugada | Distingue `game.platform` (plataforma personal/jugada) de `game.platforms` (metadatos IGDB); normaliza alias SNES/Super Nintendo y Mega Drive/Genesis en estadísticas; añade «Sin asignar» y filtro; ajusta diagnóstico, pruebas y caché. **No modifica registros de la biblioteca ni Mass Effect.** |
+| [#52](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/52) | Distinguir incidencias de plataforma principal y metadatos IGDB | Desglosa diagnósticos por campo de origen; separa plataforma principal y plataformas IGDB; identifica el campo afectado en referencias inactivas; añade prueba de solo lectura y actualiza la PWA. |
+| [#51](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/51) | Recuperar distribuidoras desde IGDB | El Worker solicita el rol publisher a IGDB y devuelve desarrolladoras y distribuidoras por separado; mantiene compatibilidad de respuesta; añade cuatro pruebas unitarias y documentación. **El código del Worker queda en el repositorio; requiere despliegue y comprobación independiente en Cloudflare.** |
+| [#50](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/50) | Mejorar controles y desglose de estadísticas | Añade plegado/desplegado de paneles, reordenación con botones y persistencia local; separa estadísticas de plataforma jugada y plataformas compatibles de IGDB; mantiene filtros y añade pruebas. |
+| [#49](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/49) | Corregir caché PWA en iOS | Renueva el espacio de caché del Service Worker y la versión de `app.js` para forzar la carga del paquete actualizado en instalaciones existentes. No modifica datos. |
+| [#48](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/48) | Documentar mejoras de estadísticas | Añade a `REQUIREMENTS.md` los requisitos STA-007, STA-008 y STA-009. Cambio documental, sin alterar la aplicación. |
+| [#47](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/47) | Diagnóstico local de catálogos | Añade diagnóstico de solo lectura para plataformas, desarrolladoras, compañías y distribuidoras: duplicados, variantes, referencias sin correspondencia, valores inactivos y valores sin uso. Se ejecuta localmente y no modifica ni envía la biblioteca. |
+| [#46](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/46) | Documentar auditoría de catálogos | Documenta el modelo de los ocho catálogos, relaciones con las fichas y problemas detectados en renombrados, normalización y referencias. No modifica código ni datos. |
+| [#45](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/45) | Registro maestro de requisitos | Incorpora `REQUIREMENTS.md` con requisitos, estados, decisiones técnicas, historial y próximos pasos. |
+
+### 27 de diciembre de 2026
+
+| PR | Entrega | Qué se incorporó |
+|---|---|---|
+| [#44](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/44) | Detección y fusión segura de duplicados | Detecta coincidencias por ID IGDB y títulos normalizados; muestra confianza y motivo; permite comparar y elegir registro principal; resuelve conflictos; combina datos y referencias de rankings; crea copia previa y exige confirmación. Nunca fusiona automáticamente. |
+| [#43](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/43) | Ordenar catálogos y normalizar plataformas | Ordena catálogos y desplegables; normaliza espacios y mayúsculas; consolida alias y variantes de Xbox Series X/S bajo Xbox Series X\|S; migra las plataformas personales a nombres canónicos conservando los demás datos del juego. |
+| [#42](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/42) | Reordenar Administración | Permite reordenar los 11 bloques principales mediante arrastre y flechas táctiles; guarda el orden; migra preferencias anteriores; coloca «Partida» como primera pestaña de la ficha. |
+| [#41](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/41) | Restauración de backups con vídeos URL | Acepta vídeos antiguos guardados como URL de texto y los normaliza al formato actual; conserva listas de objetos y prueba restauración/exportación. |
+| [#40](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/40) | Usabilidad de tarjetas, estadísticas y Administración | Mejora tarjetas; agrupa variantes de catálogos en estadísticas sin reescribir los datos; hace interactivas las distribuciones para filtrar; permite reordenar Administración y guarda la preferencia. |
+| [#39](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/39) | Unificar actualización masiva manual e IGDB | Reúne selección, filtros y dos modos de actualización; añade edición manual de campos para juegos seleccionados con vista previa y confirmación; conserva el resto de datos y sincroniza catálogos. |
+| [#38](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/38) | Sincronizar distribuidoras y priorizar Partida | Sincroniza desarrolladoras, compañías y distribuidoras con catálogos al guardar, restaurar y actualizar IGDB; añade sugerencias de distribuidoras; mueve plataforma personal a «Partida» y la convierte en pestaña inicial. |
+| [#37](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/37) | Diferenciar visualmente estados | Añade acentos e iconos/etiquetas de estado en tarjetas y cabeceras de fichas, manteniendo coherencia con el resumen. |
+| [#36](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/36) | Selección de juegos para actualización IGDB | Añade filtros combinables y selección explícita de juegos; la consulta se limita a los IDs seleccionados y conserva datos personales. |
+| [#34](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/34) | Simplificar iconos de acciones | Unifica acciones de añadir con icono «+»; sustituye Activar/Desactivar por iconos accesibles; reduce tamaño visual manteniendo áreas táctiles. |
+| [#33](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/33) | Unificar edición y plegar catálogos | Sustituye botones «Editar» por iconos de lápiz accesibles y organiza los ocho catálogos de Administración en secciones contraíbles. |
+| [#32](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/32) | Edición masiva de juegos | Permite filtrar, seleccionar y modificar un campo en varios juegos; muestra lista y vista previa antes de confirmar; valida valores y revierte si falla el guardado. |
+| [#30](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/30) | Edición rápida desde fichas | Añade edición inline de campos personales y metadatos seleccionados, con validación, persistencia, feedback y reversión ante error. |
+| [#29](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/29) | Búsqueda, filtros y ordenación | Amplía la búsqueda a metadatos y notas, ignora mayúsculas y tildes, admite varios términos y añade ordenación por título, valoración, horas, progreso y actualización. |
+| [#28](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/28) | Plataformas y estadísticas interactivas | Amplía el catálogo de plataformas; normaliza alias; mejora navegación móvil; convierte distribuciones estadísticas en filtros de biblioteca y conserva filtros al navegar/recargar. |
+| [#23](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/23) | Catálogo independiente de compañías | Añade administración y sugerencias de compañías, separa sus estadísticas de desarrolladoras y propaga renombrados a fichas asociadas. |
+| [#22](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/22) | Actualización masiva IGDB compatible con Excel offline | Actualiza metadatos mediante coincidencias exactas, por lotes y con cancelación; preserva datos personales y campos ausentes; mantiene Excel offline de la PR #20. |
+| [#20](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/20) | Excel sin conexión | Incluye SheetJS local en el repositorio y en la caché PWA; elimina la dependencia de CDN para Excel y añade pruebas offline. |
+| [#19](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/19) | Ampliar estadísticas de compañías y plataformas | Incorpora compañías y plataformas múltiples a los recuentos, evitando duplicar valores de un mismo juego. |
+| [#18](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/18) | Mostrar metadatos IGDB ampliados | Presenta argumento, valoraciones y votos, edades, motores, palabras clave, tipo, estado, webs y vídeos en una sección plegable de la ficha. |
+| [#17](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/17) | Integrar metadatos IGDB ampliados en fichas | Mapea y persiste nuevos campos IGDB; amplía exportación CSV/Excel y aliases de importación. |
+| [#16](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/16) | Preparar Worker IGDB v2 | Añade un Worker Cloudflare aislado con consulta ampliada, normalización de respuesta, pruebas y documentación de secretos. No sustituye por sí solo el Worker activo. |
+| [#15](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/15) | Casos límite de importación CSV/TXT/XML | Añade pruebas para BOM, saltos de línea, viñetas, XML, comillas y campos multilínea; comprueba rechazo de duplicados y cancelación sin cambios. |
+| [#14](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/14) | Pruebas de importación y backups | Añade pruebas de XLSX, exportación/restauración JSON, rankings y rechazo de XML/JSON malformado. |
+| [#13](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/13) | Pruebas de importación y restauración | Comprueba actualización incremental sin duplicados, conservación de campos personales y cancelación de restauración sin alterar la biblioteca. |
+| [#12](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/12) | Filtros persistentes | Convierte filtros de estado y Game Pass en botones tipo chip y guarda la selección localmente. |
+| [#11](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/11) | Nuevo icono de Game Tracker | Incorpora identidad visual neón, iconos PNG/SVG, manifest y actualización de caché PWA. |
+| [#10](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/10) | Validación de importaciones | Valida filas, IDs, títulos y rangos numéricos; rechaza archivos inválidos o duplicados antes de guardar. |
+| [#9](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/9) | Almacenamiento, restauración y modo offline | Refuerza respaldo local ante fallos de IndexedDB, migración transaccional, restauración JSON completa y fallback offline del Service Worker. |
+| [#8](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/8) | Game Pass y géneros múltiples | Añade disponibilidad Game Pass, modalidad y fecha de comprobación; selección múltiple de géneros; filtros, estadísticas e importación/exportación. |
+| [#7](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/7) | Traducción bajo demanda | Añade traducción voluntaria de sinopsis al español, conserva el original y guarda la traducción para reutilizarla. |
+| [#6](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/6) | Guardado de progreso y datos IGDB | Refuerza persistencia del progreso; muestra compañía/desarrolladora y distribuidora en tarjetas; completa compañía cuando IGDB no aporta una separada; incorpora traducción voluntaria. |
+| [#5](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/5) | Edición de importados y mantenimiento | Corrige edición de campos importados; añade estimación/limpieza de almacenamiento, limpieza de caché y borrado completo con confirmación doble. |
+| [#4](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/4) | Importación TXT/XML y mapeo | Añade importación TXT y XML, reconoce encabezados en español/inglés y detecta separadores CSV. |
+| [#3](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/3) | Importación/exportación y navegación | Añade exportación JSON/CSV/Excel/PDF imprimible, importación JSON/CSV/Excel y navegación directa desde tarjetas y rankings a la ficha. |
+| [#2](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/2) | Fichas, progreso y anexos | Organiza fichas en pestañas; añade progreso, anexos y estado «En deseados»; amplía metadatos editables y presentación de tarjetas. |
+| [#1](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/1) | Base de seguimiento de partidas | Añade progreso, objetivos, recursos externos y vista de detalle; valida enlaces y establece pruebas de navegador y CI separada del despliegue. |
+
+## PR cerradas que no forman parte de las entregas integradas
+
+Estas PR no se cuentan como funcionalidades publicadas:
+
+- **#21:** propuesta inicial de actualización masiva IGDB; la evolución integrada quedó en #22.
+- **#24, #25, #26 y #27:** intentos/iteraciones que no se fusionaron; el trabajo de estadísticas y plataformas se consolidó posteriormente, especialmente en #28.
+- **#35:** sustituida por #36, que se creó desde `main` para evitar arrastrar historial y cambios duplicados.
+
+La PR #31 no aparece en el listado de PR cerradas consultado para este historial; no se le atribuye ningún cambio.
+
+## Versionado
+
+A fecha de este documento, el proyecto utiliza el historial de PR y commits como trazabilidad, pero **no se ha establecido todavía un esquema formal de versiones SemVer ni se han verificado etiquetas de versión publicadas**. Por tanto, no se asignan retrospectivamente números como v1.0.0 a cambios que nunca se etiquetaron.
+
+A partir de ahora, cada entrega funcional debe:
+1. Actualizar este archivo con su PR, alcance y fecha.
+2. Indicar si cambia frontend, Worker, datos, documentación o pruebas.
+3. Registrar las pruebas ejecutadas y su resultado.
+4. Distinguir integración en `main`, publicación en GitHub Pages y despliegue del Worker.
+5. No declarar una entrega publicada hasta comprobar el despliegue correspondiente.
+
+## Enlaces del proyecto
+
+- [Repositorio](https://github.com/mariobarragangarcia-hub/game-tracker-)
+- [Aplicación publicada](https://mariobarragangarcia-hub.github.io/game-tracker-/)
+- [Requisitos y hoja de ruta](REQUIREMENTS.md)
+- [Pull Requests](https://github.com/mariobarragangarcia-hub/game-tracker-/pulls)
+- [GitHub Actions](https://github.com/mariobarragangarcia-hub/game-tracker-/actions)

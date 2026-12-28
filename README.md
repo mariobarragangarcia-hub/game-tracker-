@@ -2,6 +2,13 @@
 
 PWA personal para gestionar una colección de videojuegos. Se publica gratuitamente con GitHub Pages y guarda los datos en el navegador de cada dispositivo.
 
+## Documentación del proyecto
+
+- **[CHANGELOG.md](CHANGELOG.md):** historial cronológico de las entregas integradas, con el detalle de qué incorpora cada Pull Request y enlaces a GitHub.
+- **[REQUIREMENTS.md](REQUIREMENTS.md):** requisitos, estado, decisiones técnicas y hoja de ruta.
+
+Consulta el changelog para distinguir cambios integrados en el repositorio de cambios realmente publicados en GitHub Pages o desplegados en Cloudflare.
+
 ## Funcionalidades
 
 - Resumen por estados y biblioteca con búsqueda y filtros.
