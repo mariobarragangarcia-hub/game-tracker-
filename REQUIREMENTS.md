@@ -86,6 +86,7 @@ La aplicación dispone de catálogos administrables. Es un área prioritaria por
 | CAT-011 | Garantizar que una migración conserva juegos y datos personales | PENDIENTE | Requiere backup, vista previa, validación y pruebas de regresión. |
 | CAT-012 | Separar el catálogo de plataforma jugada de los metadatos de plataformas IGDB | EN IMPLEMENTACIÓN | game.platform alimenta el catálogo personal; game.platforms se conserva literalmente y no crea opciones del catálogo. |
 | CAT-013 | Conectar los campos de desarrolladora, compañía y distribuidora de las fichas con sus catálogos existentes | PENDIENTE | Sustituir el texto libre por selectores con búsqueda/autocomplete que permitan elegir valores del catálogo correspondiente. Si no existe un valor, permitir crearlo desde el propio campo y añadirlo al catálogo correcto. Al editar, conservar la selección; normalizar y comprobar duplicados antes del alta. No exige sincronización automática desde IGDB. |
+| CAT-014 | Mostrar etiquetas visibles de catálogo de forma coherente en fichas, filtros y estadísticas | EN IMPLEMENTACIÓN | Resolver IDs mediante una función común de presentación; no modificar los valores almacenados. Cubrir estados, plataformas, dificultades, géneros, desarrolladoras, compañías y distribuidoras con pruebas de regresión. |
 
 
 ### Prioridad de la auditoría según los problemas observados

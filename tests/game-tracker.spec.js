@@ -1267,6 +1267,33 @@ test("todas las categorías estadísticas abren la biblioteca filtrada y permite
 });
 
 
+test("muestra etiquetas visibles de los catálogos en la ficha del juego", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego para comprobar etiquetas de catálogo");
+  await page.locator("#platform").selectOption("Xbox Series X|S");
+  await page.locator("#developer").fill("Desarrolladora de prueba");
+  await page.locator("#company").fill("Compañía de prueba");
+  await page.locator("#publisher").fill("Distribuidora de prueba");
+  await page.locator("#status").selectOption("completed");
+  await page.locator("#difficulty").selectOption("hard");
+  await page.locator('input[name="game-genre"][value="Metroidvania"]').check();
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator('.game-card[data-game-card]').filter({ hasText: "Juego para comprobar etiquetas de catálogo" }).click();
+  await expect(page.locator("#detail-dialog")).toBeVisible();
+  await page.locator('[data-detail-tab="play"]').click();
+  await expect(page.locator('[data-detail-key="difficulty"] [data-detail-value]')).toHaveText("Difícil");
+  await expect(page.locator('[data-detail-key="status"] [data-detail-value]')).toHaveText("Terminado");
+  await expect(page.locator('[data-detail-key="platform"] [data-detail-value]')).toHaveText("Xbox Series X|S");
+  await page.locator('[data-detail-tab="info"]').click();
+  await expect(page.locator('[data-detail-key="developer"] [data-detail-value]')).toHaveText("Desarrolladora de prueba");
+  await expect(page.locator('[data-detail-key="company"] [data-detail-value]')).toHaveText("Compañía de prueba");
+  await expect(page.locator('[data-detail-key="publisher"] [data-detail-value]')).toHaveText("Distribuidora de prueba");
+  await expect(page.locator('[data-detail-key="genres"] [data-detail-value]')).toHaveText("Metroidvania");
+});
+
 test("separa plataforma jugada de plataformas compatibles y recuerda plegado y orden estadístico", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
