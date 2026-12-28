@@ -432,7 +432,7 @@ test("importa XML con campos traducidos y mapea título, estado y plataforma",as
  await card.click();
  await page.getByRole("button",{name:"Editar ficha"}).click();
  await expect(page.locator("#status")).toHaveValue("playing");
- await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
+ await expect(page.locator("#platform")).toHaveValue("Xbox Series X|S");
  await expect(page.locator("#rating")).toHaveValue("8.5");
 });
 
@@ -1047,7 +1047,7 @@ test("incluye compañías y plataformas múltiples en las estadísticas", async 
   await expect(companyPanel).not.toContainText("Desarrolladora de prueba");
   await expect(developerPanel).toContainText("Desarrolladora de prueba");
   await expect(developerPanel).not.toContainText("Compañía de prueba");
-  await expect(platformPanel).toContainText("Xbox Series S");
+  await expect(platformPanel).toContainText("Xbox Series X|S");
   await expect(platformPanel).toContainText("PC");
 });
 
@@ -1208,11 +1208,11 @@ test("el catálogo ofrece plataformas actuales y clásicas y normaliza alias con
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   const platformOptions = await page.locator("#platform option").allTextContents();
-  for (const platform of ["Xbox Series S", "Xbox Series X", "PlayStation 5", "PlayStation 4", "Nintendo Switch 2", "Nintendo Switch", "Steam Deck", "Game Boy Advance", "Sega Dreamcast", "PC"]) {
+  for (const platform of ["Xbox Series X|S", "PlayStation 5", "PlayStation 4", "Nintendo Switch 2", "Nintendo Switch", "Steam Deck", "Game Boy Advance", "Sega Dreamcast", "PC"]) {
     expect(platformOptions).toContain(platform);
   }
   await page.locator("#title").fill("Prueba de plataforma histórica");
-  await page.locator("#platform").selectOption("Xbox Series S");
+  await page.locator("#platform").selectOption("Xbox Series X|S");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await expect(page.locator("#dlg")).not.toBeVisible();
   await page.locator('button[data-view="library"]').click();
@@ -1446,7 +1446,7 @@ test("la edición masiva muestra una vista previa exacta y conserva los demás d
     summary: "Sinopsis original", cover: "https://example.test/cover.jpg"
   });
   expect(first.objectives).toEqual([{ id: "goal-1", title: "Objetivo conservado", done: true }]);
-  expect(second).toMatchObject({ platform: "Xbox Series S", rating: 7, hours: 12, progress: 30, notes: "Otra nota" });
+  expect(second).toMatchObject({ platform: "Xbox Series X|S", rating: 7, hours: 12, progress: 30, notes: "Otra nota" });
 });
 
 test("la edición manual usa la selección compartida y valida valores numéricos", async ({ page }) => {
@@ -1534,7 +1534,7 @@ test("abre las fichas en Partida y muestra la plataforma como dato personal edit
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Juego con plataforma personal" }).click();
   await expect(page.locator('[data-detail-tab="play"]')).toHaveClass(/active/);
-  await expect(page.locator('[data-detail-panel="play"] [data-detail-key="platform"]')).toContainText("Xbox Series S");
+  await expect(page.locator('[data-detail-panel="play"] [data-detail-key="platform"]')).toContainText("Xbox Series X|S");
   await expect(page.locator('[data-detail-panel="info"] [data-detail-key="platform"]')).toHaveCount(0);
   await page.locator('[data-detail-panel="play"] [data-inline-edit="platform"]').click();
   await page.locator('[data-inline-editor="platform"] select').selectOption("PC");
