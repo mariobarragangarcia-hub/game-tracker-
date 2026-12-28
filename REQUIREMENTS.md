@@ -62,7 +62,8 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | STA-006 | Permitir pulsar una distribución estadística para filtrar la biblioteca | VERIFICADO en pruebas | PR #40. |
 | STA-007 | Permitir plegar y desplegar cada bloque estadístico | VERIFICADO EN CI — pendiente de despliegue | Controles accesibles por panel; estado plegado recordado localmente. |
 | STA-008 | Permitir ordenar los bloques estadísticos y conservar el orden elegido | VERIFICADO EN CI — pendiente de despliegue | Botones arriba/abajo accesibles y persistencia local; sin depender de arrastrar en móvil. |
-| STA-009 | Mostrar una distribución de juegos por plataforma jugada | VERIFICADO EN CI — pendiente de despliegue | Panel «Plataforma jugada» cuenta solo game.platform; panel independiente «Plataformas compatibles» cuenta game.platforms de IGDB. Ambos filtran la biblioteca. |
+| STA-009 | Mostrar una distribución de juegos por plataforma jugada | EN IMPLEMENTACIÓN | Panel «Plataforma jugada» cuenta solo game.platform; panel independiente «Plataformas compatibles» muestra game.platforms de IGDB. Ambos filtran la biblioteca. |
+| STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | PENDIENTE DE CI | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
 | RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
 
 # 3. Catálogos y relaciones de datos
@@ -75,20 +76,21 @@ La aplicación dispone de catálogos administrables. Es un área prioritaria por
 | CAT-002 | Ordenar alfabéticamente catálogos y opciones de desplegables | VERIFICADO | PR #43. |
 | CAT-003 | Normalizar espacios y diferencias de mayúsculas/minúsculas al comparar plataformas | VERIFICADO | PR #43. |
 | CAT-004 | Unificar Xbox Series X, Xbox Series S y Xbox Series X|S bajo Xbox Series X|S | VERIFICADO en migración de código | PR #43; preservar los datos asociados a cada juego. |
-| CAT-005 | Aplicar alias conocidos de plataformas, por ejemplo PS5 → PlayStation 5 | VERIFICADO en código | PR #43. |
+| CAT-005 | Aplicar alias conocidos de plataformas, por ejemplo PS5 → PlayStation 5 | EN IMPLEMENTACIÓN | Ampliar alias de Super Nintendo/SNES y Mega Drive/Genesis; presentar una etiqueta canónica en estadísticas sin modificar metadatos IGDB. |
 | CAT-006 | Auditar cómo se guardan y referencian todos los catálogos | EN CURSO — auditoría estática completada | Inventario inicial documentado abajo. Falta ejecutar el diagnóstico sobre los datos locales reales y cerrar la auditoría con esos resultados. |
-| CAT-007 | Detectar referencias huérfanas, valores no válidos y variantes equivalentes | IMPLEMENTADO EN PR — pendiente de CI | El diagnóstico separa las referencias por campo, especialmente plataforma principal y plataformas de metadatos IGDB. Sigue siendo de solo lectura y local. |
+| CAT-007 | Detectar referencias huérfanas, valores no válidos y variantes equivalentes | EN IMPLEMENTACIÓN | El diagnóstico de catálogo de plataformas revisa game.platform. game.platforms es metadato IGDB y no debe contabilizarse como referencia del catálogo personal. |
 | CAT-008 | Revisar alta, edición, renombrado, eliminación y desactivación de valores | PENDIENTE | Comprobar todas las referencias afectadas. |
 | CAT-009 | Revisar consistencia entre catálogos, fichas, filtros, estadísticas e importaciones | PENDIENTE | Debe formar parte de la auditoría. |
 | CAT-010 | Diseñar, si procede, identificadores estables y migración compatible | PENDIENTE | Decidir después de conocer el modelo actual. |
 | CAT-011 | Garantizar que una migración conserva juegos y datos personales | PENDIENTE | Requiere backup, vista previa, validación y pruebas de regresión. |
+| CAT-012 | Separar el catálogo de plataforma jugada de los metadatos de plataformas IGDB | EN IMPLEMENTACIÓN | game.platform alimenta el catálogo personal; game.platforms se conserva literalmente y no crea opciones del catálogo. |
 
 
 ### Prioridad de la auditoría según los problemas observados
 
 El usuario señala que los problemas más visibles se concentran en **plataformas, desarrolladoras, compañías y distribuidoras**. Por tanto, el diagnóstico y la corrección deben abordar estos cuatro catálogos primero, en este orden de trabajo:
 
-1. **Plataformas:** alias, nombres canónicos, IDs y listas de plataformas procedentes de metadatos IGDB; coherencia entre ficha, filtros y estadísticas.
+1. **Plataformas:** alias, nombres canónicos, IDs y coherencia de game.platform entre ficha, filtros y estadísticas. game.platforms se conserva como metadato IGDB independiente, sin incorporarlo al catálogo personal.
 2. **Desarrolladoras:** normalización de nombres, referencias guardadas en `game.developer`, renombrados y variantes duplicadas.
 3. **Compañías:** coherencia entre el catálogo y `game.company`, incluidos renombrados y valores equivalentes.
 4. **Distribuidoras:** normalización, referencias guardadas en `game.publisher`, renombrados y variantes duplicadas.
@@ -265,6 +267,7 @@ Estas funcionalidades están aplazadas hasta estabilizar la aplicación actual.
 | 28-12-2026 | PR #43 | Orden alfabético, normalización y unificación de plataformas Xbox Series | VERIFICADO |
 | 28-12-2026 | PR #44 | Detección y fusión segura de duplicados | VERIFICADO; CI y despliegue correctos |
 | 28-12-2026 | Auditoría de catálogos | Inicio de revisión del modelo y las relaciones | EN CURSO |
+| 28-12-2026 | Separación de plataformas | Alias canónicos SNES/Mega Drive, metadatos IGDB independientes y categoría «Sin asignar» | EN IMPLEMENTACIÓN — PR pendiente |
 | 28-12-2026 | Este documento | Registro maestro de requisitos y estado | En incorporación al repositorio |
 
 ## 14. Próximos pasos acordados

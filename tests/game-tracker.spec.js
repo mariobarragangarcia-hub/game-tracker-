@@ -208,7 +208,7 @@ test("normaliza plataformas duplicadas, alias de Xbox y conserva los datos de la
     return games.find(game => game.id === "xbox-alias-preservation");
   });
   expect(migrated.platform).toBe("Xbox Series X|S");
-  expect(migrated.platforms).toEqual(["Xbox Series X|S"]);
+  expect(migrated.platforms).toEqual(["Xbox Series X", "Xbox Series S", "Xbox Series X|S"]);
   expect(migrated).toMatchObject({
     hours: 42.5,
     progress: 68,
@@ -2037,7 +2037,8 @@ test("diagnóstico local de catálogos detecta incidencias sin modificar datos",
   });
 
   await page.locator("#catalog-diagnostics-run").click();
-  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Plataforma principal: 1 · Plataformas IGDB: 2");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Plataforma principal: 1");
+  await expect(page.locator("#catalog-diagnostics-results")).not.toContainText("Plataformas IGDB");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Desarrolladoras");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Nombres duplicados en el catálogo (1)");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Compañías");
@@ -2061,4 +2062,57 @@ test("diagnóstico local de catálogos detecta incidencias sin modificar datos",
     return result;
   });
   expect(after).toEqual(before);
+});
+
+
+test("agrupa alias de consolas, incluye plataformas sin asignar y conserva intactos los metadatos IGDB", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego sin plataforma asignada");
+  await page.locator("#platform").selectOption("Sin especificar");
+  await page.locator("#platforms").fill("Super Nintendo Entertainment System, Sega Genesis");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
+
+  const aliases = await page.evaluate(() => [
+    normalizePlatform("SNES"),
+    normalizePlatform("Super Nintendo Entertainment System"),
+    normalizePlatform("MegaDrive"),
+    normalizePlatform("Mega Drive"),
+    normalizePlatform("Sega Genesis"),
+    normalizePlatform("Genesis")
+  ]);
+  expect(aliases).toEqual([
+    "Super Nintendo (SNES)",
+    "Super Nintendo (SNES)",
+    "Sega Mega Drive / Genesis",
+    "Sega Mega Drive / Genesis",
+    "Sega Mega Drive / Genesis",
+    "Sega Mega Drive / Genesis"
+  ]);
+
+  await page.locator('button[data-view="statistics"]').click();
+  const playedPanel = page.locator('[data-stat-panel="played-platforms"]');
+  await expect(playedPanel.locator('[data-stat-filter="playedPlatform"][data-stat-value="Sin asignar"]')).toBeVisible();
+  await playedPanel.locator('[data-stat-filter="playedPlatform"][data-stat-value="Sin asignar"]').click();
+  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+  const unassignedGame = page.locator("#list .game-card", { hasText: "Juego sin plataforma asignada" });
+  await expect(unassignedGame).toBeVisible();
+
+  await page.reload();
+  const savedPlatforms = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const result = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").getAll();
+      request.onsuccess = () => resolve(request.result.find(game => game.title === "Juego sin plataforma asignada")?.platforms);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return result;
+  });
+  expect(savedPlatforms).toEqual(["Super Nintendo Entertainment System", "Sega Genesis"]);
 });
