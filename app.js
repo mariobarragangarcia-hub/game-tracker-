@@ -790,6 +790,8 @@ async function submit(event) {
   if (updated.resources.some(item => !isSafeExternalUrl(item.url))) {
     return showMessage("Hay una URL no válida. Utiliza una dirección http o https completa.");
   }
+  const possibleDuplicate=findDuplicateMatchForGame(updated,old?.id);
+  if(possibleDuplicate&&!confirm("POSIBLE DUPLICADO\n\n«"+updated.title+"» se parece a «"+possibleDuplicate.game.title+"» ("+possibleDuplicate.reason+").\n\nPuedes revisar las fichas desde Administración → Revisar duplicados. ¿Quieres añadirlo de todas formas?"))return;
   const previous = games, previousCatalogs = JSON.parse(JSON.stringify(catalogs));
   games = old ? games.map((game) => game.id === id ? updated : game) : [...games, updated];
   syncLegacyCatalogs();
@@ -1130,6 +1132,24 @@ function duplicateTitleKey(value){
  if(last&&romanValues[last])parts[parts.length-1]=String(romanValues[last]);
  return parts.join(" ");
 }
+
+function duplicateMatchReason(a,b){
+ const aIgdb=String(a.igdbId||"").trim(),bIgdb=String(b.igdbId||"").trim();
+ if(aIgdb&&bIgdb&&aIgdb===bIgdb)return {score:100,reason:"Mismo identificador IGDB"};
+ const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
+ const ta=normalize(a.title),tb=normalize(b.title);
+ if(!ta||!tb)return null;
+ if(ta===tb)return {score:98,reason:"Título equivalente tras normalizar espacios, signos y mayúsculas"};
+ if(duplicateTitleKey(ta)===duplicateTitleKey(tb))return {score:94,reason:"Posible variante de numeración romana y arábiga"};
+ return null;
+}
+function findDuplicateMatchForGame(game,excludeId){
+ return games.filter(existing=>String(existing.id)!==String(excludeId||game.id))
+  .map(existing=>({game:existing,...(duplicateMatchReason(game,existing)||{})}))
+  .filter(match=>match.score)
+  .sort((a,b)=>b.score-a.score)[0]||null;
+}
+
 function findDuplicateCandidates(){
  const pairs=new Map(),addPair=(a,b,score,reason)=>{
   if(a.id===b.id)return;
@@ -1596,6 +1616,13 @@ async function importData(file) {
     }
 
     const importCatalogs = backup?.catalogs ? mergeCatalogs(backup.catalogs) : catalogs;
+    if(!backup){
+      const possibleDuplicates=incoming.flatMap(item=>games.map(existing=>({item,existing,match:duplicateMatchReason(item,existing)})).filter(pair=>pair.match&&String(pair.item.id)!==String(pair.existing.id))).slice(0,8);
+      if(possibleDuplicates.length){
+        const summary=possibleDuplicates.map(pair=>"• "+pair.item.title+" ↔ "+pair.existing.title+" ("+pair.match.reason+")").join("\n");
+        if(!confirm("POSIBLES DUPLICADOS EN LA IMPORTACIÓN\n\n"+summary+"\n\nLa importación podría añadir juegos ya existentes. Podrás revisarlos después en Administración → Revisar duplicados. ¿Continuar de todas formas?"))return;
+      }
+    }
     const importNames = Object.fromEntries((importCatalogs?.statuses || []).map(item => [item.id, item.label]));
     incoming.forEach(item => {
       if (item.status && !Object.prototype.hasOwnProperty.call(importNames, item.status)) item.status = "untracked";
