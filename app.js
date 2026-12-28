@@ -453,8 +453,8 @@ function card(game) {
 function statusStat(key) {
   const count = games.filter((game) => (game.status || "untracked") === key).length;
   return '<button type="button" class="status-stat status-' + key + '" data-shortcut="' + key +
-    '" aria-label="Ver juegos: ' + esc(key === "completed" ? "TERMINADOS" : names[key]) + '"><span class="status-stat-icon" aria-hidden="true">' + statusIcon(key) + '</span>' +
-    '<span class="status-name">' + esc(names[key]) + '</span><strong>' + count +
+    '" aria-label="Ver juegos: ' + esc(key === "completed" ? "TERMINADOS" : names[key]) + '"><span class="status-stat-heading"><span class="status-stat-icon" aria-hidden="true">' + statusIcon(key) + '</span>' +
+    '<span class="status-name">' + esc(names[key]) + '</span></span><strong>' + count +
     '</strong><span class="status-hint">Ver colección</span></button>';
 }
 
