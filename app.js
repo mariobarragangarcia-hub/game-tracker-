@@ -1191,7 +1191,7 @@ function mergeDuplicateRecord(primary,secondary,choices={}){
   if(!duplicateValueEmpty(p)&&!duplicateValueEmpty(s)&&!duplicateValuesEqual(p,s)&&choices[key]==="secondary")merged[key]=cloneGameValue(s);
  }
  const attachments=[...(Array.isArray(primary.annexes)?primary.annexes:[]),...(Array.isArray(primary.resources)?primary.resources:[]),...(Array.isArray(secondary.annexes)?secondary.annexes:[]),...(Array.isArray(secondary.resources)?secondary.resources:[])];
- const attachmentMap=new Map();attachments.forEach(item=>{const key=String(item?.url||item?.id||JSON.stringify(item));if(!attachmentMap.has(key))attachmentMap.set(key,item);});
+ const attachmentMap=new Map();attachments.forEach(item=>{const key=JSON.stringify(item);if(!attachmentMap.has(key))attachmentMap.set(key,item);});
  if(attachmentMap.size){merged.annexes=[...attachmentMap.values()];merged.resources=[...attachmentMap.values()];}
  merged.id=primary.id;merged.title=primary.title;
  merged.createdAt=[primary.createdAt,secondary.createdAt].filter(Boolean).sort()[0]||primary.createdAt||secondary.createdAt;
