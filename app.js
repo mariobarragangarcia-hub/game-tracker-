@@ -15,7 +15,7 @@ let names = {
 };
 const defaultCatalogs = {
  statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"wishlist",label:"En deseados",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
- platforms: ["Sin especificar","PC","macOS","Linux","Android","iOS","Xbox Series X|S","Xbox Series X","Xbox Series S","Xbox One","Xbox 360","Xbox","PlayStation 5","PlayStation 4","PlayStation 3","PlayStation 2","PlayStation","PSP","PlayStation Vita","Nintendo Switch 2","Nintendo Switch","Wii U","Wii","GameCube","Nintendo 64","Super Nintendo (SNES)","Nintendo Entertainment System (NES)","Nintendo 3DS","Nintendo DS","Game Boy Advance","Game Boy Color","Game Boy","Steam Deck","Playdate","Atari 2600","Atari 7800","Atari Lynx","Atari Jaguar","Atari ST","Commodore 64","Amiga","Sega Dreamcast","Sega Saturn","Sega Mega Drive / Genesis","Sega Master System","Game Gear","Neo Geo","Neo Geo Pocket","Arcade","MSX","WonderSwan","Virtual Boy","Oculus Quest","Meta Quest","Google Stadia","Amazon Luna","Otra"].map(label=>({id:label,label,active:true})),
+ platforms: ["Sin especificar","PC","macOS","Linux","Android","iOS","Xbox Series X|S","Xbox One","Xbox 360","Xbox","PlayStation 5","PlayStation 4","PlayStation 3","PlayStation 2","PlayStation","PSP","PlayStation Vita","Nintendo Switch 2","Nintendo Switch","Wii U","Wii","GameCube","Nintendo 64","Super Nintendo (SNES)","Nintendo Entertainment System (NES)","Nintendo 3DS","Nintendo DS","Game Boy Advance","Game Boy Color","Game Boy","Steam Deck","Playdate","Atari 2600","Atari 7800","Atari Lynx","Atari Jaguar","Atari ST","Commodore 64","Amiga","Sega Dreamcast","Sega Saturn","Sega Mega Drive / Genesis","Sega Master System","Game Gear","Neo Geo","Neo Geo Pocket","Arcade","MSX","WonderSwan","Virtual Boy","Oculus Quest","Meta Quest","Google Stadia","Amazon Luna","Otra"].map(label=>({id:label,label,active:true})),
  genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
  developers: [], companies: [], publishers: [],
  difficulties: [{id:"easy",label:"Fácil",active:true},{id:"normal",label:"Normal",active:true},{id:"hard",label:"Difícil",active:true},{id:"very-hard",label:"Muy difícil",active:true}],
@@ -48,7 +48,8 @@ const platformAliases = new Map([
 ]);
 function normalizePlatform(value) {
  const text=String(value||"").replace(/\s+/g," ").trim();if(!text)return "";
- const key=text.toLocaleLowerCase("es").replace(/[™®]/g,"").replace(/\s+/g," ");
+ const key=text.toLocaleLowerCase("es").replace(/[™®]/g,"").replace(/\s*\|\s*/g,"|").replace(/\s+/g," ");
+ if(["xbox series x","xbox series s","xbox series x|s"].includes(key))return "Xbox Series X|S";
  return platformAliases.get(key)||catalogItems("platforms",true).find(item=>normalizeCatalogText(item.label)===key)?.label||text;
 }
 function normalizePlatformCatalog() {
