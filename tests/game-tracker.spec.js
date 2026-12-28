@@ -785,7 +785,7 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   console.log("[xlsx-test] valores del formulario", await page.locator("#status").inputValue(), await page.locator("#platform").inputValue(), await page.locator("#rating").inputValue(), await page.locator("#hours").inputValue());
   await expect(page.locator("#status")).toHaveValue("playing");
   console.log("[xlsx-test] estado correcto");
-  await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
+  await expect(page.locator("#platform")).toHaveValue("Xbox Series X|S");
   console.log("[xlsx-test] plataforma correcta");
   await expect(page.locator("#rating")).toHaveValue("8.5");
   console.log("[xlsx-test] nota correcta");
@@ -1091,7 +1091,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await expect(page.locator("#releaseYear")).toHaveValue("2017");
   await expect(page.locator("#summary")).toHaveValue("Sinopsis actualizada desde IGDB");
   await expect(page.locator("#status")).toHaveValue("playing");
-  await expect(page.locator("#platform")).toHaveValue("Xbox Series S");
+  await expect(page.locator("#platform")).toHaveValue("Xbox Series X|S");
   await expect(page.locator("#rating")).toHaveValue("9.5");
   await expect(page.locator("#hours")).toHaveValue("42");
   await expect(page.locator("#progress")).toHaveValue("77");
