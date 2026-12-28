@@ -176,7 +176,7 @@ test("normaliza plataformas duplicadas por espacios y alias conocidos", async ({
   expect(labels.filter(label => label === "Xbox Series X")).toHaveLength(1);
   expect(labels.filter(label => label === "PlayStation 5")).toHaveLength(1);
   expect(labels).not.toContain("PS5");
-  expect(labels.every(label => label === label.trim() && !/\\s{2,}/.test(label))).toBeTruthy();
+  expect(labels.every(label => label === label.trim() && !/\s{2,}/.test(label))).toBeTruthy();
 
   page.once("dialog", dialog => dialog.accept("  Xbox    Series X  "));
   await page.locator('[data-catalog-add="platforms"]').click();
