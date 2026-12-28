@@ -1042,13 +1042,16 @@ test("incluye compañías y plataformas múltiples en las estadísticas", async 
   await page.locator('button[data-view="statistics"]').click();
   const companyPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
   const developerPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
-  const platformPanel = page.locator(".panel", { hasText: "Consolas y plataformas" });
+  const playedPlatformPanel = page.locator('[data-stat-panel="played-platforms"]');
+  const supportedPlatformPanel = page.locator('[data-stat-panel="supported-platforms"]');
   await expect(companyPanel).toContainText("Compañía de prueba");
   await expect(companyPanel).not.toContainText("Desarrolladora de prueba");
   await expect(developerPanel).toContainText("Desarrolladora de prueba");
   await expect(developerPanel).not.toContainText("Compañía de prueba");
-  await expect(platformPanel).toContainText("Xbox Series X|S");
-  await expect(platformPanel).toContainText("PC");
+  await expect(playedPlatformPanel).toContainText("Xbox Series X|S");
+  await expect(playedPlatformPanel).not.toContainText("PC");
+  await expect(supportedPlatformPanel).toContainText("Xbox Series X|S");
+  await expect(supportedPlatformPanel).toContainText("PC");
 });
 
 
@@ -1740,7 +1743,7 @@ test("todas las categorías principales de estadísticas ofrecen filtros acciona
     company: "Compañía estadística única",
     developer: "Estudio estadístico único",
     publisher: "Distribuidora estadística única",
-    platform: "Plataforma estadística única",
+    supportedPlatform: "Plataforma estadística única",
     difficulty: "Difícil",
     completedYear: "2026",
     ratingBand: "9–10"
@@ -1751,7 +1754,7 @@ test("todas las categorías principales de estadísticas ofrecen filtros acciona
     await row.click();
     await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
     await expect(page.locator(".game-card", { hasText: "Juego para probar estadísticas" })).toBeVisible();
-    if (["genre", "company", "developer", "publisher", "platform", "difficulty"].includes(category)) {
+    if (["genre", "company", "developer", "publisher", "supportedPlatform", "difficulty"].includes(category)) {
       await expect(page.locator("#library-result-count")).toHaveText("1 juegos encontrados");
     }
     await page.locator('button[data-view="statistics"]').click();
