@@ -1673,3 +1673,22 @@ test("restaura backups completos con vídeos en formato URL antiguo o lista de o
   expect(exported.games.find(game => game.id === "video-url-antigua").videos).toEqual(restored["video-url-antigua"]);
   expect(exported.games.find(game => game.id === "video-lista-objetos").videos).toEqual(restored["video-lista-objetos"]);
 });
+
+
+test("las tarjetas de estado mantienen alineados icono y texto en móvil estrecho", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/");
+  const cards = page.locator(".status-stat");
+  await expect(cards.first()).toBeVisible();
+  await expect(page.locator(".status-stat-heading .status-stat-icon")).toHaveCount(await cards.count());
+  for (const card of await cards.all()) {
+    const heading = await card.locator(".status-stat-heading").boundingBox();
+    const count = await card.locator("strong").boundingBox();
+    const hint = await card.locator(".status-hint").boundingBox();
+    expect(heading).not.toBeNull();
+    expect(count).not.toBeNull();
+    expect(hint).not.toBeNull();
+    expect(heading.x + heading.width).toBeLessThanOrEqual(count.x + 1);
+    expect(heading.y + heading.height).toBeLessThanOrEqual(hint.y + 2);
+  }
+});
