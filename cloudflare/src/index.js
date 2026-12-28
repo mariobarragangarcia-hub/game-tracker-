@@ -55,6 +55,14 @@ async function getAccessToken(env) {
   return cachedToken;
 }
 
+export function normalizeInvolvedCompanies(value) {
+  const entries = Array.isArray(value) ? value.filter(item => item?.company?.name) : [];
+  const uniqueNames = items => [...new Set(items.map(item => String(item.company.name).trim()).filter(Boolean))];
+  const developers = uniqueNames(entries.filter(item => item.developer));
+  const publishers = uniqueNames(entries.filter(item => item.publisher));
+  return { developers, publishers, company: developers[0] || "", publisher: publishers[0] || "" };
+}
+
 function escapeIGDBSearch(value) {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
@@ -63,7 +71,7 @@ async function searchIGDB(env, term, retried = false) {
   const token = await getAccessToken(env);
   const query = [
     `search "${escapeIGDBSearch(term)}";`,
-    "fields name, cover.url, first_release_date, genres.name, platforms.name, involved_companies.developer, involved_companies.company.name;",
+    "fields name, cover.url, first_release_date, genres.name, platforms.name, involved_companies.developer, involved_companies.publisher, involved_companies.company.name;",
     "where version_parent = null;",
     "limit 12;"
   ].join("\n");
@@ -89,9 +97,7 @@ async function searchIGDB(env, term, retried = false) {
 
   const games = await response.json();
   return games.map((game) => {
-    const companies = (game.involved_companies || [])
-      .filter((item) => item.developer && item.company)
-      .map((item) => item.company.name);
+    const companyData = normalizeInvolvedCompanies(game.involved_companies);
     const coverPath = game.cover && game.cover.url
       ? game.cover.url.replace("t_thumb", "t_cover_big")
       : null;
@@ -105,7 +111,7 @@ async function searchIGDB(env, term, retried = false) {
         : null,
       genres: (game.genres || []).map((item) => item.name),
       platforms: (game.platforms || []).map((item) => item.name),
-      developers: [...new Set(companies)]
+      ...companyData
     };
   });
 }
