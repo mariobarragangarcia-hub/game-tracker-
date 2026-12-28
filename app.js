@@ -43,9 +43,9 @@ function mergeCatalogs(saved) {
 const platformAliases = new Map([
  ["playstation 5 pro","PlayStation 5"],["ps5","PlayStation 5"],["ps4","PlayStation 4"],["ps3","PlayStation 3"],["ps2","PlayStation 2"],["ps1","PlayStation"],
  ["switch oled","Nintendo Switch"],["switch lite","Nintendo Switch"],["nintendo switch oled","Nintendo Switch"],["nintendo switch lite","Nintendo Switch"],
- ["snes","Super Nintendo (SNES)"],["super nintendo","Super Nintendo (SNES)"],["nes","Nintendo Entertainment System (NES)"],["nintendo entertainment system","Nintendo Entertainment System (NES)"],
+ ["snes","Super Nintendo (SNES)"],["super nintendo","Super Nintendo (SNES)"],["super nintendo (snes)","Super Nintendo (SNES)"],["super nintendo entertainment system","Super Nintendo (SNES)"],["nintendo super famicom","Super Nintendo (SNES)"],["super famicom","Super Nintendo (SNES)"],["nes","Nintendo Entertainment System (NES)"],["nintendo entertainment system","Nintendo Entertainment System (NES)"],
  ["n64","Nintendo 64"],["nintendo 64","Nintendo 64"],["3ds","Nintendo 3DS"],["ds","Nintendo DS"],["gba","Game Boy Advance"],["gbc","Game Boy Color"],
- ["megadrive","Sega Mega Drive / Genesis"],["mega drive","Sega Mega Drive / Genesis"],["genesis","Sega Mega Drive / Genesis"],["master system","Sega Master System"],["dreamcast","Sega Dreamcast"],["saturn","Sega Saturn"]
+ ["megadrive","Sega Mega Drive / Genesis"],["mega drive","Sega Mega Drive / Genesis"],["mega-drive","Sega Mega Drive / Genesis"],["sega megadrive","Sega Mega Drive / Genesis"],["sega mega drive","Sega Mega Drive / Genesis"],["mega drive/genesis","Sega Mega Drive / Genesis"],["mega drive / genesis","Sega Mega Drive / Genesis"],["sega mega drive/genesis","Sega Mega Drive / Genesis"],["sega mega drive / genesis","Sega Mega Drive / Genesis"],["genesis","Sega Mega Drive / Genesis"],["sega genesis","Sega Mega Drive / Genesis"],["master system","Sega Master System"],["dreamcast","Sega Dreamcast"],["saturn","Sega Saturn"]
 ]);
 function normalizePlatform(value) {
  const text=String(value||"").replace(/\s+/g," ").trim();if(!text)return "";
@@ -63,7 +63,6 @@ function normalizePlatformCatalog() {
  catalogs.platforms=[...unique.values()];
  games.forEach(game=>{
   if(game.platform)game.platform=normalizePlatform(game.platform);
-  if(Array.isArray(game.platforms))game.platforms=[...new Set(game.platforms.map(normalizePlatform).filter(Boolean))];
  });
 }
 function syncLegacyCatalogs() {
@@ -71,7 +70,6 @@ function syncLegacyCatalogs() {
  games.forEach(game=>{
   add("statuses",game.status||"untracked",names[game.status]||game.status||"Sin estado");
   add("platforms",game.platform,game.platform);
-  asList(game.platforms).forEach(value=>{const platform=normalizePlatform(value);add("platforms",platform,platform);});
   (Array.isArray(game.genres)?game.genres:[]).forEach(value=>add("genres",value,value));
   add("developers",game.developer,game.developer);
   add("companies",game.company,game.company);
@@ -142,7 +140,7 @@ function statValues(game,type) {
  if(type==="developer")return game.developer?[catalogLabel("developers",game.developer)]:[];
  if(type==="publisher")return game.publisher?[catalogLabel("publishers",game.publisher)]:[];
  if(type==="platform")return [...new Set([game.platform,...asList(game.platforms)].filter(Boolean).map(normalizePlatform))].filter(value=>value!=="Sin especificar");
- if(type==="playedPlatform")return game.platform&&normalizePlatform(game.platform)!=="Sin especificar"?[normalizePlatform(game.platform)]:[];
+ if(type==="playedPlatform"){const value=String(game.platform||"").trim();return [!value||normalizeCatalogText(value)===normalizeCatalogText("Sin especificar")?"Sin asignar":normalizePlatform(value)];}
  if(type==="supportedPlatform")return [...new Set(asList(game.platforms).map(normalizePlatform).filter(value=>value&&value!=="Sin especificar"))];
  if(type==="difficulty")return game.difficulty?[({easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"})[game.difficulty]||game.difficulty]:[];
  if(type==="completedYear")return game.status==="completed"&&game.completedAt?[game.completedAt.slice(0,4)]:[];
@@ -564,7 +562,7 @@ function statistics() {
  const developers=countBy(game=>game.developer?[catalogLabel("developers",game.developer)]:[]);
  const companies=countBy(game=>game.company?[catalogLabel("companies",game.company)]:[]);
  const publishers=countBy(game=>game.publisher?[catalogLabel("publishers",game.publisher)]:[]);
- const playedPlatforms=countBy(game=>game.platform&&normalizePlatform(game.platform)!=="Sin especificar"?[normalizePlatform(game.platform)]:[]);
+ const playedPlatforms=countBy(game=>statValues(game,"playedPlatform"));
  const supportedPlatforms=countBy(game=>asList(game.platforms).map(normalizePlatform).filter(value=>value&&value!=="Sin especificar"));
  const difficulties=countBy(game=>game.difficulty?[({easy:"Fácil",normal:"Normal",hard:"Difícil","very-hard":"Muy difícil"})[game.difficulty]||game.difficulty]:[]);
  const completedYears=countBy(game=>game.status==="completed"&&game.completedAt?[game.completedAt.slice(0,4)]:[]);
@@ -583,7 +581,7 @@ function statistics() {
  panel("companies","Compañías",companies,"Añade compañías a tus juegos.","company")+
  panel("developers","Desarrolladoras",developers,"Añade desarrolladoras a tus juegos.","developer")+
  panel("publishers","Distribuidoras",publishers,"Añade distribuidoras a tus juegos.","publisher")+
- panel("played-platforms","Plataforma jugada",playedPlatforms,"Registra la plataforma principal en la ficha de cada juego.","playedPlatform",Math.max(8,playedPlatforms.length))+
+ panel("played-platforms","Plataforma jugada",playedPlatforms,"Registra la plataforma principal o revisa los juegos sin plataforma asignada.","playedPlatform",Math.max(8,playedPlatforms.length))+
  panel("supported-platforms","Plataformas compatibles",supportedPlatforms,"IGDB todavía no aporta plataformas compatibles para tus juegos.","supportedPlatform",Math.max(8,supportedPlatforms.length))+
  panel("difficulties","Dificultad",difficulties,"No hay dificultades registradas.","difficulty")+
  panel("completed-years","Completados por año",completedYears,"Añade fechas de finalización.","completedYear")+
@@ -1357,7 +1355,7 @@ function catalogAdminBlock(key){
 }
 function buildCatalogDiagnostics(){
  const specs={
-  platforms:[["platform","Plataforma principal"],["platforms","Plataformas IGDB"]],
+  platforms:[["platform","Plataforma principal"]],
   developers:[["developer","Desarrolladora"]],
   companies:[["company","Compañía"]],
   publishers:[["publisher","Distribuidora"]]
