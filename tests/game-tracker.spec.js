@@ -1242,7 +1242,7 @@ test("todas las categorías estadísticas abren la biblioteca filtrada y permite
     ["company", "Compañía Filtros"],
     ["developer", "Estudio Filtros"],
     ["publisher", "Distribuidora Filtros"],
-    ["platform", "Steam Deck"],
+    ["supportedPlatform", "Steam Deck"],
     ["genre", "Metroidvania"],
     ["status", "completed"],
     ["difficulty", "Difícil"],
@@ -1263,6 +1263,43 @@ test("todas las categorías estadísticas abren la biblioteca filtrada y permite
   }
 });
 
+
+test("separa plataforma jugada de plataformas compatibles y recuerda plegado y orden estadístico", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con plataformas distintas");
+  await page.locator("#platform").selectOption("Xbox Series X|S");
+  await page.locator("#platforms").fill("Steam Deck, PC");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
+  await page.locator('button[data-view="statistics"]').click();
+
+  await expect(page.locator('[data-stat-panel="played-platforms"] [data-stat-filter="playedPlatform"][data-stat-value="Xbox Series X|S"]')).toBeVisible();
+  await expect(page.locator('[data-stat-panel="played-platforms"] [data-stat-value="Steam Deck"]')).toHaveCount(0);
+  await expect(page.locator('[data-stat-panel="supported-platforms"] [data-stat-filter="supportedPlatform"][data-stat-value="Steam Deck"]')).toBeVisible();
+
+  await page.locator('[data-stat-panel="supported-platforms"] [data-stat-value="Steam Deck"]').click();
+  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+  await expect(page.locator("#list .game-card")).toHaveCount(1);
+  await page.locator("[data-clear-stats-filter]").click();
+  await page.locator('button[data-view="statistics"]').click();
+  await page.locator('[data-stat-panel="played-platforms"] [data-stat-value="Xbox Series X|S"]').click();
+  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+  await expect(page.locator("#list .game-card")).toHaveCount(1);
+  await page.locator("[data-clear-stats-filter]").click();
+  await page.locator('button[data-view="statistics"]').click();
+
+  const playedPanel=page.locator('[data-stat-panel="played-platforms"]');
+  await playedPanel.locator("[data-stat-toggle]").click();
+  await expect(playedPanel.locator(".stats-panel-body")).toBeHidden();
+  await playedPanel.locator('[data-stat-move="up"]').click();
+  const orderBefore=await page.locator(".statistics-grid > [data-stat-panel]").evaluateAll(nodes=>nodes.map(node=>node.dataset.statPanel));
+  await page.reload();
+  await page.locator('button[data-view="statistics"]').click();
+  const orderAfter=await page.locator(".statistics-grid > [data-stat-panel]").evaluateAll(nodes=>nodes.map(node=>node.dataset.statPanel));
+  expect(orderAfter).toEqual(orderBefore);
+  await expect(page.locator('[data-stat-panel="played-platforms"] .stats-panel-body')).toBeHidden();
+});
 
 test("la búsqueda de biblioteca encuentra por metadatos y no distingue tildes", async ({ page }) => {
   await page.goto("/");
