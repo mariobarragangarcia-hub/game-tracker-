@@ -14,6 +14,12 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 - Las entradas describen el alcance de cada PR. No significan que se hayan modificado datos personales de la biblioteca, salvo que se indique expresamente.
 - Las PR cerradas sin fusionar no forman parte de las entregas integradas.
 
+## Cambios en revisión (todavía no integrados)
+
+| PR | Entrega | Estado y alcance |
+|---|---|---|
+| [#56](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/56) | Sliders de valoración personal y progreso | CI de la PR completado correctamente en la ejecución [#323](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52338204827). Añade sliders sincronizados con los campos numéricos del formulario, valoración editable desde la ficha, persistencia y pruebas Playwright. **Pendiente de revisión final, fusión y publicación en Pages.** No modifica registros existentes. |
+
 ## Entregas integradas
 
 ### 28 de diciembre de 2026
