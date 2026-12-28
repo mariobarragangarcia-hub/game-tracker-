@@ -16,6 +16,8 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 
 ## Cambios en revisión (todavía no integrados)
 
+| En preparación | Etiquetas visibles de catálogos | Unifica la resolución de IDs y etiquetas en fichas, filtros y estadísticas. No modifica datos guardados. |
+
 | PR | Entrega | Estado y alcance |
 |---|---|---|
 | [#56](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/56) | Sliders de valoración personal y progreso | CI de la PR completado correctamente en la ejecución [#323](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52338204827). Añade sliders sincronizados con los campos numéricos del formulario, valoración editable desde la ficha, persistencia y pruebas Playwright. **Pendiente de revisión final, fusión y publicación en Pages.** No modifica registros existentes. |
