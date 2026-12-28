@@ -84,6 +84,7 @@ La aplicación dispone de catálogos administrables. Es un área prioritaria por
 | CAT-010 | Diseñar, si procede, identificadores estables y migración compatible | PENDIENTE | Decidir después de conocer el modelo actual. |
 | CAT-011 | Garantizar que una migración conserva juegos y datos personales | PENDIENTE | Requiere backup, vista previa, validación y pruebas de regresión. |
 | CAT-012 | Separar el catálogo de plataforma jugada de los metadatos de plataformas IGDB | EN IMPLEMENTACIÓN | game.platform alimenta el catálogo personal; game.platforms se conserva literalmente y no crea opciones del catálogo. |
+| CAT-013 | Usar selectores con búsqueda conectados a los catálogos de desarrolladoras, compañías y distribuidoras en las fichas de juegos | PENDIENTE | Sustituir campos que dependan de texto libre o sugerencias desconectadas por selección de entidades existentes; permitir alta controlada cuando no exista el valor, sin crear duplicados silenciosos. |
 
 
 ### Prioridad de la auditoría según los problemas observados
@@ -175,6 +176,8 @@ La revisión de `app.js` y de las pruebas actuales confirma que los catálogos u
 | IGDB-004 | Desplegar y probar el Worker IGDB v2 con el servicio real | PENDIENTE | El código del Worker superó comprobaciones de CI, pero el despliegue real y la conexión deben validarse. |
 | IGDB-005 | Mejorar la calidad y consistencia de los metadatos | PENDIENTE | Depende en parte de la auditoría de catálogos. |
 | IGDB-006 | Recuperar y guardar las distribuidoras devueltas por IGDB | VERIFICADO EN CI — pendiente de despliegue Cloudflare | El Worker solicita y normaliza el rol publisher; la aplicación ya puede guardarlo. No afecta a juegos existentes ni hace backfill automáticamente. |
+| IGDB-007 | Alimentar y mantener los catálogos de desarrolladoras, compañías y distribuidoras con entidades y relaciones de IGDB | PENDIENTE | Auditar primero el Worker y el modelo local; conservar entradas manuales, evitar duplicados y no sobrescribir datos personales. |
+| IGDB-008 | Mantener separadas las entidades desarrolladora, compañía y distribuidora y sus relaciones | PENDIENTE | No mezclar roles por coincidencia de nombre; conservar los identificadores externos disponibles y resolver las entidades mediante el catálogo interno. |
 
 # 7. Integración Xbox
 
