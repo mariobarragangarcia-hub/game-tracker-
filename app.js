@@ -15,7 +15,7 @@ let names = {
 };
 const defaultCatalogs = {
  statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"wishlist",label:"En deseados",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
- platforms: ["Sin especificar","PC","macOS","Linux","Android","iOS","Xbox Series X|S","Xbox Series X","Xbox Series S","Xbox One","Xbox 360","Xbox","PlayStation 5","PlayStation 4","PlayStation 3","PlayStation 2","PlayStation","PSP","PlayStation Vita","Nintendo Switch 2","Nintendo Switch","Wii U","Wii","GameCube","Nintendo 64","Super Nintendo (SNES)","Nintendo Entertainment System (NES)","Nintendo 3DS","Nintendo DS","Game Boy Advance","Game Boy Color","Game Boy","Steam Deck","Playdate","Atari 2600","Atari 7800","Atari Lynx","Atari Jaguar","Atari ST","Commodore 64","Amiga","Sega Dreamcast","Sega Saturn","Sega Mega Drive / Genesis","Sega Master System","Game Gear","Neo Geo","Neo Geo Pocket","Arcade","MSX","WonderSwan","Virtual Boy","Oculus Quest","Meta Quest","Google Stadia","Amazon Luna","Otra"].map(label=>({id:label,label,active:true})),
+ platforms: ["Sin especificar","PC","macOS","Linux","Android","iOS","Xbox Series X|S","Xbox One","Xbox 360","Xbox","PlayStation 5","PlayStation 4","PlayStation 3","PlayStation 2","PlayStation","PSP","PlayStation Vita","Nintendo Switch 2","Nintendo Switch","Wii U","Wii","GameCube","Nintendo 64","Super Nintendo (SNES)","Nintendo Entertainment System (NES)","Nintendo 3DS","Nintendo DS","Game Boy Advance","Game Boy Color","Game Boy","Steam Deck","Playdate","Atari 2600","Atari 7800","Atari Lynx","Atari Jaguar","Atari ST","Commodore 64","Amiga","Sega Dreamcast","Sega Saturn","Sega Mega Drive / Genesis","Sega Master System","Game Gear","Neo Geo","Neo Geo Pocket","Arcade","MSX","WonderSwan","Virtual Boy","Oculus Quest","Meta Quest","Google Stadia","Amazon Luna","Otra"].map(label=>({id:label,label,active:true})),
  genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
  developers: [], companies: [], publishers: [],
  difficulties: [{id:"easy",label:"Fácil",active:true},{id:"normal",label:"Normal",active:true},{id:"hard",label:"Difícil",active:true},{id:"very-hard",label:"Muy difícil",active:true}],
@@ -47,16 +47,17 @@ const platformAliases = new Map([
  ["megadrive","Sega Mega Drive / Genesis"],["mega drive","Sega Mega Drive / Genesis"],["genesis","Sega Mega Drive / Genesis"],["master system","Sega Master System"],["dreamcast","Sega Dreamcast"],["saturn","Sega Saturn"]
 ]);
 function normalizePlatform(value) {
- const text=String(value||"").trim();if(!text)return "";
- const key=text.toLocaleLowerCase("es").replace(/[™®]/g,"").replace(/\s+/g," ");
- return platformAliases.get(key)||catalogItems("platforms",true).find(item=>item.label.toLocaleLowerCase("es")===key)?.label||text;
+ const text=String(value||"").replace(/\s+/g," ").trim();if(!text)return "";
+ const key=text.toLocaleLowerCase("es").replace(/[™®]/g,"").replace(/\s*\|\s*/g,"|").replace(/\s+/g," ");
+ if(["xbox series x","xbox series s","xbox series x|s"].includes(key))return "Xbox Series X|S";
+ return platformAliases.get(key)||catalogItems("platforms",true).find(item=>normalizeCatalogText(item.label)===key)?.label||text;
 }
 function normalizePlatformCatalog() {
  const unique=new Map();
  (catalogs.platforms||[]).forEach(item=>{
-  const label=normalizePlatform(item.label||item.id),key=label.toLocaleLowerCase("es");
+  const label=normalizePlatform(item.label||item.id),key=normalizeCatalogText(label);
   if(!unique.has(key))unique.set(key,{id:label,label,active:item.active!==false});
-  else if(item.active===false)unique.get(key).active=false;
+  else unique.get(key).active=unique.get(key).active||item.active!==false;
  });
  catalogs.platforms=[...unique.values()];
  games.forEach(game=>{
@@ -76,10 +77,11 @@ function syncLegacyCatalogs() {
   add("publishers",game.publisher,game.publisher);
  });
 }
-function catalogItems(key,all=false){return (catalogs?.[key]||[]).filter(item=>all||item.active);}
 function normalizeCatalogText(value){return String(value||"").trim().replace(/\s+/g," ").toLocaleLowerCase("es");}
+function sortCatalogItems(items){return [...items].sort((a,b)=>String(a.label||"").localeCompare(String(b.label||""),"es",{sensitivity:"base",numeric:true})||String(a.id||"").localeCompare(String(b.id||""),"es",{sensitivity:"base",numeric:true}));}
+function catalogItems(key,all=false){return sortCatalogItems((catalogs?.[key]||[]).filter(item=>all||item.active));}
 function catalogLabel(key,value){const text=String(value||"").trim().replace(/\s+/g," ");if(!text)return "";const normalized=normalizeCatalogText(text);const item=(catalogs?.[key]||[]).find(entry=>normalizeCatalogText(entry.id)===normalized||normalizeCatalogText(entry.label)===normalized);return item?.label||text;}
-function catalogOptions(key,selected,empty=false){const items=(catalogs?.[key]||[]).filter(item=>item.active||item.id===selected);return (empty?'<option value="">Sin especificar</option>':"")+items.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label+(item.active?"":" (inactivo)"))+'</option>').join("");}
+function catalogOptions(key,selected,empty=false){const items=catalogItems(key,true).filter(item=>item.active||item.id===selected);return (empty?'<option value="">Sin especificar</option>':"")+items.map(item=>'<option value="'+esc(item.id)+'" '+(item.id===selected?"selected":"")+'>'+esc(item.label+(item.active?"":" (inactivo)"))+'</option>').join("");}
 function readSettings(){return new Promise((resolve,reject)=>{if(!db)return resolve(null);const r=db.transaction(SETTINGS_STORE,"readonly").objectStore(SETTINGS_STORE).get("main");r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
 async function saveSettings() {
   const payload = { id: "main", catalogs, rankings, dataCleared };
@@ -363,9 +365,11 @@ async function init() {
     if (!Array.isArray(rankings)) rankings = [];
     catalogs = mergeCatalogs(savedCatalogs);
     const catalogsBeforeSync = JSON.stringify(catalogs);
+    const gamesBeforePlatformNormalization = JSON.stringify(games);
     normalizePlatformCatalog();
     syncLegacyCatalogs();
     const catalogsChanged = catalogsBeforeSync !== JSON.stringify(catalogs);
+    const gamesChanged = gamesBeforePlatformNormalization !== JSON.stringify(games);
     names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
 
     if (useLocalSnapshot && db) {
@@ -373,7 +377,7 @@ async function init() {
       localStorage.removeItem(STORAGE_MODE_KEY);
       localStorage.removeItem("gt-snapshot");
     } else {
-      if (!stored.length || merged.added) await persist(games);
+      if (!stored.length || merged.added || gamesChanged) await persist(games);
       if (!savedCatalogs || catalogsChanged) await saveSettings();
     }
   } catch (error) {
@@ -402,10 +406,11 @@ async function init() {
         if (!localSnapshot) { try { rankings = JSON.parse(localStorage.getItem("gt-rankings") || "[]"); } catch { rankings = []; } }
         if (!Array.isArray(rankings)) rankings = [];
         catalogs = mergeCatalogs(savedCatalogs);
+        const gamesBeforePlatformNormalization = JSON.stringify(games);
         normalizePlatformCatalog();
         syncLegacyCatalogs();
         names = Object.fromEntries(catalogItems("statuses", true).map(item => [item.id, item.label]));
-        if (!localSnapshot) writeLocalSnapshot(games);
+        if (!localSnapshot || gamesBeforePlatformNormalization !== JSON.stringify(games)) writeLocalSnapshot(games);
       } catch (storageError) {
         showMessage("No se ha podido activar el almacenamiento. No introduzcas datos hasta resolverlo.");
       }
@@ -937,8 +942,8 @@ function rankingValue(game, mode) {
   return game.rating == null ? "—" : Number(game.rating).toFixed(1) + "/10";
 }
 function rankingsView() {
-  const genreValues = [...new Set(games.flatMap(game => game.genres || []))].sort((a,b)=>a.localeCompare(b,"es"));
-  const platformValues = [...new Set(games.map(game=>game.platform).filter(value=>value && value!=="Sin especificar"))].sort((a,b)=>a.localeCompare(b,"es"));
+  const genreValues = [...new Set(games.flatMap(game => game.genres || []))].sort((a,b)=>a.localeCompare(b,"es",{sensitivity:"base",numeric:true}));
+  const platformValues = [...new Set(games.map(game=>normalizePlatform(game.platform)).filter(value=>value && value!=="Sin especificar"))].sort((a,b)=>a.localeCompare(b,"es",{sensitivity:"base",numeric:true}));
   const statusOptions = catalogItems("statuses",true).map(item=>'<option value="'+esc(item.id)+'">'+esc(item.label)+'</option>').join("");
   const genreOptions = genreValues.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("");
   const platformOptions = platformValues.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("");
@@ -1317,8 +1322,9 @@ async function catalogAction(action,key,id) {
  let previousLabel=null;let changedGames=[];
  if(action==="add"||action==="edit"){
   const value=prompt(action==="add"?"Nombre del nuevo valor:":"Nuevo nombre:",item?.label||"");if(value===null)return;
-  const label=value.trim();if(!label)return showMessage("El nombre no puede estar vacío.");
-  if(list.some(x=>x.label.toLocaleLowerCase("es")===label.toLocaleLowerCase("es")&&x.id!==id))return showMessage("Ese valor ya existe.");
+  const rawLabel=String(value).trim().replace(/\s+/g," ");
+  const label=key==="platforms"?normalizePlatform(rawLabel):rawLabel;if(!label)return showMessage("El nombre no puede estar vacío.");
+  if(list.some(x=>normalizeCatalogText(x.label)===normalizeCatalogText(label)&&x.id!==id))return showMessage("Ese valor ya existe.");
   if(action==="add"){let newId=label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(key==="statuses"){const base=newId||"estado";newId=base;let n=2;while(list.some(x=>x.id===newId))newId=base+"-"+n++;}else newId=label;list.push({id:newId,label,active:true});}
   else {previousLabel=item.label;if(key==="companies"){const oldNames=new Set([String(item.id),String(item.label)].map(value=>value.toLocaleLowerCase("es")));changedGames=games.filter(game=>oldNames.has(String(game.company||"").toLocaleLowerCase("es")));changedGames.forEach(game=>game.company=label);}item.label=label;}
  }else if(item){
@@ -1370,6 +1376,8 @@ function normalizeImportedGame(row){
   catch{if(["genres","platforms","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else if(k==="videos")g[k]=g[k].split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url}));else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
  }
  ["genres","platforms","gameModes","themes","playerPerspectives","gameEngines","keywords","ageRatings","videos"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
+ if(g.platform)g.platform=normalizePlatform(g.platform);
+ if(g.platforms!==undefined)g.platforms=[...new Set(asList(g.platforms).map(normalizePlatform).filter(Boolean))];
  if(g.websites!==undefined)g.websites=asList(g.websites).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
  if(g.videos!==undefined)g.videos=asList(g.videos).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
  if(g.objectives!==undefined)g.objectives=asList(g.objectives).map(x=>typeof x==="string"?{id:crypto.randomUUID(),title:x,done:false}:x).filter(x=>x&&typeof x==="object"&&typeof x.title==="string");
