@@ -1233,7 +1233,7 @@ async function executeDuplicateMerge(idA,idB){
  const merged=mergeDuplicateRecord(primary,secondary,choices);
  const preview="Registro principal: "+primary.title+"\\nRegistro que se retirará: "+secondary.title+"\\nCampos en conflicto: "+Object.keys(choices).length+"\\nSe combinarán listas, anexos, objetivos y metadatos.\\nSe actualizarán las referencias de rankings.\\nSe guardará una copia completa antes de modificar la biblioteca.";
  if(!confirm("CONFIRMAR FUSIÓN\\n\\n"+preview+"\\n\\nEsta acción no se puede deshacer desde la ficha. ¿Continuar?"))return;
- const previous={games,catalogs,rankings};
+ const previous={games:cloneGameValue(games),catalogs:cloneGameValue(catalogs),rankings:cloneGameValue(rankings)};
  try{
   await saveDuplicateMergeBackup();
   games=games.filter(game=>String(game.id)!==String(secondary.id)).map(game=>String(game.id)===String(primary.id)?merged:game);
@@ -1244,7 +1244,7 @@ async function executeDuplicateMerge(idA,idB){
   render();
   showMessage("Fusión completada. Se ha conservado «"+primary.title+"» y guardado un backup previo.");
  }catch(error){
-  games=previous.games;catalogs=previous.catalogs;rankings=previous.rankings;
+  games=previous.games;catalogs=previous.catalogs;rankings=previous.rankings;names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
   try{await saveSnapshot();}catch(rollbackError){console.error("No se pudo restaurar el estado anterior tras un fallo de fusión.",rollbackError);}
   showMessage("No se pudo completar la fusión: "+error.message+". Se ha intentado restaurar el estado anterior.");
  }
@@ -1263,7 +1263,7 @@ function getAdminSectionOrder(){
  }catch{}
  const legacyOrder=saved.filter(key=>Object.hasOwn(ADMIN_CATALOG_GROUPS,key));
  const hasGlobalOrder=saved.some(key=>["bulk-update","import-export","maintenance","duplicates"].includes(key));
- if(!hasGlobalOrder)return ["bulk-update","import-export","maintenance",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
+ if(!hasGlobalOrder)return ["bulk-update","import-export","maintenance","duplicates",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
  return [...saved,...valid.filter(key=>!saved.includes(key))];
 }
 function persistAdminSectionOrder(){
