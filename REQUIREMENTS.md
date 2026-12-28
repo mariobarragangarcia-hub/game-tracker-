@@ -81,6 +81,17 @@ La aplicación dispone de catálogos administrables. Es un área prioritaria por
 | CAT-011 | Garantizar que una migración conserva juegos y datos personales | PENDIENTE | Requiere backup, vista previa, validación y pruebas de regresión. |
 
 
+### Prioridad de la auditoría según los problemas observados
+
+El usuario señala que los problemas más visibles se concentran en **plataformas, desarrolladoras, compañías y distribuidoras**. Por tanto, el diagnóstico y la corrección deben abordar estos cuatro catálogos primero, en este orden de trabajo:
+
+1. **Plataformas:** alias, nombres canónicos, IDs y listas de plataformas procedentes de metadatos IGDB; coherencia entre ficha, filtros y estadísticas.
+2. **Desarrolladoras:** normalización de nombres, referencias guardadas en `game.developer`, renombrados y variantes duplicadas.
+3. **Compañías:** coherencia entre el catálogo y `game.company`, incluidos renombrados y valores equivalentes.
+4. **Distribuidoras:** normalización, referencias guardadas en `game.publisher`, renombrados y variantes duplicadas.
+
+Los demás catálogos también se comprobarán para evitar dejar inconsistencias estructurales, pero no desplazarán este foco prioritario. La corrección debe basarse en el diagnóstico local de solo lectura y conservar los datos personales de cada juego.
+
 ### Hallazgos de la auditoría estática (28-12-2026)
 
 La revisión de `app.js` y de las pruebas actuales confirma que los catálogos utilizan modelos distintos:
