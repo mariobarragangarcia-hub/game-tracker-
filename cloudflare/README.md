@@ -33,7 +33,10 @@ La respuesta de búsqueda tiene esta forma:
       "releaseYear": 2017,
       "genres": ["Adventure"],
       "platforms": ["PC"],
-      "developers": ["Team Cherry"]
+      "developers": ["Team Cherry"],
+      "publishers": ["Fangamer"],
+      "company": "Team Cherry",
+      "publisher": "Fangamer"
     }
   ]
 }
