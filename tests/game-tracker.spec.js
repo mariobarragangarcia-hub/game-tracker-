@@ -1280,11 +1280,13 @@ test("muestra etiquetas visibles de los catálogos en la ficha del juego", async
   await page.locator('input[name="game-genre"][value="Metroidvania"]').check();
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await expect(page.locator("#dlg")).not.toBeVisible();
-  await page.locator("#list .game-card").filter({ hasText: "Juego para comprobar etiquetas de catálogo" }).click();
-  await page.locator('[data-detail-tab="info"]').click();
+  await page.locator(".card").filter({ hasText: "Juego para comprobar etiquetas de catálogo" }).click();
+  await expect(page.locator("#detail-dialog")).toBeVisible();
+  await page.locator('[data-detail-tab="play"]').click();
   await expect(page.locator('[data-detail-key="difficulty"] [data-detail-value]')).toHaveText("Difícil");
   await expect(page.locator('[data-detail-key="status"] [data-detail-value]')).toHaveText("Terminado");
   await expect(page.locator('[data-detail-key="platform"] [data-detail-value]')).toHaveText("Xbox Series X|S");
+  await page.locator('[data-detail-tab="info"]').click();
   await expect(page.locator('[data-detail-key="developer"] [data-detail-value]')).toHaveText("Desarrolladora de prueba");
   await expect(page.locator('[data-detail-key="company"] [data-detail-value]')).toHaveText("Compañía de prueba");
   await expect(page.locator('[data-detail-key="publisher"] [data-detail-value]')).toHaveText("Distribuidora de prueba");
