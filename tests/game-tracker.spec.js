@@ -140,12 +140,19 @@ test("ordena alfabéticamente los listados de Administración y las opciones de 
     expect(labels).toEqual(sorted);
   }
 
+  for (const selector of ["#igdb-bulk-filter-status", "#igdb-bulk-filter-platform", "#igdb-bulk-filter-genre"]) {
+    const values = await page.locator(selector + " option").evaluateAll(options =>
+      options.map(option => option.textContent.trim()).filter(Boolean)
+    );
+    expect(values.slice(1)).toEqual([...values.slice(1)].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base", numeric: true })));
+  }
+
   await page.getByRole("button", { name: "Añadir juego" }).click();
   for (const selector of ["#status", "#platform", "#difficulty"]) {
     const values = await page.locator(selector + " option").evaluateAll(options =>
       options.map(option => option.textContent.trim()).filter(Boolean)
     );
-    const valuesToSort = selector === "#platform" && values[0] === "Sin especificar" ? values.slice(1) : values;
+    const valuesToSort = selector === "#difficulty" && values[0] === "Sin especificar" ? values.slice(1) : values;
     expect(valuesToSort).toEqual([...valuesToSort].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base", numeric: true })));
   }
 });
