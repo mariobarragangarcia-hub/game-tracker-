@@ -1913,3 +1913,89 @@ test("detecta duplicados por ID IGDB aunque el título esté escrito de forma di
   await expect(page.locator(".duplicate-candidate")).toContainText("Mismo identificador IGDB");
   await expect(page.locator("#duplicate-review-detail")).toBeEmpty();
 });
+
+
+test("diagnóstico local de catálogos detecta incidencias sin modificar datos", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(["games", "settings"], "readwrite");
+      tx.objectStore("games").clear();
+      tx.objectStore("games").put({
+        id: "catalog-diagnostic-game",
+        title: "Juego de diagnóstico",
+        status: "untracked",
+        platform: "Xbox Series S",
+        developer: "Studio Example",
+        company: "Acme Studio",
+        publisher: "Acme Publishing"
+      });
+      tx.objectStore("settings").put({
+        id: "main",
+        catalogs: {
+          developers: [
+            { id: "dev-a", label: "Studio Example", active: true },
+            { id: "dev-b", label: " studio example ", active: true }
+          ],
+          companies: [{ id: "company-a", label: "Acme Studio", active: false }],
+          publishers: [{ id: "publisher-a", label: "Acme Publishing", active: false }]
+        },
+        rankings: [],
+        dataCleared: true
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+
+  const before = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const result = await new Promise((resolve, reject) => {
+      const tx = db.transaction(["games", "settings"], "readonly");
+      const gamesRequest = tx.objectStore("games").getAll();
+      const settingsRequest = tx.objectStore("settings").get("main");
+      tx.oncomplete = () => resolve({ games: gamesRequest.result, settings: settingsRequest.result });
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    return result;
+  });
+
+  await page.locator("#catalog-diagnostics-run").click();
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Desarrolladoras");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Nombres duplicados en el catálogo (1)");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Compañías");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Referencias a valores inactivos (1)");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Distribuidoras");
+
+  const after = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const result = await new Promise((resolve, reject) => {
+      const tx = db.transaction(["games", "settings"], "readonly");
+      const gamesRequest = tx.objectStore("games").getAll();
+      const settingsRequest = tx.objectStore("settings").get("main");
+      tx.oncomplete = () => resolve({ games: gamesRequest.result, settings: settingsRequest.result });
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    return result;
+  });
+  expect(after).toEqual(before);
+});
