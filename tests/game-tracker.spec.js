@@ -1528,7 +1528,12 @@ test("estadísticas agrupa nombres con diferencias de mayúsculas y espacios y p
 });
 
 test("todos los bloques de Administración se pueden mover y el orden persiste", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("gt-admin-section-order", JSON.stringify(["platforms", "statuses", "genres", "developers", "companies", "publishers", "difficulties", "tags"])));
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("gt-admin-order-test-seeded")) {
+      localStorage.setItem("gt-admin-section-order", JSON.stringify(["platforms", "statuses", "genres", "developers", "companies", "publishers", "difficulties", "tags"]));
+      sessionStorage.setItem("gt-admin-order-test-seeded", "1");
+    }
+  });
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const sections = page.locator("#admin-sections > [data-admin-section]");
