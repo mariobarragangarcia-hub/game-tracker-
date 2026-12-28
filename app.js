@@ -1617,7 +1617,7 @@ async function importData(file) {
 
     const importCatalogs = backup?.catalogs ? mergeCatalogs(backup.catalogs) : catalogs;
     if(!backup){
-      const possibleDuplicates=incoming.flatMap(item=>games.map(existing=>({item,existing,match:duplicateMatchReason(item,existing)})).filter(pair=>pair.match&&String(pair.item.id)!==String(pair.existing.id))).slice(0,8);
+      const possibleDuplicates=incoming.flatMap(item=>games.map(existing=>({item,existing,match:duplicateMatchReason(item,existing)})).filter(pair=>pair.match&&String(pair.item.id)!==String(pair.existing.id)&&String(pair.item.title||"").trim().toLocaleLowerCase("es")!==String(pair.existing.title||"").trim().toLocaleLowerCase("es"))).slice(0,8);
       if(possibleDuplicates.length){
         const summary=possibleDuplicates.map(pair=>"• "+pair.item.title+" ↔ "+pair.existing.title+" ("+pair.match.reason+")").join("\n");
         if(!confirm("POSIBLES DUPLICADOS EN LA IMPORTACIÓN\n\n"+summary+"\n\nLa importación podría añadir juegos ya existentes. Podrás revisarlos después en Administración → Revisar duplicados. ¿Continuar de todas formas?"))return;
@@ -1708,8 +1708,6 @@ document.addEventListener("click", async (event) => {
   if(duplicateReview){renderDuplicateReview(duplicateReview.dataset.duplicateA,duplicateReview.dataset.duplicateB);return;}
   if(event.target.closest("[data-duplicate-close]")){$("#duplicate-review-detail").innerHTML="";return;}
   if(event.target.closest("[data-duplicate-restore]")){await restoreDuplicateMergeBackup();return;}
-  const duplicatePrimary=event.target.closest("#duplicate-primary");
-  if(duplicatePrimary){const detail=$("#duplicate-review-detail"),buttons=detail.querySelector("[data-duplicate-merge]");if(buttons)renderDuplicateReview(buttons.dataset.duplicateA,buttons.dataset.duplicateB);return;}
   const duplicateMerge=event.target.closest("[data-duplicate-merge]");
   if(duplicateMerge){await executeDuplicateMerge(duplicateMerge.dataset.duplicateA,duplicateMerge.dataset.duplicateB);return;}
   const adminMove=event.target.closest("[data-admin-move]");
