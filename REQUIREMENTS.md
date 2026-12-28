@@ -302,3 +302,8 @@ La corrección del mapeo de distribuidoras está en la rama `fix/igdb-publisher-
 - Marcar **VERIFICADO** solo cuando exista evidencia de pruebas y/o despliegue; si falta comprobarlo en el dispositivo o con datos reales, indicarlo.
 - Si una decisión cambia, actualizar la tabla de decisiones y explicar brevemente el motivo.
 - Mantener los requisitos pendientes visibles: no borrarlos cuando se pospongan; cambiar su estado y explicar por qué.
+
+
+## Identidad visual
+
+- **BRD-001 — Sustituir el distintivo provisional «GT» por un emblema propio** — PRIORIDAD: BAJA — ESTADO: EN REVISIÓN. La marca debe mostrarse de forma coherente en la navegación, favicon y experiencia instalable; comprobar legibilidad en tamaños pequeños y en iOS/Android antes de darla por verificada.
