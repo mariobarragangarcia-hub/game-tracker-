@@ -1788,3 +1788,127 @@ test("las tarjetas de estado mantienen alineados icono y texto en móvil estrech
     expect(heading.y + heading.height).toBeLessThanOrEqual(hint.y + 2);
   }
 });
+
+
+test("detecta variantes de numeración romana y fusiona solo con confirmación preservando datos", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(["games", "settings"], "readwrite");
+      const store = tx.objectStore("games");
+      store.clear();
+      store.put({
+        id: "blasphemous-primary",
+        title: "Blasphemous 2",
+        status: "completed",
+        rating: 9,
+        hours: 20,
+        notes: "Nota principal",
+        genres: ["Metroidvania"],
+        objectives: [{ id: "objective-a", title: "Derrotar al jefe", done: false }],
+        annexes: [{ id: "annex-a", title: "Guía A", url: "https://example.com/a" }]
+      });
+      store.put({
+        id: "blasphemous-secondary",
+        title: "Blasphemous II",
+        status: "playing",
+        rating: 8,
+        hours: 25,
+        notes: "Nota secundaria que no debe perderse",
+        genres: ["Acción"],
+        objectives: [{ id: "objective-b", title: "Encontrar el mapa", done: true }],
+        resources: [{ id: "resource-b", title: "Guía B", url: "https://example.com/b" }],
+        progress: 65
+      });
+      tx.objectStore("settings").put({
+        id: "main",
+        catalogs: {},
+        rankings: [{ id: "ranking-a", name: "Favoritos", mode: "manual", gameIds: ["blasphemous-secondary"] }],
+        dataCleared: true
+      });
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    });
+  });
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+
+  const candidate = page.locator('[data-duplicate-review][data-duplicate-a="blasphemous-primary"], [data-duplicate-review][data-duplicate-b="blasphemous-primary"]');
+  await expect(candidate).toBeVisible();
+  await expect(page.locator(".duplicate-candidate")).toHaveCount(1);
+  await candidate.click();
+  await expect(page.locator("#duplicate-review-detail")).toContainText("Comparación de fichas");
+  await page.locator("#duplicate-primary").selectOption("blasphemous-primary");
+  await page.locator('[data-duplicate-conflict="notes"]').selectOption("secondary");
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Preparar fusión" }).click();
+  await expect(page.locator("#app-notice")).toContainText("Fusión completada");
+
+  const result = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const data = await new Promise((resolve, reject) => {
+      const tx = db.transaction(["games", "settings", "mergeBackups"], "readonly");
+      const gamesRequest = tx.objectStore("games").getAll();
+      const settingsRequest = tx.objectStore("settings").get("main");
+      const backupsRequest = tx.objectStore("mergeBackups").getAll();
+      tx.oncomplete = () => resolve({
+        games: gamesRequest.result,
+        settings: settingsRequest.result,
+        backups: backupsRequest.result
+      });
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    return data;
+  });
+  expect(result.games).toHaveLength(1);
+  expect(result.games[0].id).toBe("blasphemous-primary");
+  expect(result.games[0].title).toBe("Blasphemous 2");
+  expect(result.games[0].notes).toBe("Nota secundaria que no debe perderse");
+  expect(result.games[0].rating).toBe(9);
+  expect(result.games[0].hours).toBe(20);
+  expect(result.games[0].progress).toBe(65);
+  expect(result.games[0].genres).toEqual(["Metroidvania", "Acción"]);
+  expect(result.games[0].objectives).toHaveLength(2);
+  expect(result.games[0].annexes).toHaveLength(2);
+  expect(result.games[0].resources).toHaveLength(2);
+  expect(result.settings.rankings[0].gameIds).toEqual(["blasphemous-primary"]);
+  expect(result.backups).toHaveLength(1);
+  expect(result.backups[0].games).toHaveLength(2);
+});
+
+test("detecta duplicados por ID IGDB aunque el título esté escrito de forma distinta", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").clear();
+      tx.objectStore("games").put({ id: "same-igdb-a", title: "Juego A", igdbId: "12345" });
+      tx.objectStore("games").put({ id: "same-igdb-b", title: "Juego B", igdbId: "12345" });
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    });
+  });
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+  await expect(page.locator(".duplicate-candidate")).toHaveCount(1);
+  await expect(page.locator(".duplicate-candidate")).toContainText("Mismo identificador IGDB");
+  await expect(page.locator("#duplicate-review-detail")).toBeEmpty();
+});
