@@ -545,7 +545,7 @@ function statistics() {
   const counts=new Map();
   collectionGames.forEach(game=>{
    const unique=new Map();
-   (selector(game)||[]).forEach(value=>{const label=String(value||"").trim().replace(/\\s+/g," ");if(!label)return;const key=normalizeCatalogText(label);if(!unique.has(key))unique.set(key,label);});
+   (selector(game)||[]).forEach(value=>{const label=String(value||"").trim().replace(/\s+/g," ");if(!label)return;const key=normalizeCatalogText(label);if(!unique.has(key))unique.set(key,label);});
    unique.forEach((label,key)=>{const entry=counts.get(key)||{label,count:0};entry.count+=1;counts.set(key,entry);});
   });
   return [...counts.values()].map(entry=>[entry.label,entry.count]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"es"));
