@@ -321,6 +321,7 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   const card = page.locator(".card", { hasText: "Juego con anexos y progreso" });
   await expect(card.locator(".game-progress")).toContainText("42%");
   await card.click();
+  await expect(page.getByRole("heading", { name: "Objetivos opcionales" })).toHaveCount(0);
   await expect(page.locator('[data-detail-tab="play"]')).toHaveClass(/active/);
   await expect(page.locator("#detail-progress")).toHaveValue("42");
   await page.locator("#detail-progress").evaluate(el => { el.value = "67"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
