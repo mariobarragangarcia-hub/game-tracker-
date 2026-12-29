@@ -49,3 +49,34 @@ test("la ficha detallada conserva desplazamiento interno en móvil", async ({ pa
   const overflow = await shell.evaluate(element => getComputedStyle(element).overflowY);
   expect(["auto", "scroll"]).toContain(overflow);
 });
+
+
+test("los rankings largos mantienen la papelera y los textos dentro de la tarjeta en móvil", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  await page.locator("#ranking-name").fill("Ranking móvil con un título deliberadamente largo para probar el ajuste de línea");
+  await page.locator("#ranking-mode").selectOption("manual");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+  const card = page.locator(".ranking-card").first();
+  const deleteButton = card.locator("[data-ranking-delete]");
+  await expect(deleteButton).toBeVisible();
+  const metrics = await page.evaluate(() => {
+    const card = document.querySelector(".ranking-card");
+    const trash = card.querySelector("[data-ranking-delete]");
+    const heading = card.querySelector(".ranking-head");
+    const title = card.querySelector(".ranking-head h2");
+    const cardBox = card.getBoundingClientRect();
+    const trashBox = trash.getBoundingClientRect();
+    const titleBox = title.getBoundingClientRect();
+    return {
+      cardRight: cardBox.right,
+      trashRight: trashBox.right,
+      titleRight: titleBox.right,
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth
+    };
+  });
+  expect(metrics.trashRight).toBeLessThanOrEqual(metrics.cardRight + 1);
+  expect(metrics.titleRight).toBeLessThanOrEqual(metrics.cardRight + 1);
+  expect(metrics.document).toBeLessThanOrEqual(metrics.viewport);
+});
