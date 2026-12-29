@@ -2926,3 +2926,22 @@ test("al marcar un juego terminado conserva el progreso inferior al 100 % y no b
   await page.locator('[data-inline-editor] button[type="submit"]').click();
   await expect(page.locator('[data-detail-key="completedAt"] [data-detail-value]')).toHaveText(originalDate);
 });
+
+
+test("asigna inicio al pasar a Jugando y rechaza fechas personales incoherentes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego iniciado por estado");
+  await page.locator("#status").selectOption("playing");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego iniciado por estado" }).click();
+  await page.locator('[data-detail-tab="play"]').click();
+  await expect(page.locator('[data-detail-key="startedAt"] [data-detail-value]')).toHaveText(/^\d{4}-\d{2}-\d{2}$/);
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await page.locator("#startedAt").fill("2026-12-30");
+  await page.locator("#completedAt").fill("2026-12-01");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).toBeVisible();
+  await expect(page.locator("#dlg")).toContainText("La fecha de inicio no puede ser posterior");
+});
