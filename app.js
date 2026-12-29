@@ -1517,7 +1517,7 @@ function adminSortableBlock(key,content){
  }else{
   const heading=content.match(/<h2>([\s\S]*?)<\/h2>/);
   if(heading){
-   content=content.replace(heading[0],'<details class="admin-section-accordion" open><summary class="admin-section-summary"><h2>'+heading[1]+'</h2>'+controls+'<span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="admin-section-body">');
+   content=content.replace(heading[0],'<details class="admin-section-accordion" open><summary class="admin-section-summary admin-panel-heading"><h2>'+heading[1]+'</h2>'+controls+'<span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="admin-section-body">');
    content=content.replace(/<\/section>\s*$/,'</div></details></section>');
   }
  }
