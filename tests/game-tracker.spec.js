@@ -2318,3 +2318,72 @@ test("conserva y muestra todas las compañías IGDB, incluidas las que no tienen
   await page.locator('[data-detail-tab="info"]').click();
   await expect(page.locator("[data-detail-panel=info]")).toContainText("Socio de portabilidad");
 });
+
+
+test("la búsqueda IGDB está al inicio y Game Pass tiene sección Xbox propia", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  const search = page.locator('[data-form-section="search"]');
+  const personal = page.locator('[data-form-section="personal"]');
+  const igdb = page.locator('[data-form-section="igdb"]');
+  const xbox = page.locator('[data-form-section="xbox"]');
+  await expect(search).toBeVisible();
+  await expect(search.locator("#igdb-query")).toBeVisible();
+  expect(await search.evaluate(node => Boolean(node.compareDocumentPosition(document.querySelector('[data-form-section="personal"]')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBeTruthy();
+  await expect(igdb.locator("#igdb-query")).toHaveCount(0);
+  await expect(page.locator('[data-form-section="other"]')).toHaveCount(0);
+  await expect(xbox).toContainText("Xbox Game Pass");
+  await expect(xbox.locator("#gamepass-status")).toBeVisible();
+  await expect(xbox.locator("#gamepass-plan")).toBeVisible();
+  await expect(xbox.locator("#gamepass-last-checked")).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
+test("los controles de ordenación están dentro de la cabecera de cada bloque de Administración", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const blocks = page.locator("#admin-sections > [data-admin-section]");
+  const count = await blocks.count();
+  expect(count).toBeGreaterThan(0);
+  for (let index = 0; index < count; index++) {
+    const block = blocks.nth(index);
+    await expect(block.locator('[data-admin-move="up"]')).toHaveCount(1);
+    await expect(block.locator('[data-admin-move="down"]')).toHaveCount(1);
+    if (await block.locator(".catalog-summary").count()) {
+      await expect(block.locator(".catalog-summary [data-admin-move]")).toHaveCount(2);
+    } else {
+      await expect(block.locator(".admin-panel-heading [data-admin-move]")).toHaveCount(2);
+    }
+  }
+});
+
+test("Estadísticas usa un icono de desplegar en lugar de Mostrar u Ocultar", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="statistics"]').click();
+  const toggle = page.locator('[data-stat-panel="genres"] [data-stat-toggle]');
+  await expect(toggle).toHaveText("⌃");
+  await expect(toggle).toHaveAttribute("aria-label", /Ocultar Géneros/);
+  await toggle.click();
+  await expect(toggle).toHaveText("⌄");
+  await expect(toggle).toHaveAttribute("aria-label", /Mostrar Géneros/);
+  await expect(page.locator("#stats-body-genres")).toBeHidden();
+});
+
+test("Game Pass se muestra en Xbox Game Pass y desaparece la pestaña Otros", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego de prueba Game Pass");
+  await page.locator("#gamepass-status").selectOption("included");
+  await page.locator("#gamepass-plan").fill("Ultimate");
+  await page.locator("#gamepass-last-checked").fill("2026-12-29");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego de prueba Game Pass" }).click();
+  await expect(page.locator('[data-detail-tab="other"]')).toHaveCount(0);
+  await page.locator('[data-detail-tab="xbox"]').click();
+  const xboxPanel = page.locator('[data-detail-panel="xbox"]');
+  await expect(xboxPanel).toContainText("Xbox Game Pass");
+  await expect(xboxPanel).toContainText("Incluido actualmente");
+  await expect(xboxPanel).toContainText("Ultimate");
+  await expect(xboxPanel).toContainText("2026-12-29");
+});
