@@ -145,6 +145,13 @@ test("los controles de cabecera de los rankings quedan centrados y uniformes en 
   const card = page.locator(".ranking-card", { hasText: "Ranking controles cabecera" });
   const controls = card.locator(".ranking-card-controls > button");
   await expect(controls).toHaveCount(4);
+  const title = card.locator(".ranking-head > div:first-child");
+  const titleBox = await title.boundingBox();
+  const controlsBox = await card.locator(".ranking-card-controls").boundingBox();
+  expect(titleBox).not.toBeNull();
+  expect(controlsBox).not.toBeNull();
+  expect(controlsBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);
+
   const metrics = await controls.evaluateAll(elements => elements.map(element => {
     const rect = element.getBoundingClientRect();
     const style = getComputedStyle(element);
