@@ -2,9 +2,9 @@
 
 Este documento registra las entregas integradas en el repositorio. Cada entrada enlaza a su Pull Request (PR) original y resume qué se incorporó.
 
-> **Fecha de corte:** 28-12-2026  
+> **Fecha de corte:** 29-12-2026  
 > **Rama de referencia:** `main`  
-> **Última entrega de aplicación comprobada:** PR #53, publicada mediante GitHub Pages en la ejecución [#315](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52325341526).
+> **Última entrega de aplicación comprobada:** PR #59, publicada mediante GitHub Pages en la ejecución [#335](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52349020647).
 
 ## Cómo interpretar el historial
 
@@ -18,8 +18,7 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 
 | PR | Entrega | Estado y alcance |
 |---|---|---|
-| [#57](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/57) | Etiquetas visibles de catálogos | En revisión. Unifica la resolución de IDs y etiquetas en fichas, filtros y estadísticas. No modifica datos guardados. |
-| [#56](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/56) | Sliders de valoración personal y progreso | CI de la PR completado correctamente en la ejecución [#323](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52338204827). Añade sliders sincronizados con los campos numéricos del formulario, valoración editable desde la ficha, persistencia y pruebas Playwright. **Pendiente de revisión final, fusión y publicación en Pages.** No modifica registros existentes. |
+| #60 | Completar iconos de marca y documentación | Corrige el icono PNG de 192 × 192 para iOS/PWA, actualiza referencias y caché, añade pruebas de manifest/PNG y corrige el historial y los estados de requisitos. Pendiente de CI, revisión, fusión y publicación en Pages. |
 
 ## Entregas integradas
 
@@ -28,6 +27,11 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 | PR | Entrega | Qué se incorporó |
 |---|---|---|
 | [#53](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/53) | Separar plataformas IGDB y completar estadísticas de plataforma jugada | Distingue `game.platform` (plataforma personal/jugada) de `game.platforms` (metadatos IGDB); normaliza alias SNES/Super Nintendo y Mega Drive/Genesis en estadísticas; añade «Sin asignar» y filtro; ajusta diagnóstico, pruebas y caché. **No modifica registros de la biblioteca ni Mass Effect.** |
+| [#56](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/56) | Sliders de valoración personal y progreso | Integrada y publicada en Pages; sliders sincronizados con campos numéricos, límites y persistencia. CI y despliegue confirmados. |
+| [#57](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/57) | Etiquetas visibles de catálogos | Integrada y publicada en Pages; resuelve IDs a etiquetas legibles en fichas, filtros y estadísticas. CI y despliegue confirmados. |
+| [#58](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/58) | Actualización de caché de aplicación | Integrada en main y CI de PR correcto. No se conserva confirmación independiente del despliegue de Pages de esta PR. |
+| [#59](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/59) | Nueva identidad visual | Integrada y publicada en Pages en la ejecución [#335](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52349020647); prueba Playwright del SVG, validación JavaScript y comprobación del Worker correctas. Falta validación visual en iPhone real. |
+
 | [#52](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/52) | Distinguir incidencias de plataforma principal y metadatos IGDB | Desglosa diagnósticos por campo de origen; separa plataforma principal y plataformas IGDB; identifica el campo afectado en referencias inactivas; añade prueba de solo lectura y actualiza la PWA. |
 | [#51](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/51) | Recuperar distribuidoras desde IGDB | El Worker solicita el rol publisher a IGDB y devuelve desarrolladoras y distribuidoras por separado; mantiene compatibilidad de respuesta; añade cuatro pruebas unitarias y documentación. **El código del Worker queda en el repositorio; requiere despliegue y comprobación independiente en Cloudflare.** |
 | [#50](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/50) | Mejorar controles y desglose de estadísticas | Añade plegado/desplegado de paneles, reordenación con botones y persistencia local; separa estadísticas de plataforma jugada y plataformas compatibles de IGDB; mantiene filtros y añade pruebas. |
@@ -109,9 +113,9 @@ A partir de ahora, cada entrega funcional debe:
 - [GitHub Actions](https://github.com/mariobarragangarcia-hub/game-tracker-/actions)
 
 
-## 2026-12-28 — Identidad visual de Game Tracker
+## 2026-12-29 — Corrección complementaria de identidad visual (PR #60)
 
-- Preparada una nueva marca SVG con monograma GT, degradado azul/violeta y fondo oscuro.
-- Sustituido el texto «GT» del encabezado lateral por el emblema; actualizadas las referencias de favicon/manifest y la versión de caché del service worker.
-- Alcance: presentación y recursos estáticos; sin cambios en datos, biblioteca ni lógica funcional.
-- Pendiente: CI, publicación de GitHub Pages y comprobación visual en iPhone/navegador.
+- Se actualiza el PNG de 192 × 192 con el mismo emblema SVG para el icono de inicio de iOS y el manifest PWA.
+- Se versionan las referencias de manifest e icono y se renueva la caché del Service Worker.
+- Se añaden pruebas automáticas de referencias, firma PNG y dimensiones 192 × 192.
+- Estado al preparar esta PR: pendiente de CI, fusión y publicación; la comprobación visual en iPhone real sigue siendo manual.
