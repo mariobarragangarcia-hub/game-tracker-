@@ -787,7 +787,7 @@ async function submit(event) {
     title: $("#title").value.trim(),
     platform: $("#platform").value,
     developer: $("#developer").value.trim(),
-    company: $("#company").value.trim(), companies: (()=>{try{const values=JSON.parse($("#igdb-companies").value||"[]");return Array.isArray(values)&&values.length?values.filter(value=>typeof value==="string"&&value.trim()).map(value=>value.trim()):asList(old?.companies);}catch{return asList(old?.companies);}})(), publisher: $("#releaseDate").value.trim(), summary, summaryEs: hasCurrentTranslation ? old.summaryEs : "", summaryTranslatedFrom: hasCurrentTranslation ? old.summaryTranslatedFrom : "", summaryOriginal: $("#summary-original")?.value || old?.summaryOriginal || "",
+    company: $("#company").value.trim(), companies: (()=>{try{const values=JSON.parse($("#igdb-companies").value||"[]");return Array.isArray(values)&&values.length?values.filter(value=>typeof value==="string"&&value.trim()).map(value=>value.trim()):asList(old?.companies);}catch{return asList(old?.companies);}})(), publisher: $("#publisher").value.trim(), releaseDate: $("#releaseDate").value.trim(), summary, summaryEs: hasCurrentTranslation ? old.summaryEs : "", summaryTranslatedFrom: hasCurrentTranslation ? old.summaryTranslatedFrom : "", summaryOriginal: $("#summary-original")?.value || old?.summaryOriginal || "",
     gamePassStatus: $("#gamepass-status").value || "unchecked", gamePassPlan: $("#gamepass-plan").value.trim(), gamePassLastChecked: $("#gamepass-last-checked").value,
     gameModes: $("#gameModes").value.split(",").map(x=>x.trim()).filter(Boolean), themes: $("#themes").value.split(",").map(x=>x.trim()).filter(Boolean), playerPerspectives: $("#playerPerspectives").value.split(",").map(x=>x.trim()).filter(Boolean), platforms: $("#platforms").value.split(",").map(x=>x.trim()).filter(Boolean),
     igdbRating: $("#igdbRating").value===""?null:Number($("#igdbRating").value), igdbRatingCount: $("#igdbRatingCount").value===""?null:Number($("#igdbRatingCount").value), aggregatedRating: $("#aggregatedRating").value===""?null:Number($("#aggregatedRating").value), aggregatedRatingCount: $("#aggregatedRatingCount").value===""?null:Number($("#aggregatedRatingCount").value), totalRating: $("#totalRating").value===""?null:Number($("#totalRating").value), totalRatingCount: $("#totalRatingCount").value===""?null:Number($("#totalRatingCount").value), franchise: $("#franchise").value.trim(), gameSeries: $("#gameSeries").value.trim(), storyline: $("#storyline").value.trim(), ageRatings: $("#ageRatings").value.split("\n").map(line=>{const parts=line.split(":");return {system:(parts.shift()||"").trim(),rating:parts.join(":").trim()||null};}).filter(item=>item.system||item.rating), videos: $("#videos").value.split("\n").map(url=>url.trim()).filter(Boolean).map(url=>({name:url,url})), gameEngines: $("#gameEngines").value.split(",").map(x=>x.trim()).filter(Boolean), keywords: $("#keywords").value.split(",").map(x=>x.trim()).filter(Boolean), gameType: $("#gameType").value.trim(), gameStatus: $("#gameStatus").value.trim(), websites: $("#websites").value.split("\n").map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url})),
@@ -1385,7 +1385,7 @@ function buildCatalogDiagnostics(){
  const specs={
   platforms:[["platform","Plataforma principal"]],
   developers:[["developer","Desarrolladora"]],
-  companies:[["company","Compañía"]],
+  companies:[["companies","Compañías"]],
   publishers:[["publisher","Distribuidora"]]
  };
  const report={games:games.length,catalogs:{}};
