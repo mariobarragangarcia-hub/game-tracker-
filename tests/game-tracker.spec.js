@@ -117,6 +117,8 @@ test("guarda las fechas personales, las muestra en su sección y las recupera tr
   await expect(page.locator("#dlg")).not.toBeVisible();
 
   await page.reload();
+  await expect(page.locator("#heading")).toHaveText("Resumen");
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Ficha ampliada - prueba" }).click();
   await expect(page.locator('[data-detail-panel="play"]')).toContainText("Inicio");
@@ -133,6 +135,8 @@ test("guarda las fechas personales, las muestra en su sección y las recupera tr
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await expect(page.locator("#dlg")).not.toBeVisible();
   await page.reload();
+  await expect(page.locator("#heading")).toHaveText("Resumen");
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Ficha ampliada - prueba" }).click();
   await page.getByRole("button", { name: "Editar ficha" }).click();
