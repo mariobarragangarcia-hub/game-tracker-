@@ -2841,7 +2841,7 @@ test("las fechas de inicio y finalización no desbordan el formulario en móvil"
 });
 
 
-test("aplica automáticamente las reglas de progreso, estado y fechas", async ({ page }) => {
+test("aplica automáticamente las reglas de progreso, estado y fechas", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego con reglas automáticas");
@@ -2861,7 +2861,7 @@ test("aplica automáticamente las reglas de progreso, estado y fechas", async ({
   expect(end).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
 
-test("permite crear, finalizar y reabrir notas con estado y migrar objetivos antiguos", async ({ page }) => {
+test("permite crear, finalizar y reabrir notas con estado y migrar objetivos antiguos", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
@@ -2908,7 +2908,7 @@ test("permite crear, finalizar y reabrir notas con estado y migrar objetivos ant
 });
 
 
-test("al marcar un juego terminado conserva el progreso inferior al 100 % y no borra la fecha histórica al reabrir", async ({ page }) => {
+test("al marcar un juego terminado conserva el progreso inferior al 100 % y no borra la fecha histórica al reabrir", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego terminado sin completar todo");
@@ -2928,7 +2928,7 @@ test("al marcar un juego terminado conserva el progreso inferior al 100 % y no b
 });
 
 
-test("asigna inicio al pasar a Jugando y rechaza fechas personales incoherentes", async ({ page }) => {
+test("asigna inicio al pasar a Jugando y rechaza fechas personales incoherentes", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego iniciado por estado");
