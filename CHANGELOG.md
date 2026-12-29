@@ -159,6 +159,7 @@ A partir de ahora, cada entrega funcional debe:
 - El progreso superior a 0 y el cambio a «Jugando» asignan la fecha de inicio si está vacía.
 - El cambio a «Terminado» asigna la fecha de fin; el progreso al 100 % también marca el juego como terminado. Marcarlo terminado manualmente no fuerza el progreso al 100 %.
 - Se validan las fechas para impedir que el inicio sea posterior al final. Las fechas manuales y las fechas históricas de finalización se conservan.
+- Se elimina también el bloque antiguo «Objetivos opcionales» de la pestaña de partida. La gestión de objetivos queda integrada en Notas.
 - Se sustituye el área visible de objetivos opcionales por un sistema de notas múltiples: Objetivo, Nota personal, Estrategia, Coleccionables y Guía / referencia. Los tipos de objetivo y coleccionables admiten Pendiente/Finalizado y fecha de finalización.
 - Se incorporan acciones para crear, editar, eliminar, finalizar y reabrir notas.
 - La migración convierte los objetivos y notas personales existentes a notas estructuradas sin eliminar los campos heredados.
