@@ -182,4 +182,4 @@ A partir de ahora, cada entrega funcional debe:
 - Se evita reescribir catálogos heredados al iniciar Game Tracker solo por incorporar el catálogo de tipos de notas.
 - Los tipos predeterminados se ofrecen desde el módulo de notas y se copian a la configuración únicamente cuando el usuario los administra.
 - Los tipos personalizados guardados siguen cargándose desde la configuración.
-- **Estado:** integrada mediante PR #81. Se conservan los catálogos heredados y se mantienen los tipos personalizados configurables.
+- **Estado:** integrada mediante PR #81 y desplegada en GitHub Pages. La suite completa de PR #82 pasó 113/113 pruebas; la ejecución final de `main` (#52605128169) pasó las comprobaciones seleccionadas, el test del Worker IGDB y la validación JavaScript, y completó el despliegue.
