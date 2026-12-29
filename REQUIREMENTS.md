@@ -2,7 +2,7 @@
 
 > Documento maestro del proyecto. Sirve para consultar qué debe hacer la aplicación, qué está implementado, qué se ha verificado y qué queda pendiente.
 >
-> **Última revisión:** 28-12-2026  
+> **Última revisión:** 29-12-2026  
 > **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)
 
 ## Cómo leer este documento
@@ -34,7 +34,7 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | Agente de IA | PENDIENTE de decisión final de fallback y desarrollo |
 | Integración Xbox | PENDIENTE de validar viabilidad técnica y de datos |
 | Sincronización entre dispositivos y usuarios | APLAZADO |
-| Documentación de requisitos | Este documento: en preparación; mantenerlo actualizado con cada PR |
+| Documentación de requisitos | Actualizada en PR #60; mantenerla sincronizada con entregas y validaciones |
 
 ---
 
@@ -49,7 +49,7 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | LIB-005 | Mostrar en el resumen los juegos en curso | IMPLEMENTADO — validar en uso | Comprobar el comportamiento final con la biblioteca real. |
 | LIB-006 | Evitar que una operación de metadatos sobrescriba datos personales | VERIFICADO en pruebas de flujos concretos | Debe seguir siendo una regla transversal y tener regresión. |
 | LIB-007 | Mantener una experiencia adaptable a ordenador y móvil | IMPLEMENTADO — validar en uso | Revisar especialmente iPhone y acceso como aplicación web. |
-| LIB-008 | Introducir la valoración personal y el progreso mediante sliders en el formulario y en la ficha | EN IMPLEMENTACIÓN | Valoración: 0–10 con paso 0,1; progreso: 0–100 con paso 1. Mantener el valor numérico visible, sincronizar controles, validar límites y persistir sin modificar otros datos del juego. |
+| LIB-008 | Introducir la valoración personal y el progreso mediante sliders en el formulario y en la ficha | IMPLEMENTADO — validar en uso | Integrado en PR #56; CI y despliegue de Pages confirmados. Valoración: 0–10 con paso 0,1; progreso: 0–100 con paso 1. Mantener el valor numérico visible, sincronizar controles, validar límites y persistir sin modificar otros datos del juego. |
 
 # 2. Resumen, estadísticas y rankings
 
@@ -306,4 +306,4 @@ La corrección del mapeo de distribuidoras está en la rama `fix/igdb-publisher-
 
 ## Identidad visual
 
-- **BRD-001 — Sustituir el distintivo provisional «GT» por un emblema propio** — PRIORIDAD: BAJA — ESTADO: EN REVISIÓN. La marca debe mostrarse de forma coherente en la navegación, favicon y experiencia instalable; comprobar legibilidad en tamaños pequeños y en iOS/Android antes de darla por verificada.
+- **BRD-001 — Sustituir el distintivo provisional «GT» por un emblema propio** — PRIORIDAD: BAJA — ESTADO: IMPLEMENTADO — validar en uso. PR #59 incorpora el SVG a la navegación y al favicon. PR #60 actualiza el PNG de 192 × 192 utilizado por el icono de inicio de iOS y el manifest, renueva la caché PWA y añade pruebas automáticas de referencias, formato y dimensiones. Queda pendiente la comprobación visual en un iPhone real; las pruebas automáticas no certifican el comportamiento de instalación de iOS.
