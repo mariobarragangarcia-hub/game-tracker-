@@ -496,7 +496,7 @@ function matchesLibraryQuery(game, query) {
   if (!query) return true;
   const haystack = normalizeLibrarySearch([
     game.title, ...asList(game.genres), game.platform, ...asList(game.platforms),
-    ...asList(game.companies), game.company, game.developer, game.publisher, game.notes, game.summary, game.storyline
+    ...asList(game.companies), game.company, game.developer, game.publisher, game.notes, ...asList(game.noteEntries).flatMap(note => [note.title, note.text]), game.summary, game.storyline
   ].filter(Boolean).join(" "));
   return normalizeLibrarySearch(query).split(/\s+/).filter(Boolean).every(term => haystack.includes(term));
 }
@@ -1809,7 +1809,7 @@ function showMessage(message) {
 }
 
 const exportColumns=["id","title","status","platform","platforms","genres","igdbGenres","genresCustomized","companies","gamePassStatus","gamePassPlan","gamePassLastChecked","developer","company","publisher","releaseYear","releaseDate","rating","hours","progress","difficulty","startedAt","completedAt","cover","summary","summaryEs","summaryOriginal","summaryTranslatedFrom","storyline","notes","franchise","gameSeries","gameModes","themes","playerPerspectives","igdbId","igdbRating","igdbRatingCount","aggregatedRating","aggregatedRatingCount","totalRating","totalRatingCount","ageRatings","videos","gameEngines","keywords","gameType","gameStatus","objectives","annexes","websites","createdAt","updatedAt"];
-const complexColumns=new Set(["genres","igdbGenres","platforms","companies","objectives","annexes","websites","ageRatings","videos","gameEngines","keywords"]);
+const complexColumns=new Set(["genres","igdbGenres","platforms","companies","objectives","noteEntries","annexes","websites","ageRatings","videos","gameEngines","keywords"]);
 function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
 function toCSV(items){const cell=(v,k)=>{let x=complexColumns.has(k)&&Array.isArray(v)?(["objectives","annexes","ageRatings","videos","websites"].includes(k)?JSON.stringify(v):v.join("|")):v==null?"":typeof v==="object"?JSON.stringify(v):String(v);return '"'+String(x).replace(/"/g,'""')+'"';};return [exportColumns.join(","),...items.map(g=>exportColumns.map(k=>cell(g[k],k)).join(","))].join("\r\n");}
 function exportData(format="json"){
@@ -1870,6 +1870,7 @@ function normalizeImportedGame(row){
   catch{if(["genres","igdbGenres","platforms","companies","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else if(k==="videos")g[k]=g[k].split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url}));else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
  }
  ["genres","igdbGenres","platforms","companies","gameModes","themes","playerPerspectives","gameEngines","keywords","ageRatings","videos"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
+ if(g.noteEntries!==undefined)g.noteEntries=asList(g.noteEntries).map(normalizeNote).filter(Boolean);
   if(g.genresCustomized!==undefined)g.genresCustomized=g.genresCustomized===true||String(g.genresCustomized).toLocaleLowerCase("es")==="true"||String(g.genresCustomized)==="1";
  if(g.platform)g.platform=normalizePlatform(g.platform);
  if(g.platforms!==undefined)g.platforms=[...new Set(asList(g.platforms).map(normalizePlatform).filter(Boolean))];
