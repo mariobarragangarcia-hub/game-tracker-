@@ -164,4 +164,4 @@ A partir de ahora, cada entrega funcional debe:
 - Se incorporan acciones para crear, editar, eliminar, finalizar y reabrir notas.
 - La migración convierte los objetivos y notas personales existentes a notas estructuradas sin eliminar los campos heredados.
 - Se actualiza la caché PWA y se añaden pruebas automatizadas de reglas, notas y compatibilidad.
-- **Estado:** implementado en la rama `feat/business-rules-structured-notes`; pendiente de CI completa, revisión, integración en `main` y publicación. No declarar desplegado hasta comprobar GitHub Pages.
+- **Estado:** implementado y validado en PR #78. CI completo: 112/112 pruebas superadas, incluido Chromium, pruebas móviles, Service Worker, mapeo de metadatos IGDB del Worker y validación JavaScript. Pendiente de integración en `main` y confirmación de publicación.
