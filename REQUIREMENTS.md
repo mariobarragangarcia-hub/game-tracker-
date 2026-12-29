@@ -484,3 +484,6 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 | NOT-004 | Gestionar notas desde la ficha | IMPLEMENTADO — CI 112/112 OK | Crear, editar, eliminar y cambiar el estado de notas; conservar cambios tras recargar. |
 
 **Decisiones de diseño:** el motor de reglas se implementa en JavaScript nativo, con funciones comunes ejecutadas al guardar los cambios; no añade dependencias. Las fechas se generan con la fecha local del dispositivo. No se sobrescriben fechas existentes. Cambiar un juego terminado a otro estado no borra su fecha histórica. La finalización del juego y el progreso al 100 % son conceptos distintos.
+
+
+**Validación de la entrega PR #78 (29-12-2026):** 112 pruebas de navegador, móvil y Service Worker superadas; comprobación de mapeo de metadatos del Worker IGDB superada; validación sintáctica de JavaScript superada. GitHub Pages desplegado correctamente en la ejecución [#411](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52601451247).
