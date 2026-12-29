@@ -58,13 +58,13 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | STA-001 | Mostrar tarjetas resumen por estado | VERIFICADO | Colores asociados al estado; abandonados en rojo. |
 | STA-002 | Mantener las tarjetas compactas y legibles | IMPLEMENTADO — validar en uso | Ajuste visual solicitado. |
 | STA-003 | Estadísticas por género, estado, compañía y consola | IMPLEMENTADO — validar en uso | Revisar consistencia con catálogos y datos reales. |
-| STA-004 | Añadir otras estadísticas útiles cuando aporten valor | PENDIENTE | Evitar gráficos decorativos o redundantes. |
+| STA-004 | Añadir otras estadísticas útiles cuando aporten valor | IMPLEMENTADO — validar en uso | Desarrolladoras, distribuidoras, dificultad, años de finalización, valoraciones y horas registradas. |
 | STA-005 | Usar gráficos de barras o sectores cuando ayuden a interpretar datos | IMPLEMENTADO — validar en uso | No convertir toda estadística en un gráfico. |
 | STA-006 | Permitir pulsar una distribución estadística para filtrar la biblioteca | VERIFICADO en pruebas | PR #40. |
 | STA-007 | Permitir plegar y desplegar cada bloque estadístico | VERIFICADO EN CI — pendiente de despliegue | Controles accesibles por panel; estado plegado recordado localmente. |
 | STA-008 | Permitir ordenar los bloques estadísticos y conservar el orden elegido | VERIFICADO EN CI — pendiente de despliegue | Botones arriba/abajo accesibles y persistencia local; sin depender de arrastrar en móvil. |
-| STA-009 | Mostrar una distribución de juegos por plataforma jugada | EN IMPLEMENTACIÓN | Panel «Plataforma jugada» cuenta solo game.platform; panel independiente «Plataformas compatibles» muestra game.platforms de IGDB. Ambos filtran la biblioteca. |
-| STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | PENDIENTE DE CI | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
+| STA-009 | Mostrar una distribución de juegos por plataforma jugada | IMPLEMENTADO — validar en uso | Panel «Plataforma jugada» cuenta game.platform; panel independiente «Plataformas compatibles» muestra game.platforms de IGDB. Ambos filtran la biblioteca. |
+| STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | IMPLEMENTADO — validar en uso | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
 | RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
 
 # 3. Catálogos y relaciones de datos
