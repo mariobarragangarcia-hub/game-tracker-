@@ -2,7 +2,7 @@
 
 > Documento maestro del proyecto. Sirve para consultar qué debe hacer la aplicación, qué está implementado, qué se ha verificado y qué queda pendiente.
 >
-> **Última revisión:** 29-12-2026  
+> **Última revisión:** 29-12-2026 (rediseño y propiedad de datos)  
 > **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)
 
 ## Cómo leer este documento
@@ -73,7 +73,7 @@ La aplicación dispone de catálogos administrables. Es un área prioritaria por
 
 | ID | Requisito | Estado | Notas |
 |---|---|---|---|
-| CAT-001 | Administrar los valores de los catálogos desde Administración | IMPLEMENTADO — validar en uso | Hay ocho grupos de catálogo identificados en la interfaz actual. |
+| CAT-001 | Administrar desde Administración los catálogos que pertenecen a Game Tracker | EN CURSO | La auditoría debe separar catálogos propios de metadatos externos. No todos los grupos actuales deben seguir siendo administrables. |
 | CAT-002 | Ordenar alfabéticamente catálogos y opciones de desplegables | VERIFICADO | PR #43. |
 | CAT-003 | Normalizar espacios y diferencias de mayúsculas/minúsculas al comparar plataformas | VERIFICADO | PR #43. |
 | CAT-004 | Unificar Xbox Series X, Xbox Series S y Xbox Series X|S bajo Xbox Series X|S | VERIFICADO en migración de código | PR #43; preservar los datos asociados a cada juego. |
@@ -85,7 +85,7 @@ La aplicación dispone de catálogos administrables. Es un área prioritaria por
 | CAT-010 | Diseñar, si procede, identificadores estables y migración compatible | PENDIENTE | Decidir después de conocer el modelo actual. |
 | CAT-011 | Garantizar que una migración conserva juegos y datos personales | PENDIENTE | Requiere backup, vista previa, validación y pruebas de regresión. |
 | CAT-012 | Separar el catálogo de plataforma jugada de los metadatos de plataformas IGDB | EN IMPLEMENTACIÓN | game.platform alimenta el catálogo personal; game.platforms se conserva literalmente y no crea opciones del catálogo. |
-| CAT-013 | Conectar los campos de desarrolladora, compañía y distribuidora de las fichas con sus catálogos existentes | PENDIENTE | Sustituir el texto libre por selectores con búsqueda/autocomplete que permitan elegir valores del catálogo correspondiente. Si no existe un valor, permitir crearlo desde el propio campo y añadirlo al catálogo correcto. Al editar, conservar la selección; normalizar y comprobar duplicados antes del alta. No exige sincronización automática desde IGDB. |
+| CAT-013 | Simplificar desarrolladoras, compañías y distribuidoras como metadatos externos de IGDB | PENDIENTE — revisar diseño | No crear ni mantener catálogos manuales para datos que son propiedad de IGDB. Conservar los valores existentes en las fichas y revisar compatibilidad antes de retirar controles o catálogos actuales. |
 | CAT-014 | Mostrar etiquetas visibles de catálogo de forma coherente en fichas, filtros y estadísticas | EN IMPLEMENTACIÓN | Resolver IDs mediante una función común de presentación; no modificar los valores almacenados. Cubrir estados, plataformas, dificultades, géneros, desarrolladoras, compañías y distribuidoras con pruebas de regresión. |
 
 
@@ -178,7 +178,10 @@ La revisión de `app.js` y de las pruebas actuales confirma que los catálogos u
 | IGDB-004 | Desplegar y probar el Worker IGDB v2 con el servicio real | PENDIENTE | El código del Worker superó comprobaciones de CI, pero el despliegue real y la conexión deben validarse. |
 | IGDB-005 | Mejorar la calidad y consistencia de los metadatos | PENDIENTE | Depende en parte de la auditoría de catálogos. |
 | IGDB-006 | Recuperar y guardar las distribuidoras devueltas por IGDB | VERIFICADO EN CI — pendiente de despliegue Cloudflare | El Worker solicita y normaliza el rol publisher; la aplicación ya puede guardarlo. No afecta a juegos existentes ni hace backfill automáticamente. |
-| IGDB-008 | Mapear correctamente los roles de desarrolladora, compañía y distribuidora recibidos desde IGDB | PENDIENTE | Cada dato externo debe llegar al campo correspondiente; no intercambiar roles ni asumir que un mismo nombre representa la misma función. Esta integración puede proponer valores para los campos, pero no sincroniza ni mantiene automáticamente los catálogos. |
+| IGDB-008 | Mapear correctamente los roles de desarrolladora, compañía y distribuidora recibidos desde IGDB | PENDIENTE | Cada dato externo debe llegar al campo correspondiente; no intercambiar roles ni asumir que un mismo nombre representa la misma función. |
+| IGDB-009 | Detectar cambios disponibles en metadatos IGDB y avisar al usuario | PENDIENTE | No actualizar automáticamente. Mostrar qué juegos y campos tienen cambios disponibles. |
+| IGDB-010 | Aplicar actualizaciones IGDB solo tras selección y confirmación explícitas | PENDIENTE | Reutilizar selección, filtros y vista previa; no alterar datos personales ni campos que el usuario haya personalizado. |
+| IGDB-011 | Permitir editar géneros y conservar las modificaciones locales frente a futuras actualizaciones IGDB | PENDIENTE | IGDB aporta el valor inicial. Registrar el origen/sobrescritura local y ofrecer una forma explícita de volver a los géneros originales de IGDB. Proteger los valores existentes durante la transición. |
 
 # 7. Integración Xbox
 
@@ -263,6 +266,9 @@ Estas funcionalidades están aplazadas hasta estabilizar la aplicación actual.
 | ADR-008 | Separar proveedor de IA de la lógica del agente | Poder cambiar de proveedor sin rehacer la aplicación. |
 | ADR-009 | No iniciar sincronización multiusuario todavía | Primero estabilizar catálogos, datos y operaciones actuales. |
 | ADR-010 | Diagnosticar los datos locales sin subir la biblioteca | Privacidad y control del usuario. |
+| ADR-011 | Las actualizaciones IGDB se realizan solo bajo decisión explícita del usuario | Evitar cambios inesperados; detectar y avisar, mostrar diferencias y pedir confirmación antes de aplicar. |
+| ADR-012 | El género se puede personalizar localmente aunque IGDB lo proporcione inicialmente | El valor elegido por el usuario prevalece frente a futuras actualizaciones hasta restaurar explícitamente el valor externo. |
+| ADR-013 | Mantener administrables solo los catálogos que pertenecen a Game Tracker | Reducir duplicidad y evitar administrar manualmente entidades que son metadatos de IGDB; conservar géneros como campo editable. |
 
 # 13. Registro de cambios del proyecto
 
@@ -276,21 +282,19 @@ Estas funcionalidades están aplazadas hasta estabilizar la aplicación actual.
 
 ## 14. Próximos pasos acordados
 
-La corrección del mapeo de distribuidoras está fusionada en `main` (PR #51) y ha superado CI. Falta desplegar el Worker `game-tracker-api` en Cloudflare y comprobar una búsqueda real.
+La PR #60 está fusionada en `main` y publicada en GitHub Pages. La ejecución [#337](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52415750186) terminó con éxito en los jobs `test` y `deploy`. La comprobación visual del icono en un iPhone real sigue pendiente del usuario.
 
-Las mejoras STA-007, STA-008 y STA-009 están implementadas y han superado CI en la PR #50; falta fusionarlas y desplegar la aplicación.
+Prioridad inmediata: rediseñar la experiencia de edición y ordenar la propiedad de los datos antes de retomar IA, Xbox o sincronización.
 
-La corrección del mapeo de distribuidoras está en la rama `fix/igdb-publisher-metadata`; requiere CI y despliegue controlado del Worker `game-tracker-api` para afectar a búsquedas reales.
-
-1. Completar la auditoría de catálogos y sus referencias.
-2. Crear un diagnóstico local de valores duplicados, equivalentes y huérfanos.
-3. Proponer el modelo objetivo y una migración compatible, con backup y pruebas.
-4. Corregir las relaciones y añadir pruebas de regresión.
-5. Auditar importaciones, almacenamiento, seguridad y recuperación.
-6. Cerrar el diseño del agente IA y la política de proveedores/fallback.
-7. Desplegar y probar IGDB v2 con el servicio real.
-8. Investigar y validar la viabilidad de Xbox antes de desarrollar la integración.
-9. Retomar sincronización y aplicaciones hermanas cuando la base sea estable.
+1. Incorporar y revisar los requisitos de interfaz y propiedad de datos.
+2. Completar el inventario de campos, formularios, ficha, catálogos y flujos IGDB.
+3. Rediseñar el formulario por secciones Personal, IGDB, Otros y Xbox, con fechas personales visibles.
+4. Comprobar la persistencia de fechas de inicio y finalización en juegos nuevos y existentes.
+5. Mantener la ficha actual, mejorar la diferenciación visual por origen y preparar la pestaña Xbox sin datos simulados.
+6. Simplificar Administración: catálogos propios editables; metadatos IGDB consultables y actualizables bajo confirmación.
+7. Compactar las fechas/indicadores de ordenación e integrarlos en el bloque correspondiente, una vez localizado su origen real en el código.
+8. Añadir pruebas de regresión, ejecutar CI y confirmar GitHub Pages antes de continuar.
+9. Retomar IA, Xbox y sincronización cuando la interfaz y el modelo de datos estén estabilizados.
 
 ---
 
@@ -307,3 +311,48 @@ La corrección del mapeo de distribuidoras está en la rama `fix/igdb-publisher-
 ## Identidad visual
 
 - **BRD-001 — Sustituir el distintivo provisional «GT» por un emblema propio** — PRIORIDAD: BAJA — ESTADO: IMPLEMENTADO — validar en uso. PR #59 incorpora el SVG a la navegación y al favicon. PR #60 actualiza el PNG de 192 × 192 utilizado por el icono de inicio de iOS y el manifest, renueva la caché PWA y añade pruebas automáticas de referencias, formato y dimensiones. Queda pendiente la comprobación visual en un iPhone real; las pruebas automáticas no certifican el comportamiento de instalación de iOS.
+
+# 15. Rediseño de interfaz y propiedad de los datos
+
+Estos requisitos se acordaron el 29-12-2026. La prioridad es simplificar la aplicación y hacer explícito quién controla cada dato, sin eliminar información ni cambiar registros existentes durante el rediseño.
+
+| ID | Requisito | Prioridad | Estado | Dependencias / notas |
+|---|---|---|---|---|
+| UI-001 | Reorganizar el formulario de juego en secciones Personal, IGDB, Otros y Xbox | ALTA | PENDIENTE | Personal primero; secciones diferenciadas con tonos neutros oscuros y jerarquía clara. Mantener todos los campos y funcionalidades actuales. |
+| UI-002 | Mantener la ficha de consulta y mejorar la identificación visual del origen de los datos | ALTA | PENDIENTE | Conservar el diseño actual; separar visualmente Personal, IGDB, Otros y Xbox sin colores estridentes. |
+| UI-003 | Preparar una pestaña Xbox en la ficha sin simular información | BAJA | PENDIENTE | Puede indicar que la integración está pendiente; no mostrar datos ficticios. Depende de la arquitectura de la ficha. |
+| UI-004 | Mostrar fechas de inicio y finalización en la sección Personal y garantizar su edición y persistencia | ALTA | PENDIENTE | `startedAt` y `completedAt` ya existen en el modelo, formulario y detalle. La revisión inicial indica que se cargan y guardan en `submit`; hay que probar el recorrido completo y mejorar su ubicación/visibilidad. |
+| UI-005 | Hacer más compactas y discretas las fechas/indicadores de ordenación en Administración | MEDIA | PENDIENTE | Integrarlos dentro del bloque o entidad correspondiente. Primero localizar el componente real: no se ha identificado todavía una fecha de ordenación en el renderizado actual de catálogos. |
+| UI-006 | Mantener la edición completa de los campos actuales, con metadatos secundarios plegables cuando convenga | ALTA | PENDIENTE | No eliminar controles ni perder campos. Probar móvil y escritorio. |
+| CAT-015 | Separar catálogos propios de metadatos externos | ALTA | PENDIENTE | Estados, plataforma jugada y dificultad personal permanecen administrables. Géneros siguen editables. Desarrolladoras, compañías, distribuidoras y plataformas compatibles proceden de IGDB y no deben convertirse en catálogos manuales por defecto. El catálogo de etiquetas debe evaluarse antes de retirarlo. |
+| DAT-001 | Proteger los campos personales frente a actualizaciones IGDB | CRÍTICA | PENDIENTE de regresión global | Estado, plataforma jugada, valoración, progreso, horas, fechas, objetivos y notas nunca deben ser sobrescritos por metadatos externos. |
+| DAT-002 | Mantener género editable aunque IGDB proporcione el valor inicial | ALTA | PENDIENTE | Guardar el origen IGDB y la personalización local de forma diferenciada. Las actualizaciones posteriores conservan el género local hasta que el usuario elija restaurar el valor IGDB. Definir migración segura para registros existentes. |
+| DAT-003 | No aplicar cambios IGDB sin aviso, selección y confirmación | ALTA | PENDIENTE | El usuario elige cuándo actualizar. No hay sincronización silenciosa ni automática. |
+
+### Clasificación inicial de campos
+
+| Grupo | Campos | Propietario / regla |
+|---|---|---|
+| Personal | Estado, plataforma jugada, dificultad personal, valoración, progreso, horas, fechas de inicio/fin, objetivos y notas | Game Tracker / usuario. Siempre editables y protegidos ante IGDB. |
+| IGDB | Título, portada, lanzamiento, desarrolladora, compañía, distribuidora, plataformas compatibles, sinopsis, nota y demás metadatos externos | IGDB. Solo lectura por defecto; actualizar mediante selección y confirmación. |
+| Géneros | Géneros iniciales de IGDB, con posibilidad de edición local | Propiedad mixta con sobrescritura local explícita; la elección del usuario prevalece hasta restaurar explícitamente el valor externo. |
+| Otros | Game Pass, enlaces, anexos y campos auxiliares | Game Tracker / usuario, salvo que un campo tenga un origen externo claramente identificado. |
+| Xbox | Datos que una integración futura pueda recuperar de forma verificable | Fuente Xbox; todavía no implementado ni simulado. |
+
+### Auditoría técnica inicial (29-12-2026)
+
+- El formulario actual está definido en `index.html` como un único bloque largo. Los datos personales y metadatos IGDB están mezclados; las fechas `startedAt` y `completedAt` aparecen al final, después de los metadatos avanzados.
+- `form(game)` carga ambos campos de fecha desde el registro existente. `submit(event)` los incluye en el objeto guardado. La ficha de consulta también muestra las dos fechas y `inlineEditConfig` admite edición de ambas. Por tanto, la causa del problema de visibilidad/persistencia todavía no está demostrada: debe reproducirse y probarse antes de atribuirla a un fallo de almacenamiento.
+- `mergeIGDBMetadata(existing, online)` actualmente sustituye `genres` por los géneros devueltos por IGDB en una actualización. No existe aún un indicador de personalización local para ese campo. Debe añadirse protección explícita antes de considerar terminada la política de propiedad.
+- El formulario contiene controles editables para varios metadatos IGDB y Administración expone ocho grupos de catálogos. La simplificación requiere inventariar dependencias y conservar compatibilidad con los registros actuales; no borrar catálogos ni campos de forma directa.
+- `catalogAdminBlock()` muestra nombre y acciones, pero no una fecha de ordenación. Antes de cambiar el diseño de fechas hay que identificar si el usuario se refiere a otro bloque, registro o fecha generada en otra vista. No inventar un dato ni añadir uno sin función definida.
+
+### Secuencia de implementación
+
+1. Cerrar esta documentación y revisar el inventario completo de campos y dependencias.
+2. Rediseñar el formulario, sin alterar todavía el modelo de almacenamiento.
+3. Añadir pruebas de creación, edición, recarga y exportación de fechas.
+4. Rediseñar la ficha de consulta de forma conservadora.
+5. Simplificar Administración después de clasificar los catálogos y definir compatibilidad.
+6. Implementar la sobrescritura local de género y el flujo de aviso/confirmación IGDB en una fase separada.
+7. Validar todas las fases con CI, despliegue y comprobación manual en iPhone.
