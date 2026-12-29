@@ -453,6 +453,6 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 |---|---|---|---|
 | STA-011 | Mostrar «Sin asignar» en las distribuciones estadísticas | EN VALIDACIÓN — PR #77 | Incluir juegos sin género, compañía, desarrolladora, distribuidora, plataforma, dificultad, fecha de finalización o valoración; los filtros deben devolver los registros correspondientes. |
 | STA-012 | Mostrar todas las categorías estadísticas disponibles | EN VALIDACIÓN — PR #77 | Evitar truncar distribuciones a ocho categorías; mantener el orden por frecuencia y etiqueta. |
-| LIB-009 | Incorporar un deslizador de horas jugadas | EN VALIDACIÓN — PR #77 | Slider 0–150 h sincronizado con el campo numérico. Los valores históricos superiores a 150 h se conservan y siguen siendo editables mediante el campo numérico. |
+| LIB-009 | Incorporar un deslizador de horas jugadas | EN VALIDACIÓN — PR #77 | Slider de escala dinámica: empieza en 0–20 h y amplía automáticamente el rango al alcanzar el 90 % (50, 100, 200, 500, 1000 h y tramos superiores). Al editar, el rango se adapta al valor existente; el campo numérico admite cualquier valor y nunca se recorta. |
 | UI-014 | Evitar desbordamiento de fechas personales | EN VALIDACIÓN — PR #77 | Los campos de inicio y finalización deben adaptarse al ancho del formulario, especialmente en móvil. |
 | RAN-002 | Sustituir la acción textual de eliminar ranking por un icono | EN VALIDACIÓN — PR #77 | Icono de papelera con nombre accesible y confirmación antes de borrar. |
