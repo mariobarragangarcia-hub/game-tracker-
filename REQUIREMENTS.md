@@ -492,4 +492,4 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 | NOT-005 | Administrar tipos de notas desde Administración | INTEGRADO Y PUBLICADO — PR #79 y corrección PR #81 | Crear, renombrar y activar/desactivar tipos; definir si cada tipo utiliza estado Pendiente/Finalizado. Debe quedar al menos un tipo activo. |
 
 
-**Validación final de tipos de notas configurables (PR #79 y #81):** 113 pruebas de navegador, móvil y Service Worker superadas; comprobación de metadatos IGDB del Worker y validación JavaScript superadas. Despliegue de GitHub Pages pendiente de la ejecución posterior al merge de PR #81.
+**Validación final de tipos de notas configurables (PR #79 y #81):** 113 pruebas de navegador, móvil y Service Worker superadas; comprobación de metadatos IGDB del Worker y validación JavaScript superadas. Despliegue de GitHub Pages completado correctamente en la ejecución [#52605128169](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52605128169), sobre `main` (`0489d246cf4d917596ea93fc17d79d6b8e93da49`).
