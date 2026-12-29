@@ -562,3 +562,5 @@
 .structured-note-form [hidden]{display:none}
 .structured-note-form .actions{display:flex;justify-content:flex-end;gap:8px}
 @media(max-width:560px){.structured-note{padding:11px}.structured-note-actions{justify-content:flex-start}.structured-note-form{padding:10px}}
+
+.catalog-item-meta{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-weight:400}

@@ -20,7 +20,14 @@ const defaultCatalogs = {
  genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
  developers: [], companies: [], publishers: [],
  difficulties: [{id:"easy",label:"Fácil",active:true},{id:"normal",label:"Normal",active:true},{id:"hard",label:"Difícil",active:true},{id:"very-hard",label:"Muy difícil",active:true}],
- tags: []
+ tags: [],
+ noteTypes: [
+  {id:"objective",label:"Objetivo",active:true,hasStatus:true},
+  {id:"personal",label:"Nota personal",active:true,hasStatus:false},
+  {id:"strategy",label:"Estrategia",active:true,hasStatus:false},
+  {id:"collectible",label:"Coleccionables",active:true,hasStatus:true},
+  {id:"reference",label:"Guía / referencia",active:true,hasStatus:false}
+ ]
 };
 let catalogs = null;
 const openCatalogSections = new Set(["statuses"]);
@@ -36,7 +43,7 @@ let dataCleared = false;
 function mergeCatalogs(saved) {
  const result=JSON.parse(JSON.stringify(defaultCatalogs));
  if(saved&&typeof saved==="object") Object.keys(result).forEach(key=>{
-  if(Array.isArray(saved[key])){const map=new Map(result[key].map(item=>[item.id,item]));saved[key].forEach(item=>{if(item&&typeof item.id==="string"&&typeof item.label==="string")map.set(item.id,{id:item.id,label:item.label,active:item.active!==false});});result[key]=[...map.values()];}
+  if(Array.isArray(saved[key])){const map=new Map(result[key].map(item=>[item.id,item]));saved[key].forEach(item=>{if(item&&typeof item.id==="string"&&typeof item.label==="string")map.set(item.id,{id:item.id,label:item.label,active:item.active!==false,...(key==="noteTypes"?{hasStatus:item.hasStatus===true}:{})});});result[key]=[...map.values()];}
  });
  return result;
 }
@@ -629,12 +636,15 @@ async function clearAllData(){
  catch(error){games=previous.games;catalogs=previous.catalogs;rankings=previous.rankings;dataCleared=previous.dataCleared;showMessage("No se pudieron borrar los datos: "+error.message);}
 }
 const NOTE_TYPES = [
-  { id: "objective", label: "Objetivo", hasStatus: true },
-  { id: "personal", label: "Nota personal", hasStatus: false },
-  { id: "strategy", label: "Estrategia", hasStatus: false },
-  { id: "collectible", label: "Coleccionables", hasStatus: true },
-  { id: "reference", label: "Guía / referencia", hasStatus: false }
+  { id: "objective", label: "Objetivo", hasStatus: true, active: true },
+  { id: "personal", label: "Nota personal", hasStatus: false, active: true },
+  { id: "strategy", label: "Estrategia", hasStatus: false, active: true },
+  { id: "collectible", label: "Coleccionables", hasStatus: true, active: true },
+  { id: "reference", label: "Guía / referencia", hasStatus: false, active: true }
 ];
+function getNoteTypes() {
+  return Array.isArray(catalogs?.noteTypes) && catalogs.noteTypes.length ? catalogs.noteTypes : NOTE_TYPES;
+}
 function localDateISO(date = new Date()) {
   const year = date.getFullYear(), month = String(date.getMonth() + 1).padStart(2, "0"), day = String(date.getDate()).padStart(2, "0");
   return year + "-" + month + "-" + day;
@@ -652,8 +662,9 @@ function validateGameDates(game) {
 }
 function normalizeNote(note) {
   if (!note || typeof note !== "object" || Array.isArray(note)) return null;
-  const type = NOTE_TYPES.some(item => item.id === note.type) ? note.type : "personal";
-  const config = NOTE_TYPES.find(item => item.id === type);
+  const types = getNoteTypes();
+  const type = types.some(item => item.id === note.type) ? note.type : (types.find(item => item.id === "personal" && item.active !== false)?.id || types.find(item => item.active !== false)?.id || "personal");
+  const config = types.find(item => item.id === type) || { hasStatus: false };
   const title = String(note.title || "").trim(), text = String(note.text || "").trim();
   if (!title && !text) return null;
   const normalized = { id: String(note.id || crypto.randomUUID()), type, title, text };
@@ -680,13 +691,14 @@ function migrateStructuredNotes(game) {
 function renderNoteItems(game) {
   const notes = Array.isArray(game.noteEntries) ? game.noteEntries : [];
   return notes.length ? '<div class="structured-note-list">' + notes.map(note => {
-    const config = NOTE_TYPES.find(item => item.id === note.type) || NOTE_TYPES[1];
+    const config = getNoteTypes().find(item => item.id === note.type) || getNoteTypes().find(item => item.id === "personal") || NOTE_TYPES[1];
     return '<article class="structured-note" data-note-id="' + esc(note.id) + '"><div class="structured-note-heading"><div><small>' + esc(config.label) + '</small><h4>' + esc(note.title) + '</h4></div>' + (config.hasStatus ? '<span class="note-status ' + esc(note.status || "pending") + '">' + (note.status === "completed" ? "Finalizado" : "Pendiente") + '</span>' : '') + '</div>' + (note.text ? '<p>' + esc(note.text) + '</p>' : '') + '<div class="structured-note-actions">' + (config.hasStatus ? '<button type="button" class="small" data-note-toggle="' + esc(note.id) + '">' + (note.status === "completed" ? "Reabrir" : "Finalizar") + '</button>' : '') + '<button type="button" class="small" data-note-edit="' + esc(note.id) + '">Editar</button><button type="button" class="small" data-note-delete="' + esc(note.id) + '">Eliminar</button></div></article>';
   }).join("") + '</div>' : '<p class="empty">Todavía no hay notas. Añade la primera.</p>';
 }
 function noteEditorMarkup(note = {}) {
-  const config = NOTE_TYPES.find(item => item.id === note.type) || NOTE_TYPES[1];
-  return '<form id="structured-note-form" class="structured-note-form"><input type="hidden" id="structured-note-id" value="' + esc(note.id || "") + '"><label>Tipo<select id="structured-note-type">' + NOTE_TYPES.map(item => '<option value="' + item.id + '" ' + (item.id === config.id ? "selected" : "") + '>' + esc(item.label) + '</option>').join("") + '</select></label><label>Título<input id="structured-note-title" maxlength="120" required value="' + esc(note.title || "") + '"></label><label>Texto<textarea id="structured-note-text" rows="4" maxlength="4000">' + esc(note.text || "") + '</textarea></label><label id="structured-note-status-wrap" ' + (config.hasStatus ? "" : "hidden") + '>Estado<select id="structured-note-status"><option value="pending" ' + (note.status !== "completed" ? "selected" : "") + '>Pendiente</option><option value="completed" ' + (note.status === "completed" ? "selected" : "") + '>Finalizado</option></select></label><div class="actions"><button type="button" class="secondary" data-note-cancel>Cancelar</button><button type="submit" class="primary">Guardar nota</button></div></form>';
+  const types = getNoteTypes().filter(item => item.active !== false || item.id === note.type);
+  const config = types.find(item => item.id === note.type) || types.find(item => item.id === "personal" && item.active !== false) || types.find(item => item.active !== false) || NOTE_TYPES[1];
+  return '<form id="structured-note-form" class="structured-note-form"><input type="hidden" id="structured-note-id" value="' + esc(note.id || "") + '"><label>Tipo<select id="structured-note-type">' + types.map(item => '<option value="' + esc(item.id) + '" ' + (item.id === config.id ? "selected" : "") + '>' + esc(item.label) + '</option>').join("") + '</select></label><label>Título<input id="structured-note-title" maxlength="120" required value="' + esc(note.title || "") + '"></label><label>Texto<textarea id="structured-note-text" rows="4" maxlength="4000">' + esc(note.text || "") + '</textarea></label><label id="structured-note-status-wrap" ' + (config.hasStatus ? "" : "hidden") + '>Estado<select id="structured-note-status"><option value="pending" ' + (note.status !== "completed" ? "selected" : "") + '>Pendiente</option><option value="completed" ' + (note.status === "completed" ? "selected" : "") + '>Finalizado</option></select></label><div class="actions"><button type="button" class="secondary" data-note-cancel>Cancelar</button><button type="submit" class="primary">Guardar nota</button></div></form>';
 }
 function parseObjectives(value, previous = []) {
   return String(value || "").split("\n").map(line => line.trim()).filter(Boolean).map(line => {
@@ -1436,7 +1448,7 @@ async function executeDuplicateMerge(idA,idB){
  }
 }
 
-const ADMIN_CATALOG_GROUPS={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",difficulties:"Dificultades",tags:"Etiquetas"};
+const ADMIN_CATALOG_GROUPS={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",difficulties:"Dificultades",tags:"Etiquetas",noteTypes:"Tipos de notas"};
 const CATALOG_DIAGNOSTIC_GROUPS={platforms:"Plataformas",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras"};
 const ADMIN_SECTION_LABELS={"catalog-diagnostics":"Diagnóstico de catálogos","bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
 function adminMoveControls(label){
@@ -1513,7 +1525,7 @@ function adminSortableBlock(key,content){
 function catalogAdminBlock(key){
  const label=ADMIN_CATALOG_GROUPS[key];
  return '<section class="panel catalog-panel"><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+label+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><button type="button" class="icon-button add-icon-button" data-catalog-add="'+key+'" aria-label="Añadir valor" title="Añadir valor">'+actionIconMarkup("add")+'</button></div>'+
- (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button type="button" class="icon-button catalog-edit-icon" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="Editar '+esc(item.label)+'" title="Editar '+esc(item.label)+'">'+editIconMarkup("Editar "+item.label)+'</button> <button type="button" class="icon-button catalog-toggle-icon" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'" title="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'">'+actionIconMarkup(item.active?"deactivate":"activate")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</div></details></section>';
+ (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+(key==="noteTypes"?'<small class="catalog-item-meta">'+(item.hasStatus?"Pendiente / Finalizado":"Sin estado")+'</small>':"")+'</span><span><button type="button" class="icon-button catalog-edit-icon" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="Editar '+esc(item.label)+'" title="Editar '+esc(item.label)+'">'+editIconMarkup("Editar "+item.label)+'</button> <button type="button" class="icon-button catalog-toggle-icon" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'" title="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'">'+actionIconMarkup(item.active?"deactivate":"activate")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</div></details></section>';
 }
 function buildCatalogDiagnostics(){
  const specs={
@@ -1777,21 +1789,30 @@ function discardIGDBPreview() {
 async function catalogAction(action,key,id) {
  if(["developers","companies","publishers"].includes(key))return showMessage("Este dato procede de IGDB y no se administra como catálogo personal.");
  const list=catalogs[key]||[];const item=list.find(x=>x.id===id);
- let previousLabel=null;let changedGames=[];
+ let previousLabel=null;let previousHasStatus=null;let changedGames=[];
  if(action==="add"||action==="edit"){
   const value=prompt(action==="add"?"Nombre del nuevo valor:":"Nuevo nombre:",item?.label||"");if(value===null)return;
   const rawLabel=String(value).trim().replace(/\s+/g," ");
   const label=key==="platforms"?normalizePlatform(rawLabel):rawLabel;if(!label)return showMessage("El nombre no puede estar vacío.");
   if(list.some(x=>normalizeCatalogText(x.label)===normalizeCatalogText(label)&&x.id!==id))return showMessage("Ese valor ya existe.");
-  if(action==="add"){let newId=label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(key==="statuses"){const base=newId||"estado";newId=base;let n=2;while(list.some(x=>x.id===newId))newId=base+"-"+n++;}else newId=label;list.push({id:newId,label,active:true});}
-  else {previousLabel=item.label;if(key==="companies"){const oldNames=new Set([String(item.id),String(item.label)].map(value=>value.toLocaleLowerCase("es")));changedGames=games.filter(game=>oldNames.has(String(game.company||"").toLocaleLowerCase("es")));changedGames.forEach(game=>game.company=label);}item.label=label;}
+  let hasStatus=item?.hasStatus===true;
+  if(key==="noteTypes"){
+   const statusChoice=prompt("¿Este tipo de nota debe tener estado Pendiente / Finalizado? Escribe sí o no:",hasStatus?"sí":"no");
+   if(statusChoice===null)return;
+   const answer=statusChoice.trim().toLocaleLowerCase("es");
+   if(!["si","sí","no","true","false","1","0"].includes(answer))return showMessage("Responde sí o no para indicar si el tipo lleva estado.");
+   hasStatus=["si","sí","true","1"].includes(answer);
+  }
+  if(action==="add"){let newId=label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(key==="statuses"||key==="noteTypes"){const base=newId||(key==="statuses"?"estado":"tipo-nota");newId=base;let n=2;while(list.some(x=>x.id===newId))newId=base+"-"+n++;}else newId=label;list.push({id:newId,label,active:true,...(key==="noteTypes"?{hasStatus}:{})});}
+  else {previousLabel=item.label;previousHasStatus=item.hasStatus;if(key==="companies"){const oldNames=new Set([String(item.id),String(item.label)].map(value=>value.toLocaleLowerCase("es")));changedGames=games.filter(game=>oldNames.has(String(game.company||"").toLocaleLowerCase("es")));changedGames.forEach(game=>game.company=label);}item.label=label;if(key==="noteTypes")item.hasStatus=hasStatus;}
  }else if(item){
+  if(key==="noteTypes"&&item.active&&list.filter(entry=>entry.active).length<=1)return showMessage("Debe quedar al menos un tipo de nota activo.");
   if(item.active&&key==="statuses"&&games.some(g=>g.status===id)&&!confirm("Hay juegos con este estado. Se desactivará, pero seguirá conservado en sus fichas. ¿Continuar?"))return;
   if(item.active&&key==="companies"&&games.some(game=>String(game.company||"").toLocaleLowerCase("es")===String(item.label).toLocaleLowerCase("es"))&&!confirm("Hay juegos asociados a esta compañía. Se desactivará en el catálogo, pero no se eliminará de sus fichas. ¿Continuar?"))return;
   item.active=!item.active;
  }
  try{if(changedGames.length)await save();await saveSettings();names=Object.fromEntries(catalogItems("statuses",true).map(x=>[x.id,x.label]));render();showMessage("Catálogo actualizado.");}
- catch(e){if(previousLabel!==null&&item){changedGames.forEach(game=>game.company=previousLabel);item.label=previousLabel;try{await save();await saveSettings();}catch(rollbackError){console.error("No se pudo completar la reversión del cambio de compañía.",rollbackError);}}showMessage("No se pudo guardar: "+e.message);}
+ catch(e){if(previousLabel!==null&&item){changedGames.forEach(game=>game.company=previousLabel);item.label=previousLabel;if(key==="noteTypes")item.hasStatus=previousHasStatus;try{await save();await saveSettings();}catch(rollbackError){console.error("No se pudo completar la reversión del cambio de catálogo.",rollbackError);}}showMessage("No se pudo guardar: "+e.message);}
 }
 function showMessage(message) {
   let notice = $("#app-notice");
@@ -2233,8 +2254,8 @@ $("#detail-content").addEventListener("click", async event => {
  const remove=event.target.closest("[data-note-delete]");
  if(remove){const game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId);if(!game||!confirm("¿Eliminar esta nota?"))return;const previous=game.noteEntries;game.noteEntries=previous.filter(item=>item.id!==remove.dataset.noteDelete);try{await save();showGameDetails(game.id,"notes");}catch(error){game.noteEntries=previous;showMessage("No se pudo eliminar la nota: "+error.message);}}
 });
-$("#detail-content").addEventListener("change",event=>{if(event.target.id==="structured-note-type"){const type=NOTE_TYPES.find(item=>item.id===event.target.value);$("#structured-note-status-wrap").hidden=!type?.hasStatus;}});
-$("#detail-content").addEventListener("submit",async event=>{const form=event.target.closest("#structured-note-form");if(!form)return;event.preventDefault();const game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId);if(!game)return;const id=$("#structured-note-id").value,old=game.noteEntries.find(item=>item.id===id),type=$("#structured-note-type").value,config=NOTE_TYPES.find(item=>item.id===type);const note=normalizeNote({id:id||crypto.randomUUID(),type,title:$("#structured-note-title").value,text:$("#structured-note-text").value,status:config?.hasStatus?$("#structured-note-status").value:undefined,completedAt:old?.completedAt});if(!note||!note.title){showMessage("Escribe un título para la nota.");return;}const previous=game.noteEntries;game.noteEntries=old?previous.map(item=>item.id===id?note:item):[...previous,note];try{await save();showGameDetails(game.id,"notes");showMessage("Nota guardada.");}catch(error){game.noteEntries=previous;showMessage("No se pudo guardar la nota: "+error.message);}});
+$("#detail-content").addEventListener("change",event=>{if(event.target.id==="structured-note-type"){const type=getNoteTypes().find(item=>item.id===event.target.value);$("#structured-note-status-wrap").hidden=!type?.hasStatus;}});
+$("#detail-content").addEventListener("submit",async event=>{const form=event.target.closest("#structured-note-form");if(!form)return;event.preventDefault();const game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId);if(!game)return;const id=$("#structured-note-id").value,old=game.noteEntries.find(item=>item.id===id),type=$("#structured-note-type").value,config=getNoteTypes().find(item=>item.id===type);const note=normalizeNote({id:id||crypto.randomUUID(),type,title:$("#structured-note-title").value,text:$("#structured-note-text").value,status:config?.hasStatus?$("#structured-note-status").value:undefined,completedAt:old?.completedAt});if(!note||!note.title){showMessage("Escribe un título para la nota.");return;}const previous=game.noteEntries;game.noteEntries=old?previous.map(item=>item.id===id?note:item):[...previous,note];try{await save();showGameDetails(game.id,"notes");showMessage("Nota guardada.");}catch(error){game.noteEntries=previous;showMessage("No se pudo guardar la nota: "+error.message);}});
 $("#detail-content").addEventListener("click",event=>{
  const edit=event.target.closest("[data-inline-edit]");if(edit){openInlineEditor(edit.closest(".detail-field"));return;}
  const cancel=event.target.closest("[data-inline-cancel]");if(cancel){cancel.closest("[data-inline-editor]")?.remove();return;}
