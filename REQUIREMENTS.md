@@ -451,37 +451,37 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 
 | ID | Requisito | Estado | Criterio |
 |---|---|---|---|
-| STA-011 | Mostrar «Sin asignar» en las distribuciones estadísticas | EN VALIDACIÓN — PR #77 | Incluir juegos sin género, compañía, desarrolladora, distribuidora, plataforma, dificultad, fecha de finalización o valoración; los filtros deben devolver los registros correspondientes. |
-| STA-012 | Mostrar todas las categorías estadísticas disponibles | EN VALIDACIÓN — PR #77 | Evitar truncar distribuciones a ocho categorías; mantener el orden por frecuencia y etiqueta. |
-| LIB-009 | Incorporar un deslizador de horas jugadas | EN VALIDACIÓN — PR #77 | Slider de escala dinámica: empieza en 0–20 h y amplía automáticamente el rango al alcanzar el 90 % (50, 100, 200, 500, 1000 h y tramos superiores). Al editar, el rango se adapta al valor existente; el campo numérico admite cualquier valor y nunca se recorta. |
-| UI-014 | Evitar desbordamiento de fechas personales | EN VALIDACIÓN — PR #77 | Los campos de inicio y finalización deben adaptarse al ancho del formulario, especialmente en móvil. |
-| RAN-002 | Sustituir la acción textual de eliminar ranking por un icono | EN VALIDACIÓN — PR #77 | Icono de papelera con nombre accesible y confirmación antes de borrar. |
+| STA-011 | Mostrar «Sin asignar» en las distribuciones estadísticas | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Incluir juegos sin género, compañía, desarrolladora, distribuidora, plataforma, dificultad, fecha de finalización o valoración; los filtros deben devolver los registros correspondientes. |
+| STA-012 | Mostrar todas las categorías estadísticas disponibles | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Evitar truncar distribuciones a ocho categorías; mantener el orden por frecuencia y etiqueta. |
+| LIB-009 | Incorporar un deslizador de horas jugadas | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Slider de escala dinámica: empieza en 0–20 h y amplía automáticamente el rango al alcanzar el 90 % (50, 100, 200, 500, 1000 h y tramos superiores). Al editar, el rango se adapta al valor existente; el campo numérico admite cualquier valor y nunca se recorta. |
+| UI-014 | Evitar desbordamiento de fechas personales | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Los campos de inicio y finalización deben adaptarse al ancho del formulario, especialmente en móvil. |
+| RAN-002 | Sustituir la acción textual de eliminar ranking por un icono | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Icono de papelera con nombre accesible y confirmación antes de borrar. |
 
 
 ## 21. Filtros avanzados para rankings — PR #77
 
 | ID | Requisito | Estado | Criterio |
 |---|---|---|---|
-| RAN-003 | Organizar los filtros del creador de rankings en un panel plegable con pestañas | EN VALIDACIÓN — PR #77 | El panel recuerda si está contraído y la última pestaña seleccionada; pestañas General, Catálogo, Valoración y horas, y Otros. |
-| RAN-004 | Ampliar criterios de filtrado de rankings | EN VALIDACIÓN — PR #77 | Combinar estado, plataforma jugada, género, compañía, desarrolladora, distribuidora, dificultad y rangos mínimo/máximo de valoración, horas y año de lanzamiento. Validar que el mínimo no supere el máximo y aplicar los criterios también al selector de rankings manuales. |
+| RAN-003 | Organizar los filtros del creador de rankings en un panel plegable con pestañas | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | El panel recuerda si está contraído y la última pestaña seleccionada; pestañas General, Catálogo, Valoración y horas, y Otros. |
+| RAN-004 | Ampliar criterios de filtrado de rankings | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Combinar estado, plataforma jugada, género, compañía, desarrolladora, distribuidora, dificultad y rangos mínimo/máximo de valoración, horas y año de lanzamiento. Validar que el mínimo no supere el máximo y aplicar los criterios también al selector de rankings manuales. |
 
 
 ## 22. Reglas de negocio y notas estructuradas — 29-12-2026
 
 | ID | Requisito | Estado | Criterio |
 |---|---|---|---|
-| RUL-001 | Asignar fecha de inicio al registrar progreso mayor que 0 | IMPLEMENTADO — CI 112/112 OK | Solo si no existe fecha de inicio; conservar fechas manuales. |
-| RUL-002 | Asignar fecha de inicio al cambiar el estado a «Jugando» | IMPLEMENTADO — CI 112/112 OK | Solo si no existe fecha de inicio. |
-| RUL-003 | Asignar fecha de fin al cambiar el estado a «Terminado» | IMPLEMENTADO — CI 112/112 OK | Solo si no existe fecha de fin. |
-| RUL-004 | Completar automáticamente al alcanzar el 100 % | IMPLEMENTADO — CI 112/112 OK | Cambiar estado a «Terminado» y asignar fecha de fin si falta. Terminar un juego manualmente no fuerza el 100 %. |
-| RUL-005 | Validar coherencia de fechas | IMPLEMENTADO — CI 112/112 OK | Rechazar fecha de inicio posterior a la fecha de finalización. |
-| RUL-006 | Guardar fecha de finalización en objetivos finalizados | IMPLEMENTADO — CI 112/112 OK | Cada nota con estado conserva su propia fecha de finalización. |
-| RUL-007 | Reabrir objetivos | IMPLEMENTADO — CI 112/112 OK | Al reabrir, volver a pendiente y eliminar su fecha de finalización. |
-| RUL-008 | Validar progreso | IMPLEMENTADO — CI 112/112 OK | Progreso entero entre 0 y 100 en formulario e importaciones. |
-| NOT-001 | Admitir varias notas por juego | IMPLEMENTADO — CI 112/112 OK | Cada nota tiene identificador, tipo, título y texto. |
-| NOT-002 | Admitir tipos de nota con o sin estado | IMPLEMENTADO — CI 112/112 OK | Tipos iniciales: Objetivo, Nota personal, Estrategia, Coleccionables y Guía / referencia. Los tipos con estado usan Pendiente/Finalizado. |
-| NOT-003 | Migrar objetivos y notas existentes | IMPLEMENTADO — CI 112/112 OK | Convertir objetivos antiguos y texto personal a notas estructuradas sin borrar los campos heredados ni perder datos. |
-| NOT-004 | Gestionar notas desde la ficha | IMPLEMENTADO — CI 112/112 OK | Crear, editar, eliminar y cambiar el estado de notas; conservar cambios tras recargar. |
+| RUL-001 | Asignar fecha de inicio al registrar progreso mayor que 0 | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Solo si no existe fecha de inicio; conservar fechas manuales. |
+| RUL-002 | Asignar fecha de inicio al cambiar el estado a «Jugando» | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Solo si no existe fecha de inicio. |
+| RUL-003 | Asignar fecha de fin al cambiar el estado a «Terminado» | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Solo si no existe fecha de fin. |
+| RUL-004 | Completar automáticamente al alcanzar el 100 % | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Cambiar estado a «Terminado» y asignar fecha de fin si falta. Terminar un juego manualmente no fuerza el 100 %. |
+| RUL-005 | Validar coherencia de fechas | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Rechazar fecha de inicio posterior a la fecha de finalización. |
+| RUL-006 | Guardar fecha de finalización en objetivos finalizados | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Cada nota con estado conserva su propia fecha de finalización. |
+| RUL-007 | Reabrir objetivos | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Al reabrir, volver a pendiente y eliminar su fecha de finalización. |
+| RUL-008 | Validar progreso | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Progreso entero entre 0 y 100 en formulario e importaciones. |
+| NOT-001 | Admitir varias notas por juego | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Cada nota tiene identificador, tipo, título y texto. |
+| NOT-002 | Admitir tipos de nota con o sin estado | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Tipos iniciales: Objetivo, Nota personal, Estrategia, Coleccionables y Guía / referencia. Los tipos con estado usan Pendiente/Finalizado. |
+| NOT-003 | Migrar objetivos y notas existentes | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Convertir objetivos antiguos y texto personal a notas estructuradas sin borrar los campos heredados ni perder datos. |
+| NOT-004 | Gestionar notas desde la ficha | IMPLEMENTADO Y PUBLICADO — PR #78; validado en CI completa 113/113 (PR #81) | Crear, editar, eliminar y cambiar el estado de notas; conservar cambios tras recargar. |
 
 **Decisiones de diseño:** el motor de reglas se implementa en JavaScript nativo, con funciones comunes ejecutadas al guardar los cambios; no añade dependencias. Las fechas se generan con la fecha local del dispositivo. No se sobrescriben fechas existentes. Cambiar un juego terminado a otro estado no borra su fecha histórica. La finalización del juego y el progreso al 100 % son conceptos distintos.
 
