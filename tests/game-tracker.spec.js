@@ -2282,3 +2282,39 @@ test("usa el icono actualizado en el manifest y como icono de inicio de iOS", as
 });
 
 
+test("conserva y muestra todas las compañías IGDB, incluidas las que no tienen rol developer o publisher", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const confirmation = page.waitForEvent("dialog");
+  await page.locator("#import-file").setInputFiles({
+    name: "companias-igdb.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify([{
+      id: "multi-company-game",
+      title: "Juego con varias compañías",
+      status: "completed",
+      developer: "Estudio principal",
+      company: "Estudio principal",
+      companies: ["Estudio principal", "Distribuidora externa", "Socio de portabilidad"],
+      publisher: "Distribuidora externa"
+    }]))
+  });
+  await (await confirmation).accept();
+
+  await page.locator('button[data-view="statistics"]').click();
+  const companyPanel = page.locator('[data-stat-panel="companies"]');
+  await expect(companyPanel).toContainText("Estudio principal");
+  await expect(companyPanel).toContainText("Distribuidora externa");
+  await expect(companyPanel).toContainText("Socio de portabilidad");
+
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego con varias compañías" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Compañías relacionadas");
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Socio de portabilidad");
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator(".card", { hasText: "Juego con varias compañías" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Socio de portabilidad");
+});
