@@ -78,10 +78,12 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Test active IGDB Worker metadata mapping
+      - name: Test deployed IGDB Worker source
+        run: npm --prefix cloudflare test
+      - name: Test prepared IGDB Worker v2 metadata mapping
         run: npm --prefix worker test
       - name: Validate JavaScript
-        run: node --check app.js && node --check worker/src/index.js
+        run: node --check app.js && node --check cloudflare/src/index.js && node --check worker/src/index.js
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
