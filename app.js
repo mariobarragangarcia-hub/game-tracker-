@@ -688,11 +688,11 @@ async function saveInlineEditor(form){
  if(config.type==="number"&&raw!==""){next=Number(raw);if(!Number.isFinite(next)||(config.min!=null&&next<config.min)||(config.max!=null&&next>config.max)){showMessage("El valor introducido no está dentro del rango permitido.");input.focus();return;}}
  if(config.type==="number"&&raw==="")next=null;
  if(key==="releaseDate"&&raw&&!/^(\d{4}|\d{4}-\d{2}(-\d{2})?)$/.test(raw)){showMessage("Introduce un año o una fecha con formato AAAA-MM-DD.");input.focus();return;}
- const previous=game[key],previousUpdatedAt=game.updatedAt,previousNames=names,previousCatalogs=JSON.parse(JSON.stringify(catalogs));game[key]=next;game.updatedAt=new Date().toISOString();
+ const previous=game[key],previousUpdatedAt=game.updatedAt,previousNames=names,previousCatalogs=JSON.parse(JSON.stringify(catalogs)),previousGenresCustomized=game.genresCustomized;game[key]=next;if(key==="genres")game.genresCustomized=true;game.updatedAt=new Date().toISOString();
  if(key==="status")names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
  if(["developer","company","publisher"].includes(key))syncLegacyCatalogs();
  try{await saveSnapshot();showGameDetails(game.id,$("#detail-dialog").dataset.activeTab);showMessage("Cambio guardado.");}
- catch(error){game[key]=previous;game.updatedAt=previousUpdatedAt;catalogs=previousCatalogs;names=previousNames;showMessage("No se pudo guardar el cambio: "+error.message);}
+ catch(error){game[key]=previous;if(key==="genres")game.genresCustomized=previousGenresCustomized;game.updatedAt=previousUpdatedAt;catalogs=previousCatalogs;names=previousNames;showMessage("No se pudo guardar el cambio: "+error.message);}
 }
 
 function showGameDetails(id,tab){
@@ -733,6 +733,9 @@ function form(game) {
   $("#game-form").reset();
   $("#id").value = game?.id || "";
   $("#igdbId").value = game?.igdbId || "";
+  $("#genres-customized").value = game?.genresCustomized === true ? "true" : "false";
+  $("#igdb-genres-original").value = JSON.stringify(asList(game?.igdbGenres));
+  $("#genre-restore").hidden = !(game?.igdbId && game?.genresCustomized === true && asList(game?.igdbGenres).length);
   $("#igdb-query").value = "";
   $("#igdb-results").innerHTML = "";
   igdbResults = [];
@@ -790,6 +793,8 @@ async function submit(event) {
     completedAt: $("#completedAt").value,
     status: $("#status").value,
     genres: [...new Set(selectedGenres)],
+    igdbGenres: (() => { try { return JSON.parse($("#igdb-genres-original").value || "[]"); } catch { return old?.igdbGenres || []; } })(),
+    genresCustomized: $("#genres-customized").value === "true",
     rating: ratingText === "" ? null : Number(ratingText),
     hours: hoursText === "" ? null : Number(hoursText),
     progress: $("#progress").value === "" ? null : Number($("#progress").value),
@@ -906,7 +911,12 @@ async function applyIGDBGame(index) {
   const igdbGenres=asList(game.genres);
   for(const label of igdbGenres){if(!catalogItems("genres",true).some(item=>item.label.toLocaleLowerCase("es")===String(label).toLocaleLowerCase("es")))catalogs.genres.push({id:String(label),label:String(label),active:true});}
   if(igdbGenres.length)try{await saveSettings();}catch(error){showMessage("No se pudieron guardar los géneros de IGDB: "+error.message);}
-  setGenreSelection(igdbGenres);
+  $("#igdb-genres-original").value=JSON.stringify(igdbGenres);
+  const preserveExistingGenres=Boolean(existing&&asList(existing.genres).length);
+  const customized=existing?.genresCustomized===true||(preserveExistingGenres&&existing?.genresCustomized!==false);
+  $("#genres-customized").value=customized?"true":"false";
+  $("#genre-restore").hidden=!(customized&&igdbGenres.length);
+  setGenreSelection(customized?existing.genres:igdbGenres);
   $("#cover").value = game.cover || existing?.cover || "";
   const igdbDeveloper=(game.developers||[])[0]||existing?.developer||"";
   const metadata={company:game.company||existing?.company||igdbDeveloper,publisher:game.publisher||existing?.publisher,releaseDate:game.releaseDate||existing?.releaseDate,summary:game.summary||existing?.summary,storyline:game.storyline||existing?.storyline,igdbRating:game.igdbRating??existing?.igdbRating,igdbRatingCount:game.igdbRatingCount??existing?.igdbRatingCount,aggregatedRating:game.aggregatedRating??existing?.aggregatedRating,aggregatedRatingCount:game.aggregatedRatingCount??existing?.aggregatedRatingCount,totalRating:game.totalRating??existing?.totalRating,totalRatingCount:game.totalRatingCount??existing?.totalRatingCount,franchise:game.franchise||existing?.franchise,gameSeries:game.gameSeries||existing?.gameSeries,gameType:game.gameType||existing?.gameType,gameStatus:game.gameStatus||existing?.gameStatus};
@@ -1454,7 +1464,6 @@ function mergeIGDBMetadata(existing, online) {
   publisher:online.publisher,
   releaseYear:online.releaseYear,
   releaseDate:online.releaseDate,
-  genres:asList(online.genres),
   cover:online.cover,
   summary:online.summary,
   storyline:online.storyline,
@@ -1478,6 +1487,13 @@ function mergeIGDBMetadata(existing, online) {
   gameType:online.gameType,
   gameStatus:online.gameStatus
  };
+ const incomingGenres=asList(online.genres);
+ if(incomingGenres.length){
+  updated.igdbGenres=incomingGenres;
+  const keepLocal=existing.genresCustomized===true||(existing.genresCustomized!==false&&asList(existing.genres).length>0);
+  if(keepLocal){updated.genres=asList(existing.genres);updated.genresCustomized=true;}
+  else{updated.genres=incomingGenres;updated.genresCustomized=false;}
+ }
  for(const [key,value] of Object.entries(fields)){
   const present=Array.isArray(value)?value.length>0:value!==undefined&&value!==null&&value!=="";
   if(present)updated[key]=value;
@@ -1761,8 +1777,9 @@ document.addEventListener("click", async (event) => {
   const statFilter=event.target.closest("[data-stat-filter]");
   if(statFilter){setStatsFilter(statFilter.dataset.statFilter,statFilter.dataset.statValue);libraryFilters.status="";libraryFilters.gamePass="";view="library";render();$("#search").value="";$("#filter").value="";$("#gamepass-filter").value="";saveLibraryFilters();syncLibraryFilterButtons();$("#filter").dispatchEvent(new Event("input",{bubbles:true}));showMessage("Biblioteca filtrada: "+statFilterLabel(libraryFilters.stats));return;}
   if(event.target.closest("[data-clear-stats-filter]")){setStatsFilter("","");render();return;}
+  if(event.target.closest("#genre-restore")){let original=[];try{original=JSON.parse($("#igdb-genres-original").value||"[]");}catch{}setGenreSelection(original);$("#genres-customized").value="false";$("#genre-restore").hidden=true;showMessage("Se han restaurado los géneros originales de IGDB. Guarda la ficha para aplicar el cambio.");return;}
   const addGenre=event.target.closest("[data-genre-add]");
-  if(addGenre){const input=$("#genre-new-name"),label=input.value.trim();if(!label)return showMessage("Escribe el nombre del género.");const existing=catalogItems("genres",true).find(item=>item.label.toLocaleLowerCase("es")===label.toLocaleLowerCase("es"));if(!existing){catalogs.genres.push({id:label,label,active:true});try{await saveSettings();}catch(error){catalogs.genres.pop();return showMessage("No se pudo guardar el género: "+error.message);}}const selected=[...document.querySelectorAll('input[name="game-genre"]:checked')].map(node=>node.value);selected.push(existing?.id||label);setGenreSelection(selected);input.value="";showMessage("Género añadido al catálogo y seleccionado.");return;}
+  if(addGenre){const input=$("#genre-new-name"),label=input.value.trim();if(!label)return showMessage("Escribe el nombre del género.");const existing=catalogItems("genres",true).find(item=>item.label.toLocaleLowerCase("es")===label.toLocaleLowerCase("es"));if(!existing){catalogs.genres.push({id:label,label,active:true});try{await saveSettings();}catch(error){catalogs.genres.pop();return showMessage("No se pudo guardar el género: "+error.message);}}const selected=[...document.querySelectorAll('input[name="game-genre"]:checked')].map(node=>node.value);selected.push(existing?.id||label);setGenreSelection(selected);if($("#igdbId").value){$("#genres-customized").value="true";$("#genre-restore").hidden=false;}input.value="";showMessage("Género añadido al catálogo y seleccionado.");return;}
   const shortcut = event.target.closest("[data-shortcut]");
   if (shortcut) {
     view = "library";
@@ -1955,6 +1972,7 @@ $("#detail-content").addEventListener("click",event=>{if(event.target.closest("#
 
 
 document.addEventListener("change", event => {
+ if(event.target.matches('input[name="game-genre"]')){if($("#igdbId")?.value){$("#genres-customized").value="true";$("#genre-restore").hidden=false;}return;}
  if(event.target.id==="bulk-update-mode"){syncBulkUpdateMode();return;}
  if(event.target.id==="bulk-edit-field"){
   bulkEditInvalidatePreview();
