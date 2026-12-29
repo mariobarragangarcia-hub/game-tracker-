@@ -663,7 +663,7 @@ function validateGameDates(game) {
 function normalizeNote(note) {
   if (!note || typeof note !== "object" || Array.isArray(note)) return null;
   const types = getNoteTypes();
-  const type = types.some(item => item.id === note.type) ? note.type : (types.find(item => item.id === "personal")?.id || types[0]?.id || "personal");
+  const type = types.some(item => item.id === note.type) ? note.type : (types.find(item => item.id === "personal" && item.active !== false)?.id || types.find(item => item.active !== false)?.id || "personal");
   const config = types.find(item => item.id === type) || { hasStatus: false };
   const title = String(note.title || "").trim(), text = String(note.text || "").trim();
   if (!title && !text) return null;
@@ -697,7 +697,7 @@ function renderNoteItems(game) {
 }
 function noteEditorMarkup(note = {}) {
   const types = getNoteTypes().filter(item => item.active !== false || item.id === note.type);
-  const config = types.find(item => item.id === note.type) || types.find(item => item.id === "personal") || NOTE_TYPES[1];
+  const config = types.find(item => item.id === note.type) || types.find(item => item.id === "personal" && item.active !== false) || types.find(item => item.active !== false) || NOTE_TYPES[1];
   return '<form id="structured-note-form" class="structured-note-form"><input type="hidden" id="structured-note-id" value="' + esc(note.id || "") + '"><label>Tipo<select id="structured-note-type">' + types.map(item => '<option value="' + esc(item.id) + '" ' + (item.id === config.id ? "selected" : "") + '>' + esc(item.label) + '</option>').join("") + '</select></label><label>Título<input id="structured-note-title" maxlength="120" required value="' + esc(note.title || "") + '"></label><label>Texto<textarea id="structured-note-text" rows="4" maxlength="4000">' + esc(note.text || "") + '</textarea></label><label id="structured-note-status-wrap" ' + (config.hasStatus ? "" : "hidden") + '>Estado<select id="structured-note-status"><option value="pending" ' + (note.status !== "completed" ? "selected" : "") + '>Pendiente</option><option value="completed" ' + (note.status === "completed" ? "selected" : "") + '>Finalizado</option></select></label><div class="actions"><button type="button" class="secondary" data-note-cancel>Cancelar</button><button type="submit" class="primary">Guardar nota</button></div></form>';
 }
 function parseObjectives(value, previous = []) {
