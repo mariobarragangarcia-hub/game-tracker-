@@ -2191,3 +2191,39 @@ test("muestra el nuevo emblema de Game Tracker en la navegación", async ({ page
   await expect(brandIcon).toHaveAttribute("src", "./icon.svg?v=4");
   await expect.poll(() => brandIcon.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
 });
+
+
+test("usa el icono actualizado en el manifest y como icono de inicio de iOS", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "./icon-192.png?v=4");
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "./manifest.webmanifest?v=5");
+
+  const manifest = await page.evaluate(async () => {
+    const response = await fetch("./manifest.webmanifest?v=5");
+    expect(response.ok).toBeTruthy();
+    return response.json();
+  });
+  expect(manifest.icons).toEqual(expect.arrayContaining([
+    expect.objectContaining({ src: "./icon-192.png?v=4", sizes: "192x192", type: "image/png" }),
+    expect.objectContaining({ src: "./icon.svg?v=4", type: "image/svg+xml" })
+  ]));
+
+  const png = await page.evaluate(async () => {
+    const response = await fetch("./icon-192.png?v=4");
+    const buffer = await response.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    const view = new DataView(buffer);
+    return {
+      ok: response.ok,
+      type: response.headers.get("content-type"),
+      signature: Array.from(bytes.slice(0, 8)),
+      width: view.getUint32(16),
+      height: view.getUint32(20)
+    };
+  });
+  expect(png.ok).toBe(true);
+  expect(png.type).toContain("image/png");
+  expect(png.signature).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+  expect(png.width).toBe(192);
+  expect(png.height).toBe(192);
+});
