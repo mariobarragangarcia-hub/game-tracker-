@@ -1683,6 +1683,7 @@ test("las distribuidoras IGDB siguen disponibles en diagnóstico y se conservan 
 
 test("la edición masiva bloquea metadatos IGDB en juegos asociados", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator("#content")).not.toBeEmpty();
   await page.evaluate(async () => {
     const game = games.find(item => item.id === "hollow-knight");
     game.igdbId = "igdb-hollow-knight";
