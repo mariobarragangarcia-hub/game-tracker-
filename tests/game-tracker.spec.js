@@ -1766,11 +1766,14 @@ test("Partida aparece como primera pestaña y se abre por defecto", async ({ pag
   await expect(tabs.nth(0)).toHaveClass(/active/);
   await expect(tabs.nth(1)).toHaveText("IGDB");
   await expect(page.locator('[data-detail-tab="other"]')).toHaveCount(0);
-  await expect(tabs.nth(4)).toHaveText("Xbox Game Pass");
+  await expect(tabs.nth(4)).toHaveText("Xbox");
   await expect(page.locator('[data-detail-panel="play"]')).toHaveClass(/active/);
   await tabs.nth(4).click();
-  await expect(page.locator('[data-detail-panel="xbox"]')).toContainText("Información de disponibilidad guardada");
-  await expect(page.locator('[data-detail-panel="xbox"]')).toContainText("Sin información de Game Pass registrada");
+  const xboxPanel = page.locator('[data-detail-panel="xbox"]');
+  await expect(xboxPanel.locator(".xbox-profile-section")).toContainText("Xbox");
+  await expect(xboxPanel.locator(".xbox-profile-section")).toContainText("La conexión con tu perfil Xbox todavía no está disponible");
+  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Xbox Game Pass");
+  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Sin información de Game Pass registrada");
   await tabs.nth(1).click();
   await expect(page.locator('[data-detail-panel="info"]')).toBeVisible();
 });
@@ -2334,6 +2337,7 @@ test("la búsqueda IGDB está al inicio y Game Pass tiene sección Xbox propia",
   expect(await search.evaluate(node => Boolean(node.compareDocumentPosition(document.querySelector('[data-form-section="personal"]')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBeTruthy();
   await expect(igdb.locator("#igdb-query")).toHaveCount(0);
   await expect(page.locator('[data-form-section="other"]')).toHaveCount(0);
+  await expect(xbox).toContainText("Xbox");
   await expect(xbox).toContainText("Xbox Game Pass");
   await expect(xbox.locator("#gamepass-status")).toBeVisible();
   await expect(xbox.locator("#gamepass-plan")).toBeVisible();
@@ -2371,7 +2375,7 @@ test("Estadísticas usa un icono de desplegar en lugar de Mostrar u Ocultar", as
   await expect(page.locator("#stats-body-genres")).toBeHidden();
 });
 
-test("Game Pass se muestra en Xbox Game Pass y desaparece la pestaña Otros", async ({ page }) => {
+test("la pestaña Xbox agrupa la integración Xbox y la información de Game Pass", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego de prueba Game Pass");
@@ -2384,8 +2388,10 @@ test("Game Pass se muestra en Xbox Game Pass y desaparece la pestaña Otros", as
   await expect(page.locator('[data-detail-tab="other"]')).toHaveCount(0);
   await page.locator('[data-detail-tab="xbox"]').click();
   const xboxPanel = page.locator('[data-detail-panel="xbox"]');
-  await expect(xboxPanel).toContainText("Xbox Game Pass");
-  await expect(xboxPanel).toContainText("Incluido actualmente");
-  await expect(xboxPanel).toContainText("Ultimate");
-  await expect(xboxPanel).toContainText("2026-12-29");
+  await expect(page.locator('[data-detail-tab="xbox"]')).toHaveText("Xbox");
+  await expect(xboxPanel.locator(".xbox-profile-section")).toContainText("Xbox");
+  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Xbox Game Pass");
+  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Incluido actualmente");
+  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Ultimate");
+  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("2026-12-29");
 });
