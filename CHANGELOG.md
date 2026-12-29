@@ -4,7 +4,7 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 
 > **Fecha de corte:** 29-12-2026  
 > **Rama de referencia:** `main`  
-> **Última entrega de aplicación comprobada:** PR #60, publicada mediante GitHub Pages en la ejecución [#337](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52415750186).
+> **Última entrega de aplicación comprobada:** PR #60, publicada mediante GitHub Pages en la ejecución [#337](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52415750186). La PR #62 contiene el primer bloque del rediseño y está pendiente de CI y publicación.
 
 ## Cómo interpretar el historial
 
