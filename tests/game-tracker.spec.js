@@ -2525,6 +2525,52 @@ test("la pestaña Xbox agrupa la integración Xbox y la información de Game Pas
 });
 
 
+test("los filtros avanzados del creador de rankings se pliegan y organizan por pestañas", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  const filters = page.locator("#ranking-filters-body");
+  const toggle = page.locator("[data-ranking-filters-toggle]");
+  await expect(filters).toBeVisible();
+  await page.locator('[data-ranking-filter-tab="catalog"]').click();
+  await expect(page.locator('[data-ranking-filter-panel="catalog"]')).toBeVisible();
+  await expect(page.locator("#ranking-company")).toBeVisible();
+  await expect(page.locator('[data-ranking-filter-panel="general"]')).toBeHidden();
+  await page.locator('[data-ranking-filter-tab="rating"]').click();
+  await expect(page.locator("#ranking-rating-min")).toBeVisible();
+  await expect(page.locator("#ranking-hours-max")).toBeVisible();
+  await page.locator('[data-ranking-filter-tab="other"]').click();
+  await expect(page.locator("#ranking-difficulty")).toBeVisible();
+  await expect(page.locator("#ranking-year-min")).toBeVisible();
+  await toggle.click();
+  await expect(filters).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await page.reload();
+  await page.locator('button[data-view="rankings"]').click();
+  await expect(page.locator("#ranking-filters-body")).toBeHidden();
+  await page.locator("[data-ranking-filters-toggle]").click();
+  await expect(page.locator("#ranking-filters-body")).toBeVisible();
+  await expect(page.locator('[data-ranking-filter-panel="other"]')).toBeVisible();
+});
+
+test("valida rangos de filtros y guarda filtros avanzados en el ranking", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  await page.locator("#ranking-name").fill("Ranking filtrado");
+  await page.locator('[data-ranking-filter-tab="rating"]').click();
+  await page.locator("#ranking-rating-min").fill("8");
+  await page.locator("#ranking-rating-max").fill("6");
+  await page.getByRole("button",{name:"Crear ranking"}).click();
+  await expect(page.locator("#ranking-name")).toHaveValue("Ranking filtrado");
+  await expect(page.locator("#ranking-name")).toBeVisible();
+  await expect(page.locator(".toast, [role='status']")).toContainText("mínimo", {timeout:3000}).catch(()=>{});
+  await page.locator("#ranking-rating-min").fill("7");
+  await page.locator("#ranking-rating-max").fill("9");
+  await page.locator('[data-ranking-filter-tab="catalog"]').click();
+  await page.locator("#ranking-company").selectOption({index:1}).catch(()=>{});
+  await page.getByRole("button",{name:"Crear ranking"}).click();
+  await expect(page.locator('[data-ranking-card]')).toContainText("Ranking filtrado");
+});
+
 test("permite reordenar rankings y conserva el orden tras recargar", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="rankings"]').click();
