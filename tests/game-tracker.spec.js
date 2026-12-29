@@ -2388,14 +2388,14 @@ test("CSV conserva la personalización de géneros y los campos de traducción",
 test("rechaza CSV con comillas sin cerrar sin modificar la biblioteca", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
-  const before = await page.locator("#list .game-card").count();
+  const before = await page.evaluate(() => games.length);
   await page.locator("#import-file").setInputFiles({
     name: "malformado.csv",
     mimeType: "text/csv",
     buffer: Buffer.from('title,notes\n"Juego incompleto,"texto')
   });
   await expect(page.locator("#app-notice")).toContainText("comillas sin cerrar");
-  await expect(page.locator("#list .game-card")).toHaveCount(before);
+  await expect.poll(() => page.evaluate(() => games.length)).toBe(before);
 });
 
 test("Estadísticas conserva orden y paneles contraídos al recargar", async ({ page }) => {

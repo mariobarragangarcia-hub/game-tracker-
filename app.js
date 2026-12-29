@@ -1638,7 +1638,7 @@ function normalizeImportedGame(row){
  Object.keys(g).forEach(k=>{if(typeof g[k]==="string"&&!g[k].trim())delete g[k];});
  for(const k of complexColumns)if(typeof g[k]==="string"&&g[k].trim()){
   try{g[k]=JSON.parse(g[k]);}
-  catch{if(["genres","platforms","companies","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else if(k==="videos")g[k]=g[k].split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url}));else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
+  catch{if(["genres","igdbGenres","platforms","companies","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else if(k==="videos")g[k]=g[k].split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url}));else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
  }
  ["genres","igdbGenres","platforms","companies","gameModes","themes","playerPerspectives","gameEngines","keywords","ageRatings","videos"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
   if(g.genresCustomized!==undefined)g.genresCustomized=g.genresCustomized===true||String(g.genresCustomized).toLocaleLowerCase("es")==="true"||String(g.genresCustomized)==="1";
