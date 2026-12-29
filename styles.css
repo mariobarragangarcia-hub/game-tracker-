@@ -545,3 +545,20 @@
 .ranking-range input{min-width:0;width:100%;background:#11131d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px}
 .ranking-filter-panel .ranking-form-grid{margin:0}
 @media(max-width:560px){.ranking-range-grid{grid-template-columns:1fr}.ranking-filter-tabs{gap:3px;padding:8px}.ranking-filter-tab{padding:8px 9px;font-size:11px}}
+
+
+/* Notas estructuradas por tipo */
+.structured-note-list{display:grid;gap:10px;margin-top:12px}
+.structured-note{padding:13px;border:1px solid var(--line);border-radius:11px;background:#111827}
+.structured-note-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.structured-note-heading small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.structured-note-heading h4{margin:4px 0 0;font-size:14px}
+.structured-note>p{margin:10px 0 0;color:#d0d6e4;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.note-status{flex:0 0 auto;padding:4px 8px;border:1px solid var(--line);border-radius:20px;font-size:10px}
+.note-status.pending{color:#f3c878;background:#332a1a}
+.note-status.completed{color:#91d6ad;background:#172d25}
+.structured-note-actions{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:12px}
+.structured-note-form{display:grid;gap:10px;margin:12px 0;padding:13px;border:1px solid var(--line);border-radius:11px;background:#111827}
+.structured-note-form [hidden]{display:none}
+.structured-note-form .actions{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:560px){.structured-note{padding:11px}.structured-note-actions{justify-content:flex-start}.structured-note-form{padding:10px}}
