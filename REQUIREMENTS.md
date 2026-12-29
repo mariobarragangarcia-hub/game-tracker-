@@ -413,3 +413,11 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 
 **Criterio de seguridad:** una consulta a IGDB nunca debe escribir en la biblioteca. Solo la acción de aplicación confirmada puede modificar metadatos; cancelar la consulta o cerrar la vista previa no cambia datos.
 
+## 17. Integración de compañías IGDB en el frontend — 29-12-2026
+
+- El Worker devuelve `companies` como lista canónica de todas las empresas relacionadas; `developers` y `publishers` mantienen sus roles independientes. El campo escalar `company` sigue existiendo temporalmente por compatibilidad.
+- El frontend debe conservar `companies` como array al asociar un resultado IGDB, editar/guardar el juego, actualizar metadatos y realizar importaciones/exportaciones.
+- Las fichas y estadísticas deben utilizar todas las compañías. Los juegos históricos que solo contienen `company` deben seguir mostrándose mediante un fallback conservador; no se debe deducir que `developer` equivale a todas las compañías.
+- No se migran ni se sobrescriben registros históricos. No se asigna un array de compañías inferido a partir del campo `company` escalar.
+- La validación debe cubrir importación, detalle, estadísticas, edición/guardado y exportación. La compatibilidad con CSV/JSON debe conservar las listas.
+- La siguiente fase de interfaz pendiente incluye: mover la búsqueda IGDB al inicio del formulario, crear una sección Xbox Game Pass y retirar la sección redundante, alinear los controles de ordenación de todos los bloques de Administración con sus desplegables y sustituir «Mostrar/Ocultar» en Estadísticas por un icono de desplegar.
