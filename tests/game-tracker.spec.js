@@ -1773,7 +1773,7 @@ test("Partida aparece como primera pestaña y se abre por defecto", async ({ pag
   await expect(xboxPanel.locator(".xbox-profile-section")).toContainText("Xbox");
   await expect(xboxPanel.locator(".xbox-profile-section")).toContainText("La conexión con tu perfil Xbox todavía no está disponible");
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Xbox Game Pass");
-  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Sin información de Game Pass registrada");
+  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Sin comprobar");
   await tabs.nth(1).click();
   await expect(page.locator('[data-detail-panel="info"]')).toBeVisible();
 });
