@@ -132,3 +132,44 @@ test("los controles de juegos en rankings tienen tamaño y alineación uniformes
     expect(Math.abs(box.centerY - boxes[0].centerY)).toBeLessThanOrEqual(1);
   }
 });
+
+
+test("los controles de cabecera de los rankings quedan centrados y uniformes en móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  await page.locator("#ranking-name").fill("Ranking controles cabecera");
+  await page.locator("#ranking-mode").selectOption("manual");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+
+  const card = page.locator(".ranking-card", { hasText: "Ranking controles cabecera" });
+  const controls = card.locator(".ranking-card-controls > button");
+  await expect(controls).toHaveCount(4);
+  const metrics = await controls.evaluateAll(elements => elements.map(element => {
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const svg = element.querySelector("svg");
+    const icon = svg?.getBoundingClientRect();
+    return {
+      width: rect.width,
+      height: rect.height,
+      centerX: rect.left + rect.width / 2,
+      centerY: rect.top + rect.height / 2,
+      display: style.display,
+      iconCentered: !icon || (
+        Math.abs(icon.left + icon.width / 2 - (rect.left + rect.width / 2)) <= 1 &&
+        Math.abs(icon.top + icon.height / 2 - (rect.top + rect.height / 2)) <= 1
+      )
+    };
+  }));
+  for (const control of metrics) {
+    expect(control.width).toBe(34);
+    expect(control.height).toBe(34);
+    expect(control.display).toBe("inline-flex");
+    expect(control.iconCentered).toBe(true);
+    expect(Math.abs(control.centerY - metrics[0].centerY)).toBeLessThanOrEqual(1);
+  }
+  expect(metrics[3].centerX).toBeGreaterThan(metrics[2].centerX);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  expect(overflow).toBe(true);
+});
