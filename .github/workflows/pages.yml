@@ -28,10 +28,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run browser tests
         run: npm test
-      - name: Test current Cloudflare Worker metadata mapping
-        run: npm --prefix cloudflare test
+      - name: Test active IGDB Worker metadata mapping
+        run: npm --prefix worker test
       - name: Validate JavaScript
-        run: node --check app.js && node --check cloudflare/src/index.js
+        run: node --check app.js && node --check worker/src/index.js
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
