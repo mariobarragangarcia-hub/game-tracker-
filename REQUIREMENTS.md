@@ -464,3 +464,23 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 |---|---|---|---|
 | RAN-003 | Organizar los filtros del creador de rankings en un panel plegable con pestañas | EN VALIDACIÓN — PR #77 | El panel recuerda si está contraído y la última pestaña seleccionada; pestañas General, Catálogo, Valoración y horas, y Otros. |
 | RAN-004 | Ampliar criterios de filtrado de rankings | EN VALIDACIÓN — PR #77 | Combinar estado, plataforma jugada, género, compañía, desarrolladora, distribuidora, dificultad y rangos mínimo/máximo de valoración, horas y año de lanzamiento. Validar que el mínimo no supere el máximo y aplicar los criterios también al selector de rankings manuales. |
+
+
+## 22. Reglas de negocio y notas estructuradas — 29-12-2026
+
+| ID | Requisito | Estado | Criterio |
+|---|---|---|---|
+| RUL-001 | Asignar fecha de inicio al registrar progreso mayor que 0 | EN VALIDACIÓN — nueva PR | Solo si no existe fecha de inicio; conservar fechas manuales. |
+| RUL-002 | Asignar fecha de inicio al cambiar el estado a «Jugando» | EN VALIDACIÓN — nueva PR | Solo si no existe fecha de inicio. |
+| RUL-003 | Asignar fecha de fin al cambiar el estado a «Terminado» | EN VALIDACIÓN — nueva PR | Solo si no existe fecha de fin. |
+| RUL-004 | Completar automáticamente al alcanzar el 100 % | EN VALIDACIÓN — nueva PR | Cambiar estado a «Terminado» y asignar fecha de fin si falta. Terminar un juego manualmente no fuerza el 100 %. |
+| RUL-005 | Validar coherencia de fechas | EN VALIDACIÓN — nueva PR | Rechazar fecha de inicio posterior a la fecha de finalización. |
+| RUL-006 | Guardar fecha de finalización en objetivos finalizados | EN VALIDACIÓN — nueva PR | Cada nota con estado conserva su propia fecha de finalización. |
+| RUL-007 | Reabrir objetivos | EN VALIDACIÓN — nueva PR | Al reabrir, volver a pendiente y eliminar su fecha de finalización. |
+| RUL-008 | Validar progreso | EN VALIDACIÓN — nueva PR | Progreso entero entre 0 y 100 en formulario e importaciones. |
+| NOT-001 | Admitir varias notas por juego | EN VALIDACIÓN — nueva PR | Cada nota tiene identificador, tipo, título y texto. |
+| NOT-002 | Admitir tipos de nota con o sin estado | EN VALIDACIÓN — nueva PR | Tipos iniciales: Objetivo, Nota personal, Estrategia, Coleccionables y Guía / referencia. Los tipos con estado usan Pendiente/Finalizado. |
+| NOT-003 | Migrar objetivos y notas existentes | EN VALIDACIÓN — nueva PR | Convertir objetivos antiguos y texto personal a notas estructuradas sin borrar los campos heredados ni perder datos. |
+| NOT-004 | Gestionar notas desde la ficha | EN VALIDACIÓN — nueva PR | Crear, editar, eliminar y cambiar el estado de notas; conservar cambios tras recargar. |
+
+**Decisiones de diseño:** el motor de reglas se implementa en JavaScript nativo, con funciones comunes ejecutadas al guardar los cambios; no añade dependencias. Las fechas se generan con la fecha local del dispositivo. No se sobrescriben fechas existentes. Cambiar un juego terminado a otro estado no borra su fecha histórica. La finalización del juego y el progreso al 100 % son conceptos distintos.
