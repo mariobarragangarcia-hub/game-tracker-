@@ -2392,7 +2392,7 @@ test("rechaza CSV con comillas sin cerrar sin modificar la biblioteca", async ({
   await page.locator("#import-file").setInputFiles({
     name: "malformado.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from('title,notes\n"Juego incompleto,"texto')
+    buffer: Buffer.from('title,notes\n"Juego incompleto,texto')
   });
   await expect(page.locator("#app-notice")).toContainText("comillas sin cerrar");
   await expect.poll(() => page.evaluate(() => games.length)).toBe(before);
