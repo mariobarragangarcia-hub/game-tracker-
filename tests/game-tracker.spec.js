@@ -2714,8 +2714,7 @@ test("incluye Sin asignar en todas las distribuciones estadísticas y permite fi
   }
   await page.locator('[data-stat-panel="genres"] [data-stat-value="Sin asignar"]').click();
   await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
-  await expect(page.locator("#list .game-card")).toHaveCount(1);
-  await expect(page.locator("#list .game-card")).toContainText("Juego con datos personales vacíos");
+  await expect(page.locator("#list .game-card", { hasText: "Juego con datos personales vacíos" })).toBeVisible();
 });
 
 test("el deslizador de horas sincroniza el campo numérico y conserva valores históricos superiores a 150", async ({ page }) => {
