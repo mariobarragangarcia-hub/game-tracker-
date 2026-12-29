@@ -763,7 +763,7 @@ function openInlineEditor(field){
   input=document.createElement("select");
   config.options().forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;input.append(option);});
  }else if(config.type==="multiselect"){
-  input=document.createElement("div");input.className="inline-genre-picker";input.innerHTML=renderGenrePicker(game.genres,"detail-game-genre");
+  input=document.createElement("div");input.className="inline-genre-picker";input.innerHTML='<div class="genre-picker">'+renderGenrePicker(game.genres,"detail-game-genre")+'</div>';
  }else{input=document.createElement("input");input.type=config.type;if(config.min!=null)input.min=config.min;if(config.max!=null)input.max=config.max;if(config.step)input.step=config.step;if(config.maxLength)input.maxLength=config.maxLength;if(config.placeholder)input.placeholder=config.placeholder;}
  if(config.type!=="multiselect"){input.name="value";input.setAttribute("aria-label","Nuevo valor");}
  const current=game[key];if(config.type!=="multiselect")input.value=current??"";
