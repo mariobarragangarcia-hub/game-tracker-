@@ -2967,10 +2967,11 @@ test("Administración permite crear tipos de notas y decidir si tienen estado", 
   });
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  const noteTypes = page.locator('[data-catalog-section="noteTypes"]');
+  await noteTypes.locator("summary").click();
   const addType = page.locator('[data-catalog-add="noteTypes"]');
   await expect(addType).toBeVisible();
   await addType.click();
-  const noteTypes = page.locator('[data-catalog-section="noteTypes"]');
   await expect(noteTypes).toContainText("Registro de logros");
   await expect(noteTypes).toContainText("Pendiente / Finalizado");
   await page.locator('button[data-view="library"]').click();
