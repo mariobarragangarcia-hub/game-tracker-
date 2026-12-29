@@ -2560,15 +2560,28 @@ test("valida rangos de filtros y guarda filtros avanzados en el ranking", async 
   await page.locator("#ranking-rating-min").fill("8");
   await page.locator("#ranking-rating-max").fill("6");
   await page.getByRole("button",{name:"Crear ranking"}).click();
-  await expect(page.locator("#ranking-name")).toHaveValue("Ranking filtrado");
   await expect(page.locator("#ranking-name")).toBeVisible();
-  await expect(page.locator(".toast, [role='status']")).toContainText("mínimo", {timeout:3000}).catch(()=>{});
+  await expect(page.locator("[data-ranking-card]")).toHaveCount(0);
   await page.locator("#ranking-rating-min").fill("7");
   await page.locator("#ranking-rating-max").fill("9");
-  await page.locator('[data-ranking-filter-tab="catalog"]').click();
-  await page.locator("#ranking-company").selectOption({index:1}).catch(()=>{});
   await page.getByRole("button",{name:"Crear ranking"}).click();
   await expect(page.locator('[data-ranking-card]')).toContainText("Ranking filtrado");
+  const savedFilters = await page.evaluate(async () => {
+    const db = await new Promise((resolve,reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const settings = await new Promise((resolve,reject) => {
+      const request = db.transaction("settings","readonly").objectStore("settings").get("main");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return settings.rankings.find(item => item.name === "Ranking filtrado").filters;
+  });
+  expect(savedFilters.ratingMin).toBe("7");
+  expect(savedFilters.ratingMax).toBe("9");
 });
 
 test("permite reordenar rankings y conserva el orden tras recargar", async ({ page }) => {
