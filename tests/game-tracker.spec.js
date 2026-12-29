@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const XLSX = require("../vendor/xlsx.full.min.js");
 
-test("edita un juego y conserva los cambios después de recargar", async ({ page }) => {
+test("edita un juego y conserva los cambios después de recargar", { tag: "@core" }, async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
 
@@ -28,7 +28,7 @@ test("edita un juego y conserva los cambios después de recargar", async ({ page
   expect(pageErrors).toEqual([]);
 });
 
-test("añade un juego y lo mantiene tras recargar", async ({ page }) => {
+test("añade un juego y lo mantiene tras recargar", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Nuevo juego - prueba automática");
@@ -45,7 +45,7 @@ test("añade un juego y lo mantiene tras recargar", async ({ page }) => {
 });
 
 
-test("actualiza una biblioteca antigua sin borrar juegos ni duplicar títulos", async ({ page }) => {
+test("actualiza una biblioteca antigua sin borrar juegos ni duplicar títulos", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
@@ -629,7 +629,7 @@ test("recupera la versión más reciente si IndexedDB falla y evita volver a una
   expect(recovered).toBe(true);
 });
 
-test("restaura una copia JSON completa sustituyendo exactamente la colección", async ({ page }) => {
+test("restaura una copia JSON completa sustituyendo exactamente la colección", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const backup = {
@@ -678,7 +678,7 @@ test("restaura una copia JSON completa sustituyendo exactamente la colección", 
 });
 
 
-test("rechaza valores numéricos fuera de rango sin modificar la biblioteca",async({page})=>{
+test("rechaza valores numéricos fuera de rango sin modificar la biblioteca", { tag: "@core" }, async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="library"]').click();
  const before=await page.locator("#list .game-card").count();
@@ -690,7 +690,7 @@ test("rechaza valores numéricos fuera de rango sin modificar la biblioteca",asy
  await expect(page.locator("#list")).not.toContainText("Juego inválido");
 });
 
-test("rechaza títulos duplicados dentro del mismo archivo antes de confirmar",async({page})=>{
+test("rechaza títulos duplicados dentro del mismo archivo antes de confirmar", { tag: "@core" }, async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
  await page.locator("#import-file").setInputFiles({name:"duplicados.csv",mimeType:"text/csv",buffer:Buffer.from("title,rating\nJuego repetido,8\nJuego repetido,9")});
@@ -725,7 +725,7 @@ test("la importación incremental actualiza por título sin duplicar y conserva 
   await expect(page.locator("#notes")).toHaveValue("Uno de tus grandes favoritos. Referencia absoluta.");
 });
 
-test("cancelar la restauración de una copia completa no modifica juegos ni configuración", async ({ page }) => {
+test("cancelar la restauración de una copia completa no modifica juegos ni configuración", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="library"]').click();
   const beforeTitles = await page.locator("#list .game-card .title").allTextContents();
@@ -824,7 +824,7 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   expect(externalRequests).toEqual([]);
 });
 
-test("exporta e importa una copia JSON completa conservando catálogo, ranking y datos de juego", async ({ page }) => {
+test("exporta e importa una copia JSON completa conservando catálogo, ranking y datos de juego", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Rankings/ }).click();
   await page.locator("#ranking-name").fill("Ranking de respaldo");

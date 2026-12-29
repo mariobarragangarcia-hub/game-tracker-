@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -31,8 +33,12 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ hashFiles('package.json') }}
       - name: Install Chromium
         run: npx playwright install chromium
-      - name: Run browser tests
-        run: npm test
+      - name: Test CI selection rules
+        run: node --test scripts/ci-test-selection.test.js
+      - name: Run selected browser tests
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/ci-test-selection.js
       - name: Test active IGDB Worker metadata mapping
         run: npm --prefix worker test
       - name: Validate JavaScript
