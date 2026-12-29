@@ -1688,7 +1688,7 @@ test("la edición masiva mantiene la edición manual de metadatos en juegos no v
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="admin"]').click();
   await page.locator("#igdb-bulk-filter-query").fill("Juego manual para edición masiva");
-  await page.locator('[data-igdb-bulk-game]').filter({ hasText: "Juego manual para edición masiva" }).check();
+  await page.locator(".igdb-bulk-game", { hasText: "Juego manual para edición masiva" }).locator('input[type="checkbox"]').check();
   await page.locator("#bulk-update-mode").selectOption("manual");
   await page.locator("#bulk-edit-field").selectOption("developer");
   await page.locator("#bulk-edit-value").fill("Estudio manual");
@@ -2515,7 +2515,9 @@ test("Administración conserva los datos heredados de IGDB pero ya no ofrece cat
   }
   await expect(page.locator('[data-admin-section="catalog-diagnostics"]')).toBeVisible();
   await page.locator("#catalog-diagnostics-run").click();
-  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Estudio antiguo");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Desarrolladoras");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Compañías");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Distribuidoras");
   const legacy = await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
