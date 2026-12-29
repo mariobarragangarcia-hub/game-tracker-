@@ -316,7 +316,6 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego con anexos y progreso");
   await page.locator("#progress").fill("42");
-  await page.locator("#objectives").evaluate((el,value)=>{el.value=value;}, "○ Derrotar al guardián\\n✓ Encontrar el mapa");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="library"]').click();
   const card = page.locator(".card", { hasText: "Juego con anexos y progreso" });
@@ -327,8 +326,12 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   await page.locator("#detail-progress").evaluate(el => { el.value = "67"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect(page.locator("#detail-progress-value")).toHaveText("67%");
   await page.locator('[data-detail-tab="notes"]').click();
+  await page.getByRole("button", { name: "Añadir nota" }).click();
+  await page.locator("#structured-note-type").selectOption("objective");
+  await page.locator("#structured-note-title").fill("Derrotar al guardián");
+  await page.locator("#structured-note-text").fill("Encontrar el mapa antes del combate.");
+  await page.getByRole("button", { name: "Guardar nota" }).click();
   await expect(page.locator("#structured-note-list")).toContainText("Derrotar al guardián");
-  await expect(page.locator("#structured-note-list")).toContainText("Encontrar el mapa");
   await page.locator('[data-detail-tab="annexes"]').click();
   await page.getByRole("button", { name: "Añadir anexo" }).click();
   await page.locator("#annex-type").selectOption({ label: "Guía" });
