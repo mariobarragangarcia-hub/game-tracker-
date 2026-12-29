@@ -15,7 +15,7 @@ test("edita un juego y conserva los cambios después de recargar", { tag: "@core
   await expect(page.locator("#dlg")).toBeVisible();
   const editedTitle = "Juego editado - prueba automática";
   await page.locator("#title").fill(editedTitle);
-  await page.locator("#notes").fill("Persistencia verificada por Playwright");
+  await page.locator("#notes").evaluate((el,value)=>{el.value=value;}, "Persistencia verificada por Playwright");
   await page.getByRole("button", { name: "Guardar juego" }).click();
 
   await expect(page.locator("#dlg")).not.toBeVisible();
@@ -315,7 +315,7 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego con anexos y progreso");
   await page.locator("#progress").fill("42");
-  await page.locator("#objectives").fill("○ Derrotar al guardián\\n✓ Encontrar el mapa");
+  await page.locator("#objectives").evaluate((el,value)=>{el.value=value;}, "○ Derrotar al guardián\\n✓ Encontrar el mapa");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="library"]').click();
   const card = page.locator(".card", { hasText: "Juego con anexos y progreso" });
@@ -1380,7 +1380,7 @@ test("la búsqueda de biblioteca encuentra por metadatos y no distingue tildes",
   await page.locator("#developer").fill("Equipo Galáctico");
   await page.locator("#publisher").fill("Distribuidora Cósmica");
   await page.locator("#platform").selectOption("Steam Deck");
-  await page.locator("#notes").fill("Una aventura de acción");
+  await page.locator("#notes").evaluate((el,value)=>{el.value=value;}, "Una aventura de acción");
   await page.getByRole("button", { name: "Guardar juego" }).click();
 
   await page.locator('button[data-view="library"]').click();
@@ -2905,4 +2905,24 @@ test("permite crear, finalizar y reabrir notas con estado y migrar objetivos ant
   });
   expect(reopened.status).toBe("pending");
   expect(reopened.completedAt).toBeUndefined();
+});
+
+
+test("al marcar un juego terminado conserva el progreso inferior al 100 % y no borra la fecha histórica al reabrir", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego terminado sin completar todo");
+  await page.locator("#status").selectOption("completed");
+  await page.locator("#progress").fill("72");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego terminado sin completar todo" }).click();
+  await page.locator('[data-detail-tab="play"]').click();
+  await expect(page.locator("#detail-progress")).toHaveValue("72");
+  const originalDate = await page.locator('[data-detail-key="completedAt"] [data-detail-value]').textContent();
+  expect(originalDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await page.locator('[data-detail-key="status"] [data-inline-edit]').click();
+  await page.locator('[data-inline-editor] select').selectOption("playing");
+  await page.locator('[data-inline-editor] button[type="submit"]').click();
+  await expect(page.locator('[data-detail-key="completedAt"] [data-detail-value]')).toHaveText(originalDate);
 });
