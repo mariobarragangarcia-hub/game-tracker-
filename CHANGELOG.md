@@ -130,3 +130,38 @@ A partir de ahora, cada entrega funcional debe:
 - Añade pruebas de regresión para fechas tras recarga, pestañas, géneros y controles de ordenación.
 - Actualiza versiones de CSS/JS y caché PWA.
 - Estado: pendiente de CI completa, revisión y publicación en GitHub Pages. No fusionada.
+
+
+## 2026-12-29 — PR #77 — Ajustes de estadísticas, fechas, rankings y horas (en revisión)
+
+- Las estadísticas incorporan «Sin asignar» para juegos con campos vacíos y muestran todas las categorías disponibles, sin truncar por defecto a ocho.
+- Se conserva el filtro interactivo de cada distribución, incluida la categoría «Sin asignar».
+- Se ajusta el ancho y la distribución de los campos de fecha de inicio y finalización para evitar solapamientos y desbordamiento en móvil.
+- La eliminación de rankings utiliza un icono de papelera accesible y mantiene el diálogo de confirmación.
+- Se añade un deslizador de horas con escala dinámica: comienza en 20 h, amplía automáticamente el rango al alcanzar el 90 % y se adapta al valor al editar juegos existentes. El campo numérico admite cualquier cifra y nunca se recortan las horas guardadas.
+- Se añaden pruebas Playwright para estadísticas vacías, filtrado, horas, eliminación de rankings y desbordamiento de fechas.
+- Se actualizan las referencias de recursos y la caché PWA.
+- **Estado:** rama preparada; pendiente de CI, revisión y publicación en GitHub Pages.
+
+
+### Ampliación de filtros avanzados de rankings — PR #77 (en revisión)
+
+- El creador de rankings agrupa los filtros en un panel plegable con pestañas General, Catálogo, Valoración y horas, y Otros.
+- Añade filtros por compañía, desarrolladora, distribuidora y dificultad, además de rangos mínimo/máximo de valoración personal, horas jugadas y año de lanzamiento.
+- Los criterios se combinan y se aplican tanto a rankings automáticos como al selector de juegos de rankings manuales. Se validan los rangos antes de guardar.
+- El panel recuerda su estado plegado y la última pestaña seleccionada en el dispositivo.
+- **Estado:** cambios preparados en PR #77; pendiente de CI completa.
+
+
+## 2026-12-29 — Reglas de negocio y notas estructuradas
+
+- Se añade un módulo de reglas en JavaScript nativo, sin dependencias externas.
+- El progreso superior a 0 y el cambio a «Jugando» asignan la fecha de inicio si está vacía.
+- El cambio a «Terminado» asigna la fecha de fin; el progreso al 100 % también marca el juego como terminado. Marcarlo terminado manualmente no fuerza el progreso al 100 %.
+- Se validan las fechas para impedir que el inicio sea posterior al final. Las fechas manuales y las fechas históricas de finalización se conservan.
+- Se elimina también el bloque antiguo «Objetivos opcionales» de la pestaña de partida. La gestión de objetivos queda integrada en Notas.
+- Se sustituye el área visible de objetivos opcionales por un sistema de notas múltiples: Objetivo, Nota personal, Estrategia, Coleccionables y Guía / referencia. Los tipos de objetivo y coleccionables admiten Pendiente/Finalizado y fecha de finalización.
+- Se incorporan acciones para crear, editar, eliminar, finalizar y reabrir notas.
+- La migración convierte los objetivos y notas personales existentes a notas estructuradas sin eliminar los campos heredados.
+- Se actualiza la caché PWA y se añaden pruebas automatizadas de reglas, notas y compatibilidad.
+- **Estado:** implementado y validado en PR #78. CI completo: 112/112 pruebas superadas, incluido Chromium, pruebas móviles, Service Worker, mapeo de metadatos IGDB del Worker y validación JavaScript. Pendiente de integración en `main` y confirmación de publicación.
