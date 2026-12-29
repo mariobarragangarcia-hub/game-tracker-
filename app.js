@@ -1654,7 +1654,43 @@ function exportData(format="json"){
 let xlsxPromise=null;
 function ensureXLSX(){return window.XLSX?Promise.resolve():Promise.reject(new Error("La biblioteca Excel local no está disponible. Actualiza la aplicación cuando tengas conexión."));}
 function detectCSVDelimiter(text){const line=(text.split(/\r?\n/,1)[0]||"");let quoted=false,counts={",":0,";":0,"\t":0};for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'){i++;continue;}if(c==='"')quoted=!quoted;else if(!quoted&&Object.prototype.hasOwnProperty.call(counts,c))counts[c]++;}return Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][1]?Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0]:",";}
-function parseCSV(text){text=text.replace(/^\uFEFF/,"");const delimiter=detectCSVDelimiter(text);const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}else if(c==='"')quoted=true;else if(c===delimiter){row.push(cell);cell="";}else if(c==="\n"){row.push(cell.replace(/\r$/,""));rows.push(row);row=[];cell="";}else cell+=c;}if(quoted)throw Error("El CSV contiene comillas sin cerrar.");if(cell.length||row.length){row.push(cell.replace(/\r$/,""));rows.push(row);}if(!rows.length)return [];const headers=rows.shift().map(x=>x.trim());return rows.filter(r=>r.some(x=>x.trim())).map(vals=>Object.fromEntries(headers.map((h,i)=>[h,vals[i]??""])));}
+function parseCSV(text) {
+ text=String(text).replace(/^\uFEFF/,"").replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+ const delimiter=detectCSVDelimiter(text);
+ const rows=[];
+ let row=[],cell="",state="start";
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(state==="quoted"){
+   if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}
+   else if(c==='"')state="after-quote";
+   else cell+=c;
+   continue;
+  }
+  if(state==="after-quote"){
+   if(c===delimiter){row.push(cell);cell="";state="start";}
+   else if(c==="\n"){row.push(cell);rows.push(row);row=[];cell="";state="start";}
+   else throw Error("El CSV contiene caracteres después de cerrar comillas.");
+   continue;
+  }
+  if(state==="start"&&c==='"'){state="quoted";continue;}
+  if(c==='"')throw Error("El CSV contiene comillas dentro de un campo sin delimitar.");
+  if(c===delimiter){row.push(cell);cell="";state="start";continue;}
+  if(c==="\n"){row.push(cell);rows.push(row);row=[];cell="";state="start";continue;}
+  cell+=c;state="unquoted";
+ }
+ if(state==="quoted")throw Error("El CSV contiene comillas sin cerrar.");
+ if(cell.length||row.length||state!=="start"){row.push(cell);rows.push(row);}
+ if(!rows.length)return [];
+ const headers=rows.shift().map(value=>value.trim());
+ if(!headers.length||headers.some(header=>!header))throw Error("El CSV contiene una columna sin nombre.");
+ const normalizedHeaders=headers.map(normalizeHeader);
+ if(new Set(normalizedHeaders).size!==normalizedHeaders.length)throw Error("El CSV contiene nombres de columna duplicados.");
+ return rows.filter(values=>values.some(value=>value.trim())).map((values,index)=>{
+  if(values.length>headers.length)throw Error("La fila "+(index+2)+" contiene más columnas que la cabecera.");
+  return Object.fromEntries(headers.map((header,i)=>[header,values[i]??""]));
+ });
+}
 const importAliases={igdbGenres:["igdbgenres","generos igdb","géneros originales igdb"],genresCustomized:["genrescustomized","generos personalizados","géneros personalizados"],summaryEs:["summaryes","sinopsis traducida","resumen en español"],summaryOriginal:["summaryoriginal","sinopsis original"],summaryTranslatedFrom:["summarytranslatedfrom","sinopsis traducida desde"],gamePassStatus:["gamepassstatus","game pass status","disponibilidad game pass","estado game pass"],gamePassPlan:["gamepassplan","game pass plan","modalidad game pass","plan game pass"],gamePassLastChecked:["gamepasslastchecked","game pass last checked","ultima comprobacion game pass","última comprobación game pass"],title:["title","titulo","nombre","juego","game","game name","name"],status:["status","estado"],platform:["platform","plataforma","console","consola","system"],genres:["genres","generos","genero","genre","categoria","categories"],developer:["developer","desarrolladora","desarrollador","studio","estudio"],company:["company","compania","compañia"],companies:["companies","companias","compañias","compañías relacionadas","empresas"],publisher:["publisher","distribuidora","editor","publisher name"],releaseYear:["releaseyear","year","anio","año","lanzamiento"],rating:["rating","nota","valoracion","puntuacion","score"],hours:["hours","horas","played hours","tiempo jugado"],progress:["progress","progreso","avance","percent","porcentaje"],difficulty:["difficulty","dificultad"],cover:["cover","portada","image","imagen","cover url","image url","cover image"],notes:["notes","notas","comentarios","review","resena","reseña"],summary:["summary","descripcion","description"],releaseDate:["releasedate","fecha lanzamiento"],gameModes:["gamemodes","game modes","modos de juego","modo de juego"],themes:["themes","temas"],playerPerspectives:["playerperspectives","player perspectives","perspectiva del jugador","perspectivas"],platforms:["platforms","plataformas","lista de plataformas"],websites:["websites","sitios web","webs"],storyline:["storyline","argumento"],ageRatings:["ageratings","clasificacion por edades"],videos:["videos","trailers"],gameEngines:["gameengines","motores"],keywords:["keywords","palabras clave"],aggregatedRating:["aggregatedrating","valoracion critica"],aggregatedRatingCount:["aggregatedratingcount","votos critica"],totalRating:["totalrating","valoracion total"],totalRatingCount:["totalratingcount","votos totales"],gameType:["gametype","tipo de juego igdb"],gameStatus:["gamestatus","estado publicacion igdb"],objectives:["objectives","objetivos"],annexes:["annexes","resources","anexos","recursos"]};
 function normalizeHeader(value){return String(value??"").trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");}
 function mapImportedFields(row){const result={};for(const [key,value] of Object.entries(row||{})){const normalized=normalizeHeader(key);const target=Object.keys(importAliases).find(field=>importAliases[field].some(alias=>normalizeHeader(alias)===normalized))||key;if(result[target]===undefined||result[target]==="")result[target]=value;}return result;}

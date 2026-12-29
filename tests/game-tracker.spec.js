@@ -2418,6 +2418,28 @@ test("CSV conserva la personalización de géneros y los campos de traducción",
   expect(result.summaryTranslatedFrom).toBe("Original");
 });
 
+test("el parser CSV rechaza comillas mal colocadas y conserva comillas escapadas", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const malformed = [
+      'title,notes\nJuego "roto",texto',
+      'title,notes\n"Juego"texto,nota'
+    ];
+    const errors = malformed.map(csv => {
+      try { parseCSV(csv); return ""; }
+      catch (error) { return error.message; }
+    });
+    const valid = parseCSV('title,notes\n"Juego ""especial""","Nota\ncon salto"');
+    return { errors, valid };
+  });
+  expect(result.errors).toEqual([
+    "El CSV contiene comillas dentro de un campo sin delimitar.",
+    "El CSV contiene caracteres después de cerrar comillas."
+  ]);
+  expect(result.valid[0].title).toBe('Juego "especial"');
+  expect(result.valid[0].notes).toBe("Nota\ncon salto");
+});
+
 test("rechaza CSV con comillas sin cerrar sin modificar la biblioteca", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();

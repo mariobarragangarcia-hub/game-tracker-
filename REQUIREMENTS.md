@@ -66,7 +66,7 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | STA-009 | Mostrar una distribución de juegos por plataforma jugada | IMPLEMENTADO — validar en uso | Panel «Plataforma jugada» cuenta game.platform; panel independiente «Plataformas compatibles» muestra game.platforms de IGDB. Ambos filtran la biblioteca. |
 | STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | IMPLEMENTADO — validar en uso | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
 | RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
-| RAN-002 | Reordenar rankings completos y contraer/desplegar cada uno | EN PR #71 — CI verificado | El orden y el estado plegado se conservan; controles accesibles de subir/bajar y expandir/contraer. |
+| RAN-002 | Reordenar rankings completos y contraer/desplegar cada uno | IMPLEMENTADO EN PR #76 — CI verificada; pendiente de integración | El orden y el estado plegado se conservan; controles accesibles de subir/bajar y expandir/contraer. |
 
 # 3. Catálogos y relaciones de datos
 
@@ -167,7 +167,7 @@ La revisión de `app.js` y de las pruebas actuales confirma que los catálogos u
 | IMP-005 | Actualizar metadatos online sin alterar datos personales | VERIFICADO en pruebas de flujos concretos | PR #39 y #44; mantener pruebas de regresión. |
 | IMP-006 | Normalizar formatos antiguos durante la importación | VERIFICADO en CI | PR #41, incluyendo compatibilidad de vídeos. |
 | IMP-007 | Reutilizar selección, filtros y vista previa en nuevas fuentes | PENDIENTE | Diseñar una experiencia común para IGDB y Xbox. |
-| IMP-008 | Proteger al usuario frente a importaciones parciales o fallidas | EN AUDITORÍA — PR #73 | La suite ya cubre rollback, backups completos, importación incremental y recuperación local; esta fase añade preservación de metadatos de género/traducción en CSV y rechazo de CSV mal formado. |
+| IMP-008 | Proteger al usuario frente a importaciones parciales o fallidas | AUDITORÍA IMPLEMENTADA EN PR #76 — CI verificada; pendiente de integración | La suite ya cubre rollback, backups completos, importación incremental y recuperación local; esta fase añade preservación de metadatos de género/traducción en CSV y rechazo de CSV mal formado. |
 
 Nota de auditoría: JSON es la copia de seguridad completa. CSV y Excel son formatos de intercambio tabular; TXT y XML se admiten como fuentes de importación, no como formatos de exportación. La exportación tabular debe conservar también el origen de géneros y los campos de traducción de sinopsis.
 
@@ -441,7 +441,7 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 - Los campos personales (estado, plataforma jugada, dificultad, valoración, horas, progreso, fechas, objetivos y notas) siguen editables y fuera del merge de IGDB.
 - Desarrolladoras, compañías y distribuidoras dejan de exponerse como catálogos administrables. Sus valores históricos y los arrays heredados se conservan; el diagnóstico sigue disponible.
 - La edición masiva no permite modificar metadatos IGDB de juegos asociados. Se conserva para registros sin asociación.
-- El título permanece editable como etiqueta de biblioteca mientras no se cierre expresamente su titularidad. No se actualiza mediante el merge masivo.
+- El título original queda en solo lectura cuando la ficha está vinculada a IGDB. Si se incorpora un nombre personalizado, deberá almacenarse en un campo de alias independiente, sin sustituir el identificador ni el título original.
 - Las portadas existentes quedan protegidas frente a reemplazos automáticos. IGDB solo aporta una portada cuando el registro todavía no tiene una. Las portadas históricas se tratan como protegidas por defecto.
 - La actualización IGDB sigue siendo manual. La comparación campo por campo y la vista previa de cambios antes de aplicar siguen pendientes de una fase específica.
 - No se borran registros ni catálogos heredados, ni se ejecutan migraciones destructivas.
