@@ -525,3 +525,23 @@
 .igdb-preview-before,.igdb-preview-after{display:block}
 .igdb-preview-after{color:var(--text)}
 @media(max-width:600px){.igdb-bulk-preview{padding:.7rem}.igdb-preview-game{padding:.65rem}.igdb-preview-field{gap:.5rem}}
+
+/* Ranking builder: filtros avanzados plegables y organizados por pestañas */
+.ranking-basic-fields{margin-bottom:14px}
+.ranking-filter-box{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#141622}
+.ranking-filter-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;background:transparent;color:var(--text);border:0;text-align:left;cursor:pointer}
+.ranking-filter-toggle span:first-child{display:grid;gap:3px}
+.ranking-filter-toggle small{color:var(--muted);font-size:11px}
+.ranking-filter-chevron{font-size:20px;color:var(--accent)}
+.ranking-filter-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);scrollbar-width:thin}
+.ranking-filter-tab{flex:0 0 auto;padding:8px 11px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
+.ranking-filter-tab.active{background:#302747;border-color:#554276;color:#e8ddff}
+.ranking-filter-panel{padding:14px 12px}
+.ranking-filter-panel[hidden],#ranking-filters-body[hidden]{display:none}
+.ranking-range-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ranking-range{display:grid;gap:8px;min-width:0}
+.ranking-range>span{font-size:12px;color:#ccc}
+.ranking-range>label{display:flex;align-items:center;gap:8px;grid-template-columns:auto minmax(0,1fr)}
+.ranking-range input{min-width:0;width:100%;background:#11131d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px}
+.ranking-filter-panel .ranking-form-grid{margin:0}
+@media(max-width:560px){.ranking-range-grid{grid-template-columns:1fr}.ranking-filter-tabs{gap:3px;padding:8px}.ranking-filter-tab{padding:8px 9px;font-size:11px}}
