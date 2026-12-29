@@ -1,5 +1,5 @@
-const C = "game-tracker-v62";
-const A = ["./", "./index.html", "./styles.css?v=26", "./app.js?v=46", "./vendor/xlsx.full.min.js?v=1", "./manifest.webmanifest?v=5", "./icon.svg?v=4", "./icon-192.png?v=4"];
+const C = "game-tracker-v63";
+const A = ["./", "./index.html", "./styles.css?v=27", "./app.js?v=47", "./vendor/xlsx.full.min.js?v=1", "./manifest.webmanifest?v=5", "./icon.svg?v=4", "./icon-192.png?v=4"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(C).then(cache => cache.addAll(A)).then(() => self.skipWaiting()));
