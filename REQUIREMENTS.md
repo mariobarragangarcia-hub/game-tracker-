@@ -318,15 +318,15 @@ Estos requisitos se acordaron el 29-12-2026. La prioridad es simplificar la apli
 
 | ID | Requisito | Prioridad | Estado | Dependencias / notas |
 |---|---|---|---|---|
-| UI-001 | Reorganizar el formulario de juego en secciones Personal, IGDB, Otros y Xbox | ALTA | PENDIENTE | Personal primero; secciones diferenciadas con tonos neutros oscuros y jerarquía clara. Mantener todos los campos y funcionalidades actuales. |
-| UI-002 | Mantener la ficha de consulta y mejorar la identificación visual del origen de los datos | ALTA | PENDIENTE | Conservar el diseño actual; separar visualmente Personal, IGDB, Otros y Xbox sin colores estridentes. |
+| UI-001 | Reorganizar el formulario de juego en secciones Personal, IGDB, Otros y Xbox | ALTA | EN PR #62 | Personal primero; secciones diferenciadas con tonos neutros oscuros y jerarquía clara. Mantener todos los campos y funcionalidades actuales. |
+| UI-002 | Mantener la ficha de consulta y mejorar la identificación visual del origen de los datos | ALTA | EN PR #62 | Conservar el diseño actual; separar visualmente Personal, IGDB, Otros y Xbox sin colores estridentes. |
 | UI-003 | Preparar una pestaña Xbox en la ficha sin simular información | BAJA | PENDIENTE | Puede indicar que la integración está pendiente; no mostrar datos ficticios. Depende de la arquitectura de la ficha. |
-| UI-004 | Mostrar fechas de inicio y finalización en la sección Personal y garantizar su edición y persistencia | ALTA | PENDIENTE | `startedAt` y `completedAt` ya existen en el modelo, formulario y detalle. La revisión inicial indica que se cargan y guardan en `submit`; hay que probar el recorrido completo y mejorar su ubicación/visibilidad. |
-| UI-005 | Hacer más compactas y discretas las fechas/indicadores de ordenación en Administración | MEDIA | PENDIENTE | Integrarlos dentro del bloque o entidad correspondiente. Primero localizar el componente real: no se ha identificado todavía una fecha de ordenación en el renderizado actual de catálogos. |
+| UI-004 | Mostrar fechas de inicio y finalización en la sección Personal y garantizar su edición y persistencia | ALTA | EN PR #62 | `startedAt` y `completedAt` ya existen en el modelo, formulario y detalle. La revisión inicial indica que se cargan y guardan en `submit`; hay que probar el recorrido completo y mejorar su ubicación/visibilidad. |
+| UI-005 | Hacer más compactas y discretas las flechas de ordenación en Administración | MEDIA | EN PR #62 | Integrarlas dentro del panel de cada catálogo, reducir su tamaño y mantenerlas visibles con el acordeón cerrado. Se trata de los controles ↑/↓, no de fechas. |
 | UI-006 | Mantener la edición completa de los campos actuales, con metadatos secundarios plegables cuando convenga | ALTA | PENDIENTE | No eliminar controles ni perder campos. Probar móvil y escritorio. |
 | CAT-015 | Separar catálogos propios de metadatos externos | ALTA | PENDIENTE | Estados, plataforma jugada y dificultad personal permanecen administrables. Géneros siguen editables. Desarrolladoras, compañías, distribuidoras y plataformas compatibles proceden de IGDB y no deben convertirse en catálogos manuales por defecto. El catálogo de etiquetas debe evaluarse antes de retirarlo. |
 | DAT-001 | Proteger los campos personales frente a actualizaciones IGDB | CRÍTICA | PENDIENTE de regresión global | Estado, plataforma jugada, valoración, progreso, horas, fechas, objetivos y notas nunca deben ser sobrescritos por metadatos externos. |
-| DAT-002 | Mantener género editable aunque IGDB proporcione el valor inicial | ALTA | PENDIENTE | Guardar el origen IGDB y la personalización local de forma diferenciada. Las actualizaciones posteriores conservan el género local hasta que el usuario elija restaurar el valor IGDB. Definir migración segura para registros existentes. |
+| DAT-002 | Mantener género editable aunque IGDB proporcione el valor inicial | ALTA | EN PR #62 | Guardar el origen IGDB y la personalización local de forma diferenciada. Las actualizaciones posteriores conservan el género local hasta que el usuario elija restaurar el valor IGDB. Definir migración segura para registros existentes. |
 | DAT-003 | No aplicar cambios IGDB sin aviso, selección y confirmación | ALTA | PENDIENTE | El usuario elige cuándo actualizar. No hay sincronización silenciosa ni automática. |
 
 ### Clasificación inicial de campos
@@ -345,11 +345,12 @@ Estos requisitos se acordaron el 29-12-2026. La prioridad es simplificar la apli
 - `form(game)` carga ambos campos de fecha desde el registro existente. `submit(event)` los incluye en el objeto guardado. La ficha de consulta también muestra las dos fechas y `inlineEditConfig` admite edición de ambas. Por tanto, la causa del problema de visibilidad/persistencia todavía no está demostrada: debe reproducirse y probarse antes de atribuirla a un fallo de almacenamiento.
 - `mergeIGDBMetadata(existing, online)` actualmente sustituye `genres` por los géneros devueltos por IGDB en una actualización. No existe aún un indicador de personalización local para ese campo. Debe añadirse protección explícita antes de considerar terminada la política de propiedad.
 - El formulario contiene controles editables para varios metadatos IGDB y Administración expone ocho grupos de catálogos. La simplificación requiere inventariar dependencias y conservar compatibilidad con los registros actuales; no borrar catálogos ni campos de forma directa.
-- `catalogAdminBlock()` muestra nombre y acciones, pero no una fecha de ordenación. Antes de cambiar el diseño de fechas hay que identificar si el usuario se refiere a otro bloque, registro o fecha generada en otra vista. No inventar un dato ni añadir uno sin función definida.
+- `adminMoveControls()` genera las flechas ↑/↓ de reordenación de Administración. En PR #62 se integran dentro del panel del catálogo, con menor tamaño, en vez de mostrarlas en una barra externa.
 
 ### Secuencia de implementación
 
 1. Cerrar esta documentación y revisar el inventario completo de campos y dependencias.
+2. Completar la PR #62: formulario por secciones, ficha por origen de datos, controles de ordenación compactos y protección de géneros.
 2. Rediseñar el formulario, sin alterar todavía el modelo de almacenamiento.
 3. Añadir pruebas de creación, edición, recarga y exportación de fechas.
 4. Rediseñar la ficha de consulta de forma conservadora.
