@@ -4,7 +4,7 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 
 > **Fecha de corte:** 29-12-2026  
 > **Rama de referencia:** `main`  
-> **Última entrega de aplicación comprobada:** PR #59, publicada mediante GitHub Pages en la ejecución [#335](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52349020647).
+> **Última entrega de aplicación comprobada:** PR #60, publicada mediante GitHub Pages en la ejecución [#337](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52415750186).
 
 ## Cómo interpretar el historial
 
@@ -14,13 +14,13 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 - Las entradas describen el alcance de cada PR. No significan que se hayan modificado datos personales de la biblioteca, salvo que se indique expresamente.
 - Las PR cerradas sin fusionar no forman parte de las entregas integradas.
 
-## Cambios en revisión (todavía no integrados)
-
-| PR | Entrega | Estado y alcance |
-|---|---|---|
-| #60 | Completar iconos de marca y documentación | Corrige el icono PNG de 192 × 192 para iOS/PWA, actualiza referencias y caché, añade pruebas de manifest/PNG y corrige el historial y los estados de requisitos. Pendiente de CI, revisión, fusión y publicación en Pages. |
-
 ## Entregas integradas
+
+### 29 de diciembre de 2026
+
+| PR | Entrega | Qué se incorporó |
+|---|---|---|
+| [#60](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/60) | Completar iconos de marca y documentación | Integrada y publicada en Pages en la ejecución [#337](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52415750186); CI de navegador, validación JavaScript, comprobación del Worker y despliegue correctos. Actualiza el PNG de 192 × 192, el manifest y la caché PWA. Falta comprobación visual manual en iPhone. |
 
 ### 28 de diciembre de 2026
 
@@ -118,4 +118,4 @@ A partir de ahora, cada entrega funcional debe:
 - Se actualiza el PNG de 192 × 192 con el mismo emblema SVG para el icono de inicio de iOS y el manifest PWA.
 - Se versionan las referencias de manifest e icono y se renueva la caché del Service Worker.
 - Se añaden pruebas automáticas de referencias, firma PNG y dimensiones 192 × 192.
-- Estado al preparar esta PR: pendiente de CI, fusión y publicación; la comprobación visual en iPhone real sigue siendo manual.
+- **Estado:** integrada en `main`; CI y GitHub Pages correctos en la ejecución [#337](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52415750186). La comprobación visual en iPhone real sigue siendo manual.
