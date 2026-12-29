@@ -66,7 +66,7 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | STA-009 | Mostrar una distribución de juegos por plataforma jugada | IMPLEMENTADO — validar en uso | Panel «Plataforma jugada» cuenta game.platform; panel independiente «Plataformas compatibles» muestra game.platforms de IGDB. Ambos filtran la biblioteca. |
 | STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | IMPLEMENTADO — validar en uso | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
 | RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
-| RAN-002 | Reordenar rankings completos y contraer/desplegar cada uno | IMPLEMENTADO EN PR #76 — CI verificada; pendiente de integración | El orden y el estado plegado se conservan; controles accesibles de subir/bajar y expandir/contraer. |
+| RAN-002 | Reordenar rankings completos y contraer/desplegar cada uno | IMPLEMENTADO Y PUBLICADO — PR #76 | El orden y el estado plegado se conservan; controles accesibles de subir/bajar y expandir/contraer. |
 
 # 3. Catálogos y relaciones de datos
 
@@ -455,7 +455,7 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 | STA-012 | Mostrar todas las categorías estadísticas disponibles | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Evitar truncar distribuciones a ocho categorías; mantener el orden por frecuencia y etiqueta. |
 | LIB-009 | Incorporar un deslizador de horas jugadas | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Slider de escala dinámica: empieza en 0–20 h y amplía automáticamente el rango al alcanzar el 90 % (50, 100, 200, 500, 1000 h y tramos superiores). Al editar, el rango se adapta al valor existente; el campo numérico admite cualquier valor y nunca se recorta. |
 | UI-014 | Evitar desbordamiento de fechas personales | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Los campos de inicio y finalización deben adaptarse al ancho del formulario, especialmente en móvil. |
-| RAN-002 | Sustituir la acción textual de eliminar ranking por un icono | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Icono de papelera con nombre accesible y confirmación antes de borrar. |
+| RAN-005 | Sustituir la acción textual de eliminar ranking por un icono | IMPLEMENTADO Y PUBLICADO — PR #78; CI completa superada | Icono de papelera con nombre accesible y confirmación antes de borrar. |
 
 
 ## 21. Filtros avanzados para rankings — PR #77
