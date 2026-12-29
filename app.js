@@ -779,7 +779,7 @@ function form(game) {
   $("#progress").value = game?.progress ?? "";
   $("#rating-slider").value = game?.rating ?? 0;
   $("#progress-slider").value = game?.progress ?? 0;
-  $("#hours-slider").value = Math.max(0,Math.min(150,Number(game?.hours)||0));
+  configureHoursSlider(Number(game?.hours)||0);
   if($("#summary-original"))$("#summary-original").value=game?.summaryOriginal||"";
   $("#objectives").value = asList(game?.objectives).map(item => (item.done ? "✓ " : "○ ") + (item.title || item)).join("\n");
   $("#resources").value = asList(game?.annexes || game?.resources).map(item => [item.type || "Otro",item.title || item.url || "",item.url || "",item.description || ""].join(" | ")).join("\n");
@@ -2065,8 +2065,14 @@ document.addEventListener("click", async (event) => {
   if (event.target.closest("#import-btn")) $("#import-file").click();
 });
 
-function syncRangeFromNumber(numberInput,rangeInput){const value=numberInput.value;if(value===""){rangeInput.value=rangeInput.min;return;}const numeric=Number(value);if(Number.isFinite(numeric))rangeInput.value=String(Math.max(Number(rangeInput.min),Math.min(Number(rangeInput.max),numeric)));}
-function bindFormRange(numberId,rangeId){const numberInput=$("#"+numberId),rangeInput=$("#"+rangeId);numberInput.addEventListener("input",()=>syncRangeFromNumber(numberInput,rangeInput));rangeInput.addEventListener("input",()=>{numberInput.value=rangeInput.value;});}
+const HOURS_RANGE_STEPS=[20,50,100,200,500,1000];
+function nextHoursRange(current){const next=HOURS_RANGE_STEPS.find(value=>value>current);return next||Math.max(2000,current*2);}
+function hoursRangeFor(value){let max=20;while(value>=max*0.9)max=nextHoursRange(max);return max;}
+function updateHoursRangeLabel(rangeInput){const scale=rangeInput.parentElement.querySelector(".progress-scale");if(scale)scale.lastElementChild.textContent=Number(rangeInput.max).toLocaleString("es-ES")+" h";}
+function configureHoursSlider(value){const rangeInput=$("#hours-slider");const safeValue=Math.max(0,Number(value)||0);rangeInput.max=String(hoursRangeFor(safeValue));rangeInput.value=String(safeValue);updateHoursRangeLabel(rangeInput);}
+function expandHoursSliderIfNeeded(rangeInput,value){let max=Number(rangeInput.max);while(value>=max*0.9)max=nextHoursRange(max);if(max!==Number(rangeInput.max)){rangeInput.max=String(max);rangeInput.value=String(value);updateHoursRangeLabel(rangeInput);}}
+function syncRangeFromNumber(numberInput,rangeInput){const value=numberInput.value;if(value===""){rangeInput.value=rangeInput.min;return;}const numeric=Number(value);if(Number.isFinite(numeric)){if(rangeInput.id==="hours-slider")expandHoursSliderIfNeeded(rangeInput,Math.max(0,numeric));rangeInput.value=String(Math.max(Number(rangeInput.min),Math.min(Number(rangeInput.max),numeric)));}}
+function bindFormRange(numberId,rangeId){const numberInput=$("#"+numberId),rangeInput=$("#"+rangeId);numberInput.addEventListener("input",()=>syncRangeFromNumber(numberInput,rangeInput));rangeInput.addEventListener("input",()=>{numberInput.value=rangeInput.value;if(rangeId==="hours-slider")expandHoursSliderIfNeeded(rangeInput,Number(rangeInput.value));});}
 bindFormRange("rating","rating-slider");
 bindFormRange("progress","progress-slider");
 bindFormRange("hours","hours-slider");
