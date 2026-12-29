@@ -736,7 +736,7 @@ function form(game) {
   const legacyLocalGenres = Boolean(game?.igdbId && game?.genresCustomized == null && !asList(game?.igdbGenres).length && asList(game?.genres).length);
   $("#genres-customized").value = game?.genresCustomized === true || legacyLocalGenres ? "true" : "false";
   $("#igdb-genres-original").value = JSON.stringify(asList(game?.igdbGenres));
-  $("#genre-restore").hidden = !(game?.igdbId && game?.genresCustomized === true && asList(game?.igdbGenres).length);
+  $("#genre-restore").hidden = !($("#genres-customized").value === "true" && asList(game?.igdbGenres).length);
   $("#igdb-query").value = "";
   $("#igdb-results").innerHTML = "";
   igdbResults = [];
@@ -1781,7 +1781,7 @@ document.addEventListener("click", async (event) => {
   if(event.target.closest("[data-clear-stats-filter]")){setStatsFilter("","");render();return;}
   if(event.target.closest("#genre-restore")){let original=[];try{original=JSON.parse($("#igdb-genres-original").value||"[]");}catch{}setGenreSelection(original);$("#genres-customized").value="false";$("#genre-restore").hidden=true;showMessage("Se han restaurado los géneros originales de IGDB. Guarda la ficha para aplicar el cambio.");return;}
   const addGenre=event.target.closest("[data-genre-add]");
-  if(addGenre){const input=$("#genre-new-name"),label=input.value.trim();if(!label)return showMessage("Escribe el nombre del género.");const existing=catalogItems("genres",true).find(item=>item.label.toLocaleLowerCase("es")===label.toLocaleLowerCase("es"));if(!existing){catalogs.genres.push({id:label,label,active:true});try{await saveSettings();}catch(error){catalogs.genres.pop();return showMessage("No se pudo guardar el género: "+error.message);}}const selected=[...document.querySelectorAll('input[name="game-genre"]:checked')].map(node=>node.value);selected.push(existing?.id||label);setGenreSelection(selected);if($("#igdbId").value){$("#genres-customized").value="true";$("#genre-restore").hidden=false;}input.value="";showMessage("Género añadido al catálogo y seleccionado.");return;}
+  if(addGenre){const input=$("#genre-new-name"),label=input.value.trim();if(!label)return showMessage("Escribe el nombre del género.");const existing=catalogItems("genres",true).find(item=>item.label.toLocaleLowerCase("es")===label.toLocaleLowerCase("es"));if(!existing){catalogs.genres.push({id:label,label,active:true});try{await saveSettings();}catch(error){catalogs.genres.pop();return showMessage("No se pudo guardar el género: "+error.message);}}const selected=[...document.querySelectorAll('input[name="game-genre"]:checked')].map(node=>node.value);selected.push(existing?.id||label);setGenreSelection(selected);if($("#igdbId").value){$("#genres-customized").value="true";let original=[];try{original=JSON.parse($("#igdb-genres-original").value||"[]");}catch{}$("#genre-restore").hidden=!original.length;}input.value="";showMessage("Género añadido al catálogo y seleccionado.");return;}
   const shortcut = event.target.closest("[data-shortcut]");
   if (shortcut) {
     view = "library";
@@ -1974,7 +1974,7 @@ $("#detail-content").addEventListener("click",event=>{if(event.target.closest("#
 
 
 document.addEventListener("change", event => {
- if(event.target.matches('input[name="game-genre"]')){if($("#igdbId")?.value){$("#genres-customized").value="true";$("#genre-restore").hidden=false;}return;}
+ if(event.target.matches('input[name="game-genre"]')){if($("#igdbId")?.value){$("#genres-customized").value="true";let original=[];try{original=JSON.parse($("#igdb-genres-original").value||"[]");}catch{}$("#genre-restore").hidden=!original.length;}return;}
  if(event.target.id==="bulk-update-mode"){syncBulkUpdateMode();return;}
  if(event.target.id==="bulk-edit-field"){
   bulkEditInvalidatePreview();
