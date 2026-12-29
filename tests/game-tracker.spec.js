@@ -2977,6 +2977,7 @@ test("Administración permite crear tipos de notas y decidir si tienen estado", 
   await addType.click();
   await expect(noteTypes).toContainText("Recordatorio");
   await expect(noteTypes).toContainText("Sin estado");
+  await page.reload();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card").first().click();
   await page.locator('[data-detail-tab="notes"]').click();
