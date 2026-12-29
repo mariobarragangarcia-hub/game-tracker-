@@ -1623,6 +1623,13 @@ async function applyIGDBPreview() {
  if(!root)return;
  const selected=[...root.querySelectorAll("[data-igdb-preview-field]:checked")];
  if(!selected.length)return showMessage("No has seleccionado ningún campo para aplicar.");
+ const staleSelection=selected.some(checkbox=>{
+  const game=games.find(item=>item.id===checkbox.dataset.igdbPreviewGame);
+  const preview=bulkIGDBPreview.find(item=>item.gameId===checkbox.dataset.igdbPreviewGame);
+  const change=preview?.changes.find(item=>item.field===checkbox.dataset.igdbPreviewField);
+  return !game||!change||JSON.stringify(game[change.field]??null)!==JSON.stringify(change.before??null);
+ });
+ if(staleSelection)return showMessage("La biblioteca ha cambiado desde la consulta. Descarta esta vista previa y vuelve a consultar antes de aplicar.");
  const accepted=new Map();
  for(const checkbox of selected){
   const gameId=checkbox.dataset.igdbPreviewGame,field=checkbox.dataset.igdbPreviewField;
