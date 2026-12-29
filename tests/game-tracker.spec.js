@@ -2958,3 +2958,28 @@ test("asigna inicio al pasar a Jugando y rechaza fechas personales incoherentes"
   await expect(page.locator("#dlg")).toBeVisible();
   await expect(page.locator("#app-notice")).toContainText("La fecha de inicio no puede ser posterior");
 });
+
+
+test("Administración permite crear tipos de notas y decidir si tienen estado", { tag: "@core" }, async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const answers = ["Registro de logros", "sí"];
+  page.on("dialog", async dialog => { await dialog.accept(answers.shift() || "sí"); });
+  await page.locator('[data-catalog-add="noteTypes"]').click();
+  const noteTypes = page.locator('[data-catalog-section="noteTypes"]');
+  await expect(noteTypes).toContainText("Registro de logros");
+  await expect(noteTypes).toContainText("Pendiente / Finalizado");
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card").first().click();
+  await page.locator('[data-detail-tab="notes"]').click();
+  await page.getByRole("button", { name: "Añadir nota" }).click();
+  await page.locator("#structured-note-type").selectOption({ label: "Registro de logros" });
+  await expect(page.locator("#structured-note-status-wrap")).toBeVisible();
+  await page.locator("#structured-note-title").fill("Logro especial");
+  await page.locator("#structured-note-text").fill("Conseguir el final alternativo.");
+  await page.locator("#structured-note-status").selectOption("completed");
+  await page.getByRole("button", { name: "Guardar nota" }).click();
+  await expect(page.locator("#structured-note-list")).toContainText("Logro especial");
+  await expect(page.locator("#structured-note-list")).toContainText("Finalizado");
+});
