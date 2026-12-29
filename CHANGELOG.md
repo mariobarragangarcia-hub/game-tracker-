@@ -138,7 +138,7 @@ A partir de ahora, cada entrega funcional debe:
 - Se conserva el filtro interactivo de cada distribución, incluida la categoría «Sin asignar».
 - Se ajusta el ancho y la distribución de los campos de fecha de inicio y finalización para evitar solapamientos y desbordamiento en móvil.
 - La eliminación de rankings utiliza un icono de papelera accesible y mantiene el diálogo de confirmación.
-- Se añade un deslizador de horas de 0 a 150 h, sincronizado con el campo numérico. Los valores históricos superiores a 150 h no se recortan.
+- Se añade un deslizador de horas con escala dinámica: comienza en 20 h, amplía automáticamente el rango al alcanzar el 90 % y se adapta al valor al editar juegos existentes. El campo numérico admite cualquier cifra y nunca se recortan las horas guardadas.
 - Se añaden pruebas Playwright para estadísticas vacías, filtrado, horas, eliminación de rankings y desbordamiento de fechas.
 - Se actualizan las referencias de recursos y la caché PWA.
 - **Estado:** rama preparada; pendiente de CI, revisión y publicación en GitHub Pages.
