@@ -733,7 +733,8 @@ function form(game) {
   $("#game-form").reset();
   $("#id").value = game?.id || "";
   $("#igdbId").value = game?.igdbId || "";
-  $("#genres-customized").value = game?.genresCustomized === true ? "true" : "false";
+  const legacyLocalGenres = Boolean(game?.igdbId && game?.genresCustomized == null && !asList(game?.igdbGenres).length && asList(game?.genres).length);
+  $("#genres-customized").value = game?.genresCustomized === true || legacyLocalGenres ? "true" : "false";
   $("#igdb-genres-original").value = JSON.stringify(asList(game?.igdbGenres));
   $("#genre-restore").hidden = !(game?.igdbId && game?.genresCustomized === true && asList(game?.igdbGenres).length);
   $("#igdb-query").value = "";
@@ -794,7 +795,7 @@ async function submit(event) {
     status: $("#status").value,
     genres: [...new Set(selectedGenres)],
     igdbGenres: (() => { try { return JSON.parse($("#igdb-genres-original").value || "[]"); } catch { return old?.igdbGenres || []; } })(),
-    genresCustomized: $("#genres-customized").value === "true",
+    genresCustomized: $("#genres-customized").value === "true" || (!$("#igdbId").value && selectedGenres.length > 0),
     rating: ratingText === "" ? null : Number(ratingText),
     hours: hoursText === "" ? null : Number(hoursText),
     progress: $("#progress").value === "" ? null : Number($("#progress").value),
