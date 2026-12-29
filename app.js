@@ -885,8 +885,8 @@ async function submit(event) {
     rating: ratingText === "" ? null : Number(ratingText),
     hours: hoursText === "" ? null : Number(hoursText),
     progress: $("#progress").value === "" ? null : Number($("#progress").value),
-    objectives: old?.objectives || [],
-    noteEntries: Array.isArray(old?.noteEntries) ? old.noteEntries : [],
+    objectives: parseObjectives($("#objectives").value, old?.objectives || []),
+    noteEntries: Array.isArray(old?.noteEntries) ? old.noteEntries : undefined,
     resources: parseResources($("#resources").value, old?.resources || []),
     annexes: parseResources($("#resources").value, old?.annexes || old?.resources || []),
     cover: $("#cover").value.trim(),
@@ -895,6 +895,7 @@ async function submit(event) {
     updatedAt: new Date().toISOString()
   };
   applyBusinessRules(updated);
+  migrateStructuredNotes(updated);
   if (!validateGameDates(updated)) return showMessage("La fecha de inicio no puede ser posterior a la fecha de finalización.");
   if (!updated.title) return showMessage("Escribe el título del juego.");
   if (updated.rating != null && (updated.rating < 0 || updated.rating > 10)) {
