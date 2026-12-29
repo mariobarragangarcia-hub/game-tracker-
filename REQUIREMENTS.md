@@ -58,14 +58,15 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | STA-001 | Mostrar tarjetas resumen por estado | VERIFICADO | Colores asociados al estado; abandonados en rojo. |
 | STA-002 | Mantener las tarjetas compactas y legibles | IMPLEMENTADO — validar en uso | Ajuste visual solicitado. |
 | STA-003 | Estadísticas por género, estado, compañía y consola | IMPLEMENTADO — validar en uso | Revisar consistencia con catálogos y datos reales. |
-| STA-004 | Añadir otras estadísticas útiles cuando aporten valor | PENDIENTE | Evitar gráficos decorativos o redundantes. |
+| STA-004 | Añadir otras estadísticas útiles cuando aporten valor | IMPLEMENTADO — validar en uso | Desarrolladoras, distribuidoras, dificultad, años de finalización, valoraciones y horas registradas. |
 | STA-005 | Usar gráficos de barras o sectores cuando ayuden a interpretar datos | IMPLEMENTADO — validar en uso | No convertir toda estadística en un gráfico. |
 | STA-006 | Permitir pulsar una distribución estadística para filtrar la biblioteca | VERIFICADO en pruebas | PR #40. |
 | STA-007 | Permitir plegar y desplegar cada bloque estadístico | VERIFICADO EN CI — pendiente de despliegue | Controles accesibles por panel; estado plegado recordado localmente. |
 | STA-008 | Permitir ordenar los bloques estadísticos y conservar el orden elegido | VERIFICADO EN CI — pendiente de despliegue | Botones arriba/abajo accesibles y persistencia local; sin depender de arrastrar en móvil. |
-| STA-009 | Mostrar una distribución de juegos por plataforma jugada | EN IMPLEMENTACIÓN | Panel «Plataforma jugada» cuenta solo game.platform; panel independiente «Plataformas compatibles» muestra game.platforms de IGDB. Ambos filtran la biblioteca. |
-| STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | PENDIENTE DE CI | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
+| STA-009 | Mostrar una distribución de juegos por plataforma jugada | IMPLEMENTADO — validar en uso | Panel «Plataforma jugada» cuenta game.platform; panel independiente «Plataformas compatibles» muestra game.platforms de IGDB. Ambos filtran la biblioteca. |
+| STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | IMPLEMENTADO — validar en uso | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
 | RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
+| RAN-002 | Reordenar rankings completos y contraer/desplegar cada uno | EN PR #71 — CI verificado | El orden y el estado plegado se conservan; controles accesibles de subir/bajar y expandir/contraer. |
 
 # 3. Catálogos y relaciones de datos
 
@@ -166,7 +167,9 @@ La revisión de `app.js` y de las pruebas actuales confirma que los catálogos u
 | IMP-005 | Actualizar metadatos online sin alterar datos personales | VERIFICADO en pruebas de flujos concretos | PR #39 y #44; mantener pruebas de regresión. |
 | IMP-006 | Normalizar formatos antiguos durante la importación | VERIFICADO en CI | PR #41, incluyendo compatibilidad de vídeos. |
 | IMP-007 | Reutilizar selección, filtros y vista previa en nuevas fuentes | PENDIENTE | Diseñar una experiencia común para IGDB y Xbox. |
-| IMP-008 | Proteger al usuario frente a importaciones parciales o fallidas | PENDIENTE | Revisar transacciones, validación, backup y recuperación. |
+| IMP-008 | Proteger al usuario frente a importaciones parciales o fallidas | EN AUDITORÍA — PR #73 | La suite ya cubre rollback, backups completos, importación incremental y recuperación local; esta fase añade preservación de metadatos de género/traducción en CSV y rechazo de CSV mal formado. |
+
+Nota de auditoría: JSON es la copia de seguridad completa. CSV y Excel son formatos de intercambio tabular; TXT y XML se admiten como fuentes de importación, no como formatos de exportación. La exportación tabular debe conservar también el origen de géneros y los campos de traducción de sinopsis.
 
 # 6. IGDB
 

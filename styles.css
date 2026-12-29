@@ -494,6 +494,14 @@
 .stats-collapse-action{width:36px;min-width:36px;padding:0;font-size:22px;line-height:1}
 
 
+/* Orden y plegado de rankings */
+.ranking-card-controls{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-shrink:0;flex-wrap:wrap}
+.ranking-card-controls button:disabled{opacity:.3;cursor:not-allowed}
+.ranking-collapse-button{min-width:34px;font-size:16px;line-height:1}
+.ranking-card-body[hidden]{display:none}
+@media(max-width:420px){.ranking-head{align-items:flex-start}.ranking-card-controls{gap:3px}.ranking-card-controls .small{padding:6px 8px}}
+
+
 /* Identificación discreta de metadatos IGDB protegidos */
 .igdb-readonly-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2,var(--panel));color:var(--muted);font-size:11px;line-height:1.45}
 .form-section-igdb input[readonly],.form-section-igdb textarea[readonly]{opacity:.78;cursor:default}

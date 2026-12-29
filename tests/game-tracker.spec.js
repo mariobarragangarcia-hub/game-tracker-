@@ -2396,6 +2396,59 @@ test("los controles de ordenación están dentro de la cabecera de cada bloque d
   }
 });
 
+
+test("CSV conserva la personalización de géneros y los campos de traducción", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const original = {
+      id: "csv-roundtrip", title: "Juego CSV", igdbId: "igdb-csv",
+      genres: ["Metroidvania", "Acción"], igdbGenres: ["Metroidvania"],
+      genresCustomized: true, summary: "Original", summaryEs: "Traducida",
+      summaryOriginal: "Original IGDB", summaryTranslatedFrom: "Original"
+    };
+    const csv = toCSV([original]);
+    const [row] = parseCSV(csv);
+    return normalizeImportedGame(row);
+  });
+  expect(result.genres).toEqual(["Metroidvania", "Acción"]);
+  expect(result.igdbGenres).toEqual(["Metroidvania"]);
+  expect(result.genresCustomized).toBe(true);
+  expect(result.summaryEs).toBe("Traducida");
+  expect(result.summaryOriginal).toBe("Original IGDB");
+  expect(result.summaryTranslatedFrom).toBe("Original");
+});
+
+test("rechaza CSV con comillas sin cerrar sin modificar la biblioteca", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const before = await page.evaluate(() => games.length);
+  await page.locator("#import-file").setInputFiles({
+    name: "malformado.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from('title,notes\n"Juego incompleto,texto')
+  });
+  await expect(page.locator("#app-notice")).toContainText("comillas sin cerrar");
+  await expect.poll(() => page.evaluate(() => games.length)).toBe(before);
+});
+
+test("Estadísticas conserva orden y paneles contraídos al recargar", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="statistics"]').click();
+  const panels = page.locator(".statistics-grid > [data-stat-panel]");
+  await expect(panels).toHaveCount(10);
+  const companies = page.locator('[data-stat-panel="companies"]');
+  await companies.locator('[data-stat-move="up"]').click();
+  await expect(panels.nth(1)).toHaveAttribute("data-stat-panel", "companies");
+  const genres = page.locator('[data-stat-panel="genres"]');
+  await genres.locator("[data-stat-toggle]").click();
+  await expect(genres.locator(".stats-panel-body")).toBeHidden();
+  await page.reload();
+  await page.locator('button[data-view="statistics"]').click();
+  const reloaded = page.locator(".statistics-grid > [data-stat-panel]");
+  await expect(reloaded.nth(1)).toHaveAttribute("data-stat-panel", "companies");
+  await expect(page.locator('[data-stat-panel="genres"] .stats-panel-body')).toBeHidden();
+});
+
 test("Estadísticas usa un icono de desplegar en lugar de Mostrar u Ocultar", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="statistics"]').click();
@@ -2427,6 +2480,47 @@ test("la pestaña Xbox agrupa la integración Xbox y la información de Game Pas
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Incluido actualmente");
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Ultimate");
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("2026-12-29");
+});
+
+
+test("permite reordenar rankings y conserva el orden tras recargar", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  for (const name of ["Ranking A", "Ranking B"]) {
+    await page.locator("#ranking-name").fill(name);
+    await page.getByRole("button", { name: "Crear ranking" }).click();
+  }
+  const cards = page.locator("[data-ranking-card]");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText("Ranking A");
+  await cards.nth(1).locator('[data-ranking-move="up"]').click();
+  await expect(cards.nth(0)).toContainText("Ranking B");
+  await expect(cards.nth(1)).toContainText("Ranking A");
+  await page.reload();
+  await page.locator('button[data-view="rankings"]').click();
+  const persistedCards = page.locator("[data-ranking-card]");
+  await expect(persistedCards.nth(0)).toContainText("Ranking B");
+  await expect(persistedCards.nth(1)).toContainText("Ranking A");
+});
+
+test("permite contraer y expandir cada ranking y conserva su estado", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  await page.locator("#ranking-name").fill("Ranking plegable");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+  const card = page.locator('[data-ranking-card]').filter({ hasText: "Ranking plegable" });
+  const toggle = card.locator("[data-ranking-toggle]");
+  const body = card.locator(".ranking-card-body");
+  await expect(body).toBeVisible();
+  await toggle.click();
+  await expect(body).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await page.reload();
+  await page.locator('button[data-view="rankings"]').click();
+  const reloadedCard = page.locator('[data-ranking-card]').filter({ hasText: "Ranking plegable" });
+  await expect(reloadedCard.locator(".ranking-card-body")).toBeHidden();
+  await reloadedCard.locator("[data-ranking-toggle]").click();
+  await expect(reloadedCard.locator(".ranking-card-body")).toBeVisible();
 });
 
 
@@ -2464,7 +2558,7 @@ test("los metadatos IGDB quedan en solo lectura en juegos asociados y los person
   for (const id of ["developer", "company", "publisher", "releaseYear", "releaseDate", "cover", "summary", "platforms", "igdbRating"]) {
     await expect(page.locator("#" + id)).toHaveAttribute("readonly", "");
   }
-  await expect(page.locator("#title")).not.toHaveAttribute("readonly", "");
+  await expect(page.locator("#title")).toHaveAttribute("readonly", "");
   await expect(page.locator("#status")).toBeEnabled();
   await expect(page.locator("#platform")).toBeEnabled();
   await expect(page.locator("#genre-restore")).toBeEnabled();
