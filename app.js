@@ -1367,11 +1367,12 @@ document.addEventListener("dragend",()=>{
 });
 function adminSortableBlock(key,content){
  const label=ADMIN_SECTION_LABELS[key];
- return '<div class="admin-sortable-block" data-admin-section="'+key+'" draggable="true"><div class="admin-sortable-toolbar">'+adminMoveControls(label)+'</div>'+content+'</div>';
+ const toolbar=Object.hasOwn(ADMIN_CATALOG_GROUPS,key)?"":'<div class="admin-sortable-toolbar">'+adminMoveControls(label)+'</div>';
+ return '<div class="admin-sortable-block" data-admin-section="'+key+'" draggable="true">'+toolbar+content+'</div>';
 }
 function catalogAdminBlock(key){
  const label=ADMIN_CATALOG_GROUPS[key];
- return '<section class="panel catalog-panel"><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+label+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><button type="button" class="icon-button add-icon-button" data-catalog-add="'+key+'" aria-label="Añadir valor" title="Añadir valor">'+actionIconMarkup("add")+'</button></div>'+
+ return '<section class="panel catalog-panel"><div class="admin-sortable-toolbar catalog-order-toolbar">'+adminMoveControls(label)+'</div><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+label+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><button type="button" class="icon-button add-icon-button" data-catalog-add="'+key+'" aria-label="Añadir valor" title="Añadir valor">'+actionIconMarkup("add")+'</button></div>'+
  (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button type="button" class="icon-button catalog-edit-icon" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="Editar '+esc(item.label)+'" title="Editar '+esc(item.label)+'">'+editIconMarkup("Editar "+item.label)+'</button> <button type="button" class="icon-button catalog-toggle-icon" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'" title="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'">'+actionIconMarkup(item.active?"deactivate":"activate")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</div></details></section>';
 }
 function buildCatalogDiagnostics(){
