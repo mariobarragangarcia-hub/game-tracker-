@@ -2200,7 +2200,7 @@ test("usa el icono actualizado en el manifest y como icono de inicio de iOS", as
 
   const manifest = await page.evaluate(async () => {
     const response = await fetch("./manifest.webmanifest?v=5");
-    expect(response.ok).toBeTruthy();
+    if (!response.ok) throw new Error("No se pudo cargar el manifest actualizado");
     return response.json();
   });
   expect(manifest.icons).toEqual(expect.arrayContaining([
