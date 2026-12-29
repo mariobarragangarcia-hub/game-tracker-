@@ -531,7 +531,7 @@ function readStatsPanelOrder(){try{const value=JSON.parse(localStorage.getItem(S
 function readStatsPanelCollapsed(){try{const value=JSON.parse(localStorage.getItem(STATS_PANEL_COLLAPSED_KEY)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{};}catch{return {};}}
 function statsPanel(key,title,content){
  const collapsed=readStatsPanelCollapsed()[key]===true;
- return '<section class="panel stats-panel" data-stat-panel="'+esc(key)+'"><div class="stats-panel-header"><h2>'+esc(title)+'</h2><div class="stats-panel-actions"><button type="button" class="stats-panel-action" data-stat-move="up" aria-label="Mover '+esc(title)+' hacia arriba" title="Mover hacia arriba">↑</button><button type="button" class="stats-panel-action" data-stat-move="down" aria-label="Mover '+esc(title)+' hacia abajo" title="Mover hacia abajo">↓</button><button type="button" class="stats-panel-action stats-collapse-action" data-stat-toggle="'+esc(key)+'" aria-expanded="'+(!collapsed)+'" aria-controls="stats-body-'+esc(key)+'">'+(collapsed?'Mostrar':'Ocultar')+'</button></div></div><div class="stats-panel-body" id="stats-body-'+esc(key)+'"'+(collapsed?' hidden':'')+'>'+content+'</div></section>';
+ return '<section class="panel stats-panel" data-stat-panel="'+esc(key)+'"><div class="stats-panel-header"><h2>'+esc(title)+'</h2><div class="stats-panel-actions"><button type="button" class="stats-panel-action" data-stat-move="up" aria-label="Mover '+esc(title)+' hacia arriba" title="Mover hacia arriba">↑</button><button type="button" class="stats-panel-action" data-stat-move="down" aria-label="Mover '+esc(title)+' hacia abajo" title="Mover hacia abajo">↓</button><button type="button" class="stats-panel-action stats-collapse-action" data-stat-toggle="'+esc(key)+'" aria-expanded="'+(!collapsed)+'" aria-label="'+(collapsed?'Mostrar ':'Ocultar ')+esc(title)+'" title="'+(collapsed?'Mostrar ':'Ocultar ')+esc(title)+'" aria-controls="stats-body-'+esc(key)+'">'+(collapsed?'⌄':'⌃')+'</button></div></div><div class="stats-panel-body" id="stats-body-'+esc(key)+'"'+(collapsed?' hidden':'')+'>'+content+'</div></section>';
 }
 function applyStatsPanelOrder(){const grid=document.querySelector(".statistics-grid");if(!grid)return;const panels=[...grid.querySelectorAll("[data-stat-panel]")],byKey=new Map(panels.map(panel=>[panel.dataset.statPanel,panel])),saved=readStatsPanelOrder(),ordered=[...saved.filter(key=>byKey.has(key)),...panels.map(panel=>panel.dataset.statPanel).filter(key=>!saved.includes(key))];ordered.forEach(key=>{const panel=byKey.get(key);if(panel)grid.append(panel);});}
 function persistStatsPanelOrder(){const grid=document.querySelector(".statistics-grid");if(!grid)return;try{localStorage.setItem(STATS_PANEL_ORDER_KEY,JSON.stringify([...grid.querySelectorAll("[data-stat-panel]")].map(panel=>panel.dataset.statPanel)));}catch(error){console.warn("No se pudo guardar el orden de estadísticas.",error);showMessage("No se pudo guardar el orden de estadísticas: "+error.message);}}
@@ -1372,13 +1372,18 @@ document.addEventListener("dragend",()=>{
  draggedAdminSection=null;
 });
 function adminSortableBlock(key,content){
- const label=ADMIN_SECTION_LABELS[key];
- const toolbar=Object.hasOwn(ADMIN_CATALOG_GROUPS,key)?"":'<div class="admin-sortable-toolbar">'+adminMoveControls(label)+'</div>';
- return '<div class="admin-sortable-block" data-admin-section="'+key+'" draggable="true">'+toolbar+content+'</div>';
+ const label=ADMIN_SECTION_LABELS[key],controls=adminMoveControls(label);
+ if(Object.hasOwn(ADMIN_CATALOG_GROUPS,key)){
+  content=content.replace('<div class="admin-sortable-toolbar catalog-order-toolbar">'+controls+'</div>',"");
+  content=content.replace('<summary class="catalog-summary"><h2>'+label+'</h2>','<summary class="catalog-summary"><h2>'+label+'</h2>'+controls);
+ }else{
+  content=content.replace("<h2>",'<div class="admin-panel-heading"><h2>').replace("</h2>","</h2>"+controls+"</div>");
+ }
+ return '<div class="admin-sortable-block" data-admin-section="'+key+'" draggable="true">'+content+'</div>';
 }
 function catalogAdminBlock(key){
  const label=ADMIN_CATALOG_GROUPS[key];
- return '<section class="panel catalog-panel"><div class="admin-sortable-toolbar catalog-order-toolbar">'+adminMoveControls(label)+'</div><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+label+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><button type="button" class="icon-button add-icon-button" data-catalog-add="'+key+'" aria-label="Añadir valor" title="Añadir valor">'+actionIconMarkup("add")+'</button></div>'+
+ return '<section class="panel catalog-panel"><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+label+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><button type="button" class="icon-button add-icon-button" data-catalog-add="'+key+'" aria-label="Añadir valor" title="Añadir valor">'+actionIconMarkup("add")+'</button></div>'+
  (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+'</span><span><button type="button" class="icon-button catalog-edit-icon" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="Editar '+esc(item.label)+'" title="Editar '+esc(item.label)+'">'+editIconMarkup("Editar "+item.label)+'</button> <button type="button" class="icon-button catalog-toggle-icon" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'" title="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'">'+actionIconMarkup(item.active?"deactivate":"activate")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</div></details></section>';
 }
 function buildCatalogDiagnostics(){
@@ -1826,12 +1831,12 @@ document.addEventListener("click", async (event) => {
    collapsed[key]=next;
    try{localStorage.setItem(STATS_PANEL_COLLAPSED_KEY,JSON.stringify(collapsed));}catch(error){return showMessage("No se pudo guardar el estado del panel: "+error.message);}
    const body=document.getElementById("stats-body-"+key);if(body)body.hidden=next;
-   statsToggle.setAttribute("aria-expanded",String(!next));statsToggle.textContent=next?"Mostrar":"Ocultar";return;
+   statsToggle.setAttribute("aria-expanded",String(!next));const panelTitle=statsToggle.closest("[data-stat-panel]")?.querySelector("h2")?.textContent||"panel";statsToggle.textContent=next?"⌄":"⌃";statsToggle.setAttribute("aria-label",(next?"Mostrar ":"Ocultar ")+panelTitle);statsToggle.title=(next?"Mostrar ":"Ocultar ")+panelTitle;return;
   }
   const statsMove=event.target.closest("[data-stat-move]");
   if(statsMove){moveStatsPanel(statsMove.closest("[data-stat-panel]"),statsMove.dataset.statMove);return;}
   const adminMove=event.target.closest("[data-admin-move]");
-  if(adminMove){moveAdminSection(adminMove.closest("[data-admin-section]"),adminMove.dataset.adminMove);return;}
+  if(adminMove){event.preventDefault();event.stopPropagation();moveAdminSection(adminMove.closest("[data-admin-section]"),adminMove.dataset.adminMove);return;}
   if(event.target.closest("#bulk-edit-preview")){bulkEditPreviewAction();return;}
   if(event.target.closest("#bulk-edit-apply")){await bulkEditApplyAction();return;}
   if(event.target.closest("#catalog-diagnostics-run")){renderCatalogDiagnostics();return;}
