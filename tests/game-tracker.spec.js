@@ -2395,3 +2395,130 @@ test("la pestaña Xbox agrupa la integración Xbox y la información de Game Pas
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Ultimate");
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("2026-12-29");
 });
+
+
+test("los metadatos IGDB quedan en solo lectura en juegos asociados y los personales siguen editables", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").put({
+        id: "linked-readonly", title: "Juego vinculado", igdbId: "igdb-123",
+        developer: "Estudio", company: "Compañía", publisher: "Distribuidora",
+        releaseDate: "2020-01-01", cover: "https://example.com/cover.jpg",
+        summary: "Sinopsis", genres: ["Acción"], status: "playing", platform: "Xbox Series X|S"
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".game-card", { hasText: "Juego vinculado" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
+  for (const key of ["developer", "company", "publisher", "releaseDate"]) {
+    await expect(page.locator('[data-detail-key="' + key + '"] [data-inline-edit]')).toHaveCount(0);
+  }
+  await expect(page.locator('[data-detail-key="genres"] [data-inline-edit]')).toHaveCount(1);
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  for (const id of ["developer", "company", "publisher", "releaseYear", "releaseDate", "cover", "summary", "platforms", "igdbRating"]) {
+    await expect(page.locator("#" + id)).toHaveAttribute("readonly", "");
+  }
+  await expect(page.locator("#title")).not.toHaveAttribute("readonly", "");
+  await expect(page.locator("#status")).toBeEnabled();
+  await expect(page.locator("#platform")).toBeEnabled();
+  await expect(page.locator("#genre-restore")).toBeEnabled();
+  await expect(page.locator("#summary-translate")).toBeEnabled();
+  await page.keyboard.press("Escape");
+});
+
+test("los campos IGDB siguen editables en juegos sin asociación externa", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await expect(page.locator("#developer")).not.toHaveAttribute("readonly", "");
+  await expect(page.locator("#company")).not.toHaveAttribute("readonly", "");
+  await expect(page.locator("#cover")).not.toHaveAttribute("readonly", "");
+  await expect(page.locator("#igdb-readonly-notice")).toBeHidden();
+  await page.keyboard.press("Escape");
+});
+
+test("Administración conserva los datos heredados de IGDB pero ya no ofrece catálogos manuales externos", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(["games", "settings"], "readwrite");
+      tx.objectStore("games").put({ id: "catalog-legacy", title: "Juego legado", igdbId: "igdb-legacy", developer: "Estudio antiguo", company: "Compañía antigua", publisher: "Distribuidora antigua" });
+      tx.objectStore("settings").put({
+        id: "main",
+        catalogs: {
+          statuses: [{ id: "backlog", label: "Pendiente", active: true }],
+          platforms: [],
+          genres: [],
+          developers: [{ id: "legacy-dev", label: "Estudio antiguo", active: true }],
+          companies: [{ id: "legacy-company", label: "Compañía antigua", active: true }],
+          publishers: [{ id: "legacy-publisher", label: "Distribuidora antigua", active: true }],
+          difficulties: [],
+          tags: []
+        },
+        rankings: [], dataCleared: true
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+  for (const key of ["developers", "companies", "publishers"]) {
+    await expect(page.locator('[data-admin-section="' + key + '"]')).toHaveCount(0);
+  }
+  await expect(page.locator('[data-admin-section="catalog-diagnostics"]')).toBeVisible();
+  await page.locator("#catalog-diagnostics-run").click();
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Estudio antiguo");
+  const legacy = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const settings = await new Promise((resolve, reject) => {
+      const request = db.transaction("settings", "readonly").objectStore("settings").get("main");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return settings.catalogs;
+  });
+  expect(legacy.developers).toEqual([{ id: "legacy-dev", label: "Estudio antiguo", active: true }]);
+  expect(legacy.companies).toEqual([{ id: "legacy-company", label: "Compañía antigua", active: true }]);
+  expect(legacy.publishers).toEqual([{ id: "legacy-publisher", label: "Distribuidora antigua", active: true }]);
+});
+
+test("la actualización IGDB no sustituye una portada existente y permite cargarla si falta", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => ({
+    local: mergeIGDBMetadata(
+      { igdbId: "igdb-cover", cover: "https://example.com/manual-cover.jpg" },
+      { cover: "https://example.com/new-igdb-cover.jpg" }
+    ),
+    missing: mergeIGDBMetadata(
+      { igdbId: "igdb-no-cover", cover: "" },
+      { cover: "https://example.com/igdb-cover.jpg" }
+    )
+  }));
+  expect(result.local.cover).toBe("https://example.com/manual-cover.jpg");
+  expect(result.missing.cover).toBe("https://example.com/igdb-cover.jpg");
+});
