@@ -2962,7 +2962,7 @@ test("asigna inicio al pasar a Jugando y rechaza fechas personales incoherentes"
 
 test("Administración permite crear tipos de notas y decidir si tienen estado", { tag: "@core" }, async ({ page }) => {
   await page.addInitScript(() => {
-    const answers = ["Registro de logros", "sí"];
+    const answers = ["Registro de logros", "sí", "Recordatorio", "no"];
     window.prompt = () => answers.shift() ?? null;
   });
   await page.goto("/");
@@ -2974,6 +2974,9 @@ test("Administración permite crear tipos de notas y decidir si tienen estado", 
   await addType.click();
   await expect(noteTypes).toContainText("Registro de logros");
   await expect(noteTypes).toContainText("Pendiente / Finalizado");
+  await addType.click();
+  await expect(noteTypes).toContainText("Recordatorio");
+  await expect(noteTypes).toContainText("Sin estado");
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card").first().click();
   await page.locator('[data-detail-tab="notes"]').click();
@@ -2986,4 +2989,11 @@ test("Administración permite crear tipos de notas y decidir si tienen estado", 
   await page.getByRole("button", { name: "Guardar nota" }).click();
   await expect(page.locator("#structured-note-list")).toContainText("Logro especial");
   await expect(page.locator("#structured-note-list")).toContainText("Finalizado");
+  await page.getByRole("button", { name: "Añadir nota" }).click();
+  await page.locator("#structured-note-type").selectOption({ label: "Recordatorio" });
+  await expect(page.locator("#structured-note-status-wrap")).toBeHidden();
+  await page.locator("#structured-note-title").fill("Pista importante");
+  await page.locator("#structured-note-text").fill("Volver a la zona norte.");
+  await page.getByRole("button", { name: "Guardar nota" }).click();
+  await expect(page.locator("#structured-note-list")).toContainText("Pista importante");
 });
