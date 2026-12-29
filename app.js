@@ -2217,6 +2217,7 @@ let progressSaveTimer=null;
 async function persistDetailProgress(showFeedback=false){
  const input=$("#detail-progress"),g=games.find(x=>x.id===$("#detail-dialog").dataset.gameId);if(!input||!g)return;
  const previous={progress:g.progress,status:g.status,startedAt:g.startedAt,completedAt:g.completedAt},next=Math.max(0,Math.min(100,Number(input.value)||0));g.progress=next;applyBusinessRules(g);
+ if(!validateGameDates(g)){Object.assign(g,previous);input.value=previous.progress??0;$("#detail-progress-value").textContent=(previous.progress??0)+"%";$("#detail-progress-fill").style.width=(previous.progress??0)+"%";showMessage("La fecha de inicio no puede ser posterior a la fecha de finalización.");return;}
  try{await save();if(showFeedback)showMessage("Progreso guardado: "+next+"%.");}
  catch(error){Object.assign(g,previous);showMessage("No se pudo guardar el progreso: "+error.message);}
 }
