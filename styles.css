@@ -659,3 +659,28 @@
   width:16px;
   height:16px;
 }
+
+
+/* Cabecera de rankings en móvil: título y controles en filas independientes */
+@media(max-width:520px){
+  .ranking-head{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:start;
+    gap:9px;
+  }
+  .ranking-head>div:first-child{
+    grid-column:1;
+    width:100%;
+    min-width:0;
+    flex:none;
+  }
+  .ranking-card-controls{
+    grid-column:1;
+    width:100%;
+    max-width:none;
+    justify-content:flex-start;
+    flex-wrap:nowrap;
+    gap:6px;
+  }
+}
