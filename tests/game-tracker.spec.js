@@ -281,6 +281,7 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
 
   await page.locator("#ranking-name").fill("Mejores metroidvania");
   await page.locator("#ranking-mode").selectOption("rating");
+  await page.locator("[data-ranking-filters-toggle]").click();
   await page.locator("#ranking-genre").selectOption("Metroidvania");
   await page.getByRole("button", { name: "Crear ranking" }).click();
   const automatic = page.locator(".ranking-card", { hasText: "Mejores metroidvania" });
@@ -324,7 +325,9 @@ test("organiza la ficha por pestañas y permite gestionar anexos y progreso inte
   await expect(page.locator("#detail-progress")).toHaveValue("42");
   await page.locator("#detail-progress").evaluate(el => { el.value = "67"; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect(page.locator("#detail-progress-value")).toHaveText("67%");
-  await expect(page.locator('[data-objective-toggle="0"]')).toContainText("Derrotar al guardián");
+  await page.locator('[data-detail-tab="notes"]').click();
+  await expect(page.locator("#structured-note-list")).toContainText("Derrotar al guardián");
+  await expect(page.locator("#structured-note-list")).toContainText("Encontrar el mapa");
   await page.locator('[data-detail-tab="annexes"]').click();
   await page.getByRole("button", { name: "Añadir anexo" }).click();
   await page.locator("#annex-type").selectOption({ label: "Guía" });
@@ -2835,4 +2838,71 @@ test("las fechas de inicio y finalización no desbordan el formulario en móvil"
   }));
   expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1);
   expect(dimensions.inputRights.every(right => right <= dimensions.right + 1)).toBeTruthy();
+});
+
+
+test("aplica automáticamente las reglas de progreso, estado y fechas", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con reglas automáticas");
+  await page.locator("#progress").fill("25");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego con reglas automáticas" }).click();
+  await page.locator('[data-detail-tab="play"]').click();
+  const start = await page.locator('[data-detail-key="startedAt"] .detail-value-row b').textContent();
+  expect(start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await page.locator("#progress").fill("100");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator(".card", { hasText: "Juego con reglas automáticas" }).click();
+  await expect(page.locator(".detail-title")).toContainText("Terminado");
+  const end = await page.locator('[data-detail-key="completedAt"] .detail-value-row b').textContent();
+  expect(end).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("permite crear, finalizar y reabrir notas con estado y migrar objetivos antiguos", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").put({ id: "legacy-note-game", title: "Juego con nota antigua", status: "playing", objectives: [{ id: "old-objective", title: "Objetivo migrado", done: false }], notes: "Texto personal antiguo" });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Juego con nota antigua" }).click();
+  await page.locator('[data-detail-tab="notes"]').click();
+  await expect(page.locator("#structured-note-list")).toContainText("Objetivo migrado");
+  await expect(page.locator("#structured-note-list")).toContainText("Texto personal antiguo");
+  await page.getByRole("button", { name: "Añadir nota" }).click();
+  await page.locator("#structured-note-type").selectOption("objective");
+  await page.locator("#structured-note-title").fill("Vencer al jefe");
+  await page.locator("#structured-note-text").fill("Preparar la build antes del combate.");
+  await page.locator("#structured-note-status").selectOption("completed");
+  await page.getByRole("button", { name: "Guardar nota" }).click();
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => { const r=indexedDB.open("gt-db");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error); });
+    const game = await new Promise((resolve,reject)=>{const r=db.transaction("games","readonly").objectStore("games").get("legacy-note-game");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+    db.close();return game;
+  });
+  const note = saved.noteEntries.find(item => item.title === "Vencer al jefe");
+  expect(note.status).toBe("completed");
+  expect(note.completedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await page.locator('[data-note-toggle="' + note.id + '"]').click();
+  const reopened = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => { const r=indexedDB.open("gt-db");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error); });
+    const game = await new Promise((resolve,reject)=>{const r=db.transaction("games","readonly").objectStore("games").get("legacy-note-game");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+    db.close();return game.noteEntries.find(item=>item.title==="Vencer al jefe");
+  });
+  expect(reopened.status).toBe("pending");
+  expect(reopened.completedAt).toBeUndefined();
 });
