@@ -142,3 +142,12 @@ A partir de ahora, cada entrega funcional debe:
 - Se añaden pruebas Playwright para estadísticas vacías, filtrado, horas, eliminación de rankings y desbordamiento de fechas.
 - Se actualizan las referencias de recursos y la caché PWA.
 - **Estado:** rama preparada; pendiente de CI, revisión y publicación en GitHub Pages.
+
+
+### Ampliación de filtros avanzados de rankings — PR #77 (en revisión)
+
+- El creador de rankings agrupa los filtros en un panel plegable con pestañas General, Catálogo, Valoración y horas, y Otros.
+- Añade filtros por compañía, desarrolladora, distribuidora y dificultad, además de rangos mínimo/máximo de valoración personal, horas jugadas y año de lanzamiento.
+- Los criterios se combinan y se aplican tanto a rankings automáticos como al selector de juegos de rankings manuales. Se validan los rangos antes de guardar.
+- El panel recuerda su estado plegado y la última pestaña seleccionada en el dispositivo.
+- **Estado:** cambios preparados en PR #77; pendiente de CI completa.
