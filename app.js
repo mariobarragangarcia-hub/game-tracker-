@@ -360,7 +360,9 @@ async function init() {
       ? { games: source, added: 0 }
       : mergeStarterGames(source);
     games = merged.games;
+    const gamesBeforeNotesMigration = JSON.stringify(games);
     games.forEach(migrateStructuredNotes);
+    const notesMigrationChanged = gamesBeforeNotesMigration !== JSON.stringify(games);
     let savedCatalogs = useLocalSnapshot ? localSnapshot.catalogs : savedSettings?.catalogs;
     if (!savedCatalogs) { try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {} }
     try {
@@ -381,7 +383,7 @@ async function init() {
       localStorage.removeItem(STORAGE_MODE_KEY);
       localStorage.removeItem("gt-snapshot");
     } else {
-      if (!stored.length || merged.added || gamesChanged) await persist(games);
+      if (!stored.length || merged.added || gamesChanged || notesMigrationChanged) await persist(games);
       if (!savedCatalogs || catalogsChanged) await saveSettings();
     }
   } catch (error) {
@@ -768,11 +770,11 @@ async function saveInlineEditor(form){
  if(config.type==="number"&&raw!==""){next=Number(raw);if(!Number.isFinite(next)||(config.min!=null&&next<config.min)||(config.max!=null&&next>config.max)){showMessage("El valor introducido no está dentro del rango permitido.");input.focus();return;}}
  if(config.type==="number"&&raw==="")next=null;
  if(key==="releaseDate"&&raw&&!/^(\d{4}|\d{4}-\d{2}(-\d{2})?)$/.test(raw)){showMessage("Introduce un año o una fecha con formato AAAA-MM-DD.");input.focus();return;}
- const previous=game[key],previousUpdatedAt=game.updatedAt,previousNames=names,previousCatalogs=JSON.parse(JSON.stringify(catalogs)),previousGenresCustomized=game.genresCustomized;game[key]=next;if(key==="genres")game.genresCustomized=true;game.updatedAt=new Date().toISOString();
+ const previous=game[key],previousUpdatedAt=game.updatedAt,previousNames=names,previousCatalogs=JSON.parse(JSON.stringify(catalogs)),previousGenresCustomized=game.genresCustomized,previousRuleFields={status:game.status,startedAt:game.startedAt,completedAt:game.completedAt};game[key]=next;if(key==="genres")game.genresCustomized=true;applyBusinessRules(game);if(!validateGameDates(game)){game[key]=previous;showMessage("La fecha de inicio no puede ser posterior a la fecha de finalización.");return;}game.updatedAt=new Date().toISOString();
  if(key==="status")names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));
  if(["developer","company","publisher"].includes(key))syncLegacyCatalogs();
  try{await saveSnapshot();showGameDetails(game.id,$("#detail-dialog").dataset.activeTab);showMessage("Cambio guardado.");}
- catch(error){game[key]=previous;if(key==="genres")game.genresCustomized=previousGenresCustomized;game.updatedAt=previousUpdatedAt;catalogs=previousCatalogs;names=previousNames;showMessage("No se pudo guardar el cambio: "+error.message);}
+ catch(error){game[key]=previous;Object.assign(game,previousRuleFields);if(key==="genres")game.genresCustomized=previousGenresCustomized;game.updatedAt=previousUpdatedAt;catalogs=previousCatalogs;names=previousNames;showMessage("No se pudo guardar el cambio: "+error.message);}
 }
 
 function showGameDetails(id,tab){
