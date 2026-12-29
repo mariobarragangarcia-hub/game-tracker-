@@ -1794,9 +1794,9 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   const bulkSection = page.locator('#admin-sections > [data-admin-section="bulk-update"]');
   await expect(bulkSection.locator("details.admin-section-accordion")).toBeVisible();
   await expect(bulkSection.locator(".admin-section-body")).toBeVisible();
-  await bulkSection.locator("summary.admin-section-summary").click();
+  await bulkSection.locator("summary.admin-section-summary h2").click();
   await expect(bulkSection.locator(".admin-section-body")).toBeHidden();
-  await bulkSection.locator("summary.admin-section-summary").click();
+  await bulkSection.locator("summary.admin-section-summary h2").click();
   await expect(bulkSection.locator(".admin-section-body")).toBeVisible();
 
   const statusSection = page.locator('#admin-sections > [data-admin-section="statuses"]');
