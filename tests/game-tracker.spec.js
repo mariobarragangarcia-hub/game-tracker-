@@ -2528,9 +2528,11 @@ test("la pestaña Xbox agrupa la integración Xbox y la información de Game Pas
 test("permite reordenar rankings y conserva el orden tras recargar", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="rankings"]').click();
-  for (const name of ["Ranking A", "Ranking B"]) {
+  for (const [index, name] of ["Ranking A", "Ranking B"].entries()) {
     await page.locator("#ranking-name").fill(name);
     await page.getByRole("button", { name: "Crear ranking" }).click();
+    // Espera al guardado asíncrono y al render antes de crear el siguiente.
+    await expect(page.locator("[data-ranking-card]")).toHaveCount(index + 1);
   }
   const cards = page.locator("[data-ranking-card]");
   await expect(cards).toHaveCount(2);
