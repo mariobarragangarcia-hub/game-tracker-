@@ -281,7 +281,7 @@ test("crea rankings automáticos filtrados y rankings manuales que conservan su 
 
   await page.locator("#ranking-name").fill("Mejores metroidvania");
   await page.locator("#ranking-mode").selectOption("rating");
-  await page.locator("[data-ranking-filters-toggle]").click();
+  await expect(page.locator("#ranking-genre")).toBeVisible();
   await page.locator("#ranking-genre").selectOption("Metroidvania");
   await page.getByRole("button", { name: "Crear ranking" }).click();
   const automatic = page.locator(".ranking-card", { hasText: "Mejores metroidvania" });
@@ -2850,16 +2850,14 @@ test("aplica automáticamente las reglas de progreso, estado y fechas", { tag: "
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Juego con reglas automáticas" }).click();
   await page.locator('[data-detail-tab="play"]').click();
-  const start = await page.locator('[data-detail-key="startedAt"] .detail-value-row b').textContent();
-  expect(start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  await page.getByRole("button", { name: "Editar ficha" }).click();
-  await page.locator("#progress").fill("100");
-  await page.getByRole("button", { name: "Guardar juego" }).click();
-  await page.locator("#detail-close").click();
-  await page.locator(".card", { hasText: "Juego con reglas automáticas" }).click();
+  await expect(page.locator('[data-detail-key="startedAt"] [data-detail-value]')).toHaveText(/^\\d{4}-\\d{2}-\\d{2}$/);
+  await page.locator("#detail-progress").evaluate(el => {
+    el.value = "100";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
   await expect(page.locator(".detail-title")).toContainText("Terminado");
-  const end = await page.locator('[data-detail-key="completedAt"] .detail-value-row b').textContent();
-  expect(end).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(page.locator('[data-detail-key="completedAt"] [data-detail-value]')).toHaveText(/^\\d{4}-\\d{2}-\\d{2}$/);
 });
 
 test("permite crear, finalizar y reabrir notas con estado y migrar objetivos antiguos", { tag: "@core" }, async ({ page }) => {
