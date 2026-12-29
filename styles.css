@@ -464,3 +464,20 @@
  .form-section .two{grid-template-columns:1fr}
  #game-form>.actions{bottom:-14px;margin:0 -14px -14px;padding:11px 14px calc(11px + env(safe-area-inset-bottom))}
 }
+
+
+/* Pestañas de ficha por procedencia de los datos */
+.detail-tab.tab-personal.active{background:#1d2b40;border-color:#536b8e;color:#e3edff}
+.detail-tab.tab-igdb.active{background:#24243a;border-color:#625b91;color:#e8e4ff}
+.detail-tab.tab-other.active{background:#23302f;border-color:#587c75;color:#e1f4ef}
+.detail-tab.tab-xbox.active{background:#263126;border-color:#5d805e;color:#e6f4e4}
+.detail-panel[data-detail-panel="xbox"] .xbox-placeholder{margin-top:12px}
+.catalog-order-toolbar{min-height:0;margin:0 0 7px;justify-content:flex-end}
+.catalog-order-toolbar .admin-order-controls{gap:3px}
+.catalog-order-toolbar .admin-move-button{width:29px;height:29px;min-width:29px;min-height:29px;font-size:13px;border-radius:6px;opacity:.72}
+.catalog-order-toolbar .admin-move-button:hover{opacity:1;border-color:var(--accent);color:var(--text)}
+@media(max-width:700px){
+ .catalog-order-toolbar .admin-move-button{width:32px;height:32px;min-width:32px;min-height:32px}
+ .detail-tabs{gap:4px}
+ .detail-tab{padding:8px 10px;font-size:11px}
+}
