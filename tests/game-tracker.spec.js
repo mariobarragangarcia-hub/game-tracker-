@@ -104,7 +104,7 @@ test("los filtros de biblioteca son botones y recuerdan la última selección", 
 });
 
 
-test("guarda los nuevos campos de ficha y los recupera al editar", async ({ page }) => {
+test("guarda las fechas personales, las muestra en su sección y las recupera tras recargar", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Ficha ampliada - prueba");
@@ -115,12 +115,25 @@ test("guarda los nuevos campos de ficha y los recupera al editar", async ({ page
   await page.locator("#completedAt").fill("2026-02-01");
   await page.getByRole("button", { name: "Guardar juego" }).click();
 
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: "Ficha ampliada - prueba" }).click();
+  await expect(page.locator('[data-detail-panel="play"]')).toContainText("Inicio");
+  await expect(page.locator('[data-detail-panel="play"]')).toContainText("Finalización");
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  const personal = page.locator('[data-form-section="personal"]');
+  await expect(personal.locator("#developer")).toHaveCount(0);
+  await expect(personal.locator("#startedAt")).toHaveValue("2026-01-10");
+  await expect(personal.locator("#completedAt")).toHaveValue("2026-02-01");
+  await expect(personal.locator("#difficulty")).toHaveValue("hard");
+  await expect(page.locator('[data-form-section="igdb"] #developer')).toHaveValue("Estudio de prueba");
+  await expect(page.locator('[data-form-section="igdb"] #releaseYear')).toHaveValue("2024");
+
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.reload();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Ficha ampliada - prueba" }).click();
   await page.getByRole("button", { name: "Editar ficha" }).click();
-  await expect(page.locator("#developer")).toHaveValue("Estudio de prueba");
-  await expect(page.locator("#releaseYear")).toHaveValue("2024");
-  await expect(page.locator("#difficulty")).toHaveValue("hard");
   await expect(page.locator("#startedAt")).toHaveValue("2026-01-10");
   await expect(page.locator("#completedAt")).toHaveValue("2026-02-01");
 });
@@ -1739,10 +1752,17 @@ test("Partida aparece como primera pestaña y se abre por defecto", async ({ pag
   await page.locator('button[data-view="library"]').click();
   await page.locator(".game-card", { hasText: "Juego para comprobar pestañas" }).click();
   const tabs = page.locator("#detail-content .detail-tab");
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(6);
   await expect(tabs.nth(0)).toHaveText("Partida");
   await expect(tabs.nth(0)).toHaveClass(/active/);
+  await expect(tabs.nth(1)).toHaveText("IGDB");
+  await expect(tabs.nth(2)).toHaveText("Otros");
+  await expect(tabs.nth(5)).toHaveText("Xbox");
   await expect(page.locator('[data-detail-panel="play"]')).toHaveClass(/active/);
+  await tabs.nth(5).click();
+  await expect(page.locator('[data-detail-panel="xbox"]')).toContainText("todavía no está conectada");
+  await tabs.nth(1).click();
+  await expect(page.locator('[data-detail-panel="igdb"]')).toBeVisible();
 });
 
 
@@ -2226,4 +2246,31 @@ test("usa el icono actualizado en el manifest y como icono de inicio de iOS", as
   expect(png.signature).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   expect(png.width).toBe(192);
   expect(png.height).toBe(192);
+});test("conserva los géneros personalizados al actualizar metadatos IGDB y permite restaurar el origen", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const customized = mergeIGDBMetadata(
+      { genres: ["Metroidvania"], genresCustomized: true, igdbGenres: ["Adventure"] },
+      { genres: ["Action", "Adventure"] }
+    );
+    const legacy = mergeIGDBMetadata(
+      { genres: ["RPG"], igdbId: "legacy-igdb-id" },
+      { genres: ["Action"] }
+    );
+    const initial = mergeIGDBMetadata(
+      { genres: [], genresCustomized: false },
+      { genres: ["Action"] }
+    );
+    return { customized, legacy, initial };
+  });
+  expect(result.customized.genres).toEqual(["Metroidvania"]);
+  expect(result.customized.igdbGenres).toEqual(["Action", "Adventure"]);
+  expect(result.customized.genresCustomized).toBe(true);
+  expect(result.legacy.genres).toEqual(["RPG"]);
+  expect(result.legacy.genresCustomized).toBe(true);
+  expect(result.legacy.igdbGenres).toEqual(["Action"]);
+  expect(result.initial.genres).toEqual(["Action"]);
+  expect(result.initial.genresCustomized).toBe(false);
 });
+
+
