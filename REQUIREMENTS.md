@@ -421,3 +421,11 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 - No se migran ni se sobrescriben registros históricos. No se asigna un array de compañías inferido a partir del campo `company` escalar.
 - La validación debe cubrir importación, detalle, estadísticas, edición/guardado y exportación. La compatibilidad con CSV/JSON debe conservar las listas.
 - La siguiente fase de interfaz pendiente incluye: mover la búsqueda IGDB al inicio del formulario, crear una sección Xbox Game Pass y retirar la sección redundante, alinear los controles de ordenación de todos los bloques de Administración con sus desplegables y sustituir «Mostrar/Ocultar» en Estadísticas por un icono de desplegar.
+
+## 18. Ajustes de interfaz solicitados — 29-12-2026
+
+- Mover la búsqueda de títulos IGDB al primer bloque del formulario, antes de Personal y fuera de la sección IGDB.
+- Retirar la sección redundante «Otros» del formulario y la pestaña «Otros» de la ficha. La última pestaña de la ficha se llamará «Xbox» y agrupará dos bloques claramente diferenciados: «Xbox» (integración con el perfil, pendiente) y «Xbox Game Pass» (disponibilidad, modalidad y fecha de comprobación). En el formulario, el bloque también se identificará como «Xbox» y los campos de Game Pass quedarán bajo el subtítulo «Xbox Game Pass».
+- Integrar las flechas de subir/bajar en la cabecera de cada bloque de Administración, alineadas con el desplegable o título del bloque; evitar una barra de controles separada.
+- Sustituir el texto «Mostrar/Ocultar» en los paneles de Estadísticas por un icono de desplegar/contraer, conservando etiquetas accesibles.
+- Mantener todos los IDs y datos actuales de Game Pass para no alterar la persistencia ni las exportaciones.

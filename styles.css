@@ -472,6 +472,10 @@
 .detail-tab.tab-other.active{background:#23302f;border-color:#587c75;color:#e1f4ef}
 .detail-tab.tab-xbox.active{background:#263126;border-color:#5d805e;color:#e6f4e4}
 .detail-panel[data-detail-panel="xbox"] .xbox-placeholder{margin-top:12px}
+.detail-panel[data-detail-panel="xbox"] .detail-section:first-child{border-top:0;padding-top:0}
+.detail-panel[data-detail-panel="xbox"] .gamepass-detail-section{margin-top:20px}
+.xbox-subheading{padding:10px 0 0;border-top:1px solid #ffffff12}
+.xbox-subheading b{font-size:13px;color:var(--text)}
 .catalog-order-toolbar{min-height:0;margin:0 0 7px;justify-content:flex-end}
 .catalog-order-toolbar .admin-order-controls{gap:3px}
 .catalog-order-toolbar .admin-move-button{width:29px;height:29px;min-width:29px;min-height:29px;font-size:13px;border-radius:6px;opacity:.72}
@@ -481,3 +485,10 @@
  .detail-tabs{gap:4px}
  .detail-tab{padding:8px 10px;font-size:11px}
 }
+
+
+/* Controles de ordenación integrados en la cabecera de cada bloque de Administración */
+.admin-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px}
+.admin-panel-heading h2{margin:0}
+.catalog-summary .admin-order-controls{margin-left:auto;flex:0 0 auto}
+.stats-collapse-action{width:36px;min-width:36px;padding:0;font-size:22px;line-height:1}
