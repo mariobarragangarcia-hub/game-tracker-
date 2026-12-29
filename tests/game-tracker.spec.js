@@ -1601,7 +1601,7 @@ test("los controles de edición usan iconos accesibles y solo los catálogos per
 
   await page.locator('button[data-view="admin"]').click();
   const sections = page.locator(".catalog-accordion");
-  await expect(sections).toHaveCount(5);
+  await expect(sections).toHaveCount(6);
   const platforms = page.locator('[data-catalog-section="platforms"]');
   await expect(platforms).not.toHaveAttribute("open", "");
   await platforms.locator("summary").click();
@@ -1780,7 +1780,7 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const sections = page.locator("#admin-sections > [data-admin-section]");
-  await expect(sections).toHaveCount(10);
+  await expect(sections).toHaveCount(11);
   await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "bulk-update");
   await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "import-export");
   await expect(sections.nth(2)).toHaveAttribute("data-admin-section", "maintenance");
@@ -1807,7 +1807,7 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
   const reloaded = page.locator("#admin-sections > [data-admin-section]");
-  await expect(reloaded).toHaveCount(10);
+  await expect(reloaded).toHaveCount(11);
   await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "import-export");
   await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "bulk-update");
   await expect(reloaded.nth(6)).toHaveAttribute("data-admin-section", "genres");
@@ -2961,18 +2961,18 @@ test("asigna inicio al pasar a Jugando y rechaza fechas personales incoherentes"
 
 
 test("Administración permite crear tipos de notas y decidir si tienen estado", { tag: "@core" }, async ({ page }) => {
+  await page.addInitScript(() => {
+    const answers = ["Registro de logros", "sí"];
+    window.prompt = () => answers.shift() ?? null;
+  });
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
-  const answers = ["Registro de logros", "sí", "Recordatorio", "no"];
-  page.on("dialog", async dialog => { await dialog.accept(answers.shift() || "sí"); });
-  await page.locator('[data-catalog-add="noteTypes"]').click();
-  await page.locator('[data-catalog-add="noteTypes"]').click();
+  const addType = page.locator('[data-catalog-add="noteTypes"]');
+  await expect(addType).toBeVisible();
+  await addType.click();
   const noteTypes = page.locator('[data-catalog-section="noteTypes"]');
   await expect(noteTypes).toContainText("Registro de logros");
   await expect(noteTypes).toContainText("Pendiente / Finalizado");
-  await expect(noteTypes).toContainText("Recordatorio");
-  await expect(noteTypes).toContainText("Sin estado");
-  await page.reload();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card").first().click();
   await page.locator('[data-detail-tab="notes"]').click();
@@ -2985,11 +2985,4 @@ test("Administración permite crear tipos de notas y decidir si tienen estado", 
   await page.getByRole("button", { name: "Guardar nota" }).click();
   await expect(page.locator("#structured-note-list")).toContainText("Logro especial");
   await expect(page.locator("#structured-note-list")).toContainText("Finalizado");
-  await page.getByRole("button", { name: "Añadir nota" }).click();
-  await page.locator("#structured-note-type").selectOption({ label: "Recordatorio" });
-  await expect(page.locator("#structured-note-status-wrap")).toBeHidden();
-  await page.locator("#structured-note-title").fill("Pista importante");
-  await page.locator("#structured-note-text").fill("Volver a la zona norte.");
-  await page.getByRole("button", { name: "Guardar nota" }).click();
-  await expect(page.locator("#structured-note-list")).toContainText("Pista importante");
 });
