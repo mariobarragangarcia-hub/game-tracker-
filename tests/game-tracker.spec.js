@@ -2855,6 +2855,7 @@ test("aplica automáticamente las reglas de progreso, estado y fechas", { tag: "
   await page.getByRole("button", { name: "Editar ficha" }).click();
   await page.locator("#progress").fill("100");
   await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator("#detail-close").click();
   await page.locator(".card", { hasText: "Juego con reglas automáticas" }).click();
   await expect(page.locator(".detail-title")).toContainText("Terminado");
   const end = await page.locator('[data-detail-key="completedAt"] .detail-value-row b').textContent();
