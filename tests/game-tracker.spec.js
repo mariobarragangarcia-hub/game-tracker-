@@ -2363,6 +2363,59 @@ test("los controles de ordenación están dentro de la cabecera de cada bloque d
   }
 });
 
+
+test("CSV conserva la personalización de géneros y los campos de traducción", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const original = {
+      id: "csv-roundtrip", title: "Juego CSV", igdbId: "igdb-csv",
+      genres: ["Metroidvania", "Acción"], igdbGenres: ["Metroidvania"],
+      genresCustomized: true, summary: "Original", summaryEs: "Traducida",
+      summaryOriginal: "Original IGDB", summaryTranslatedFrom: "Original"
+    };
+    const csv = toCSV([original]);
+    const [row] = parseCSV(csv);
+    return normalizeImportedGame(row);
+  });
+  expect(result.genres).toEqual(["Metroidvania", "Acción"]);
+  expect(result.igdbGenres).toEqual(["Metroidvania"]);
+  expect(result.genresCustomized).toBe(true);
+  expect(result.summaryEs).toBe("Traducida");
+  expect(result.summaryOriginal).toBe("Original IGDB");
+  expect(result.summaryTranslatedFrom).toBe("Original");
+});
+
+test("rechaza CSV con comillas sin cerrar sin modificar la biblioteca", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const before = await page.locator("#list .game-card").count();
+  await page.locator("#import-file").setInputFiles({
+    name: "malformado.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from('title,notes\n"Juego incompleto,"texto')
+  });
+  await expect(page.locator("#app-notice")).toContainText("comillas sin cerrar");
+  await expect(page.locator("#list .game-card")).toHaveCount(before);
+});
+
+test("Estadísticas conserva orden y paneles contraídos al recargar", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="statistics"]').click();
+  const panels = page.locator(".statistics-grid > [data-stat-panel]");
+  await expect(panels).toHaveCount(10);
+  const companies = page.locator('[data-stat-panel="companies"]');
+  await companies.locator('[data-stat-move="up"]').click();
+  await expect(panels.nth(1)).toHaveAttribute("data-stat-panel", "companies");
+  const genres = page.locator('[data-stat-panel="genres"]');
+  await genres.locator("[data-stat-toggle]").click();
+  await expect(genres.locator(".stats-panel-body")).toBeHidden();
+  await page.reload();
+  await page.locator('button[data-view="statistics"]').click();
+  const reloaded = page.locator(".statistics-grid > [data-stat-panel]");
+  await expect(reloaded.nth(1)).toHaveAttribute("data-stat-panel", "companies");
+  await expect(page.locator('[data-stat-panel="genres"] .stats-panel-body')).toBeHidden();
+});
+
 test("Estadísticas usa un icono de desplegar en lugar de Mostrar u Ocultar", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="statistics"]').click();

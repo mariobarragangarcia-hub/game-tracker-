@@ -166,7 +166,9 @@ La revisión de `app.js` y de las pruebas actuales confirma que los catálogos u
 | IMP-005 | Actualizar metadatos online sin alterar datos personales | VERIFICADO en pruebas de flujos concretos | PR #39 y #44; mantener pruebas de regresión. |
 | IMP-006 | Normalizar formatos antiguos durante la importación | VERIFICADO en CI | PR #41, incluyendo compatibilidad de vídeos. |
 | IMP-007 | Reutilizar selección, filtros y vista previa en nuevas fuentes | PENDIENTE | Diseñar una experiencia común para IGDB y Xbox. |
-| IMP-008 | Proteger al usuario frente a importaciones parciales o fallidas | PENDIENTE | Revisar transacciones, validación, backup y recuperación. |
+| IMP-008 | Proteger al usuario frente a importaciones parciales o fallidas | EN AUDITORÍA — PR #73 | La suite ya cubre rollback, backups completos, importación incremental y recuperación local; esta fase añade preservación de metadatos de género/traducción en CSV y rechazo de CSV mal formado. |
+
+Nota de auditoría: JSON es la copia de seguridad completa. CSV y Excel son formatos de intercambio tabular; TXT y XML se admiten como fuentes de importación, no como formatos de exportación. La exportación tabular debe conservar también el origen de géneros y los campos de traducción de sinopsis.
 
 # 6. IGDB
 
