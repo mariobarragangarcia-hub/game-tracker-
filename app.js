@@ -1549,11 +1549,11 @@ function mergeIGDBMetadata(existing, online) {
 const IGDB_PREVIEW_FIELDS = [
  ["igdbId","Identificador IGDB"],["developer","Desarrolladora"],["companies","Compañías relacionadas"],["company","Compañía (compatibilidad)"],["publisher","Distribuidora"],
  ["releaseYear","Año de lanzamiento"],["releaseDate","Fecha de lanzamiento"],["cover","Portada"],["summary","Sinopsis original"],["summaryOriginal","Sinopsis original (copia)"],
- ["summaryEs","Sinopsis traducida"],["summaryTranslatedFrom","Origen de la traducción"],["storyline","Argumento"],["igdbRating","Valoración IGDB"],["igdbRatingCount","Votos IGDB"],
+ ["storyline","Argumento"],["igdbRating","Valoración IGDB"],["igdbRatingCount","Votos IGDB"],
  ["aggregatedRating","Valoración agregada"],["aggregatedRatingCount","Votos de valoración agregada"],["totalRating","Valoración total"],["totalRatingCount","Votos de valoración total"],
  ["franchise","Franquicia"],["gameSeries","Saga"],["gameModes","Modos de juego"],["themes","Temas"],["playerPerspectives","Perspectivas"],["platforms","Plataformas compatibles"],
  ["ageRatings","Clasificación por edades"],["videos","Vídeos"],["websites","Sitios web"],["gameEngines","Motores gráficos"],["keywords","Palabras clave"],
- ["gameType","Tipo de juego"],["gameStatus","Estado de publicación IGDB"],["igdbGenres","Géneros originales IGDB"],["genres","Géneros de la ficha"],["genresCustomized","Géneros personalizados"]
+ ["gameType","Tipo de juego"],["gameStatus","Estado de publicación IGDB"],["igdbGenres","Géneros originales IGDB"],["genres","Géneros de la ficha"]
 ];
 function igdbPreviewText(value) {
  if(value===undefined||value===null||value==="")return "—";

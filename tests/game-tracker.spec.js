@@ -1081,7 +1081,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     await new Promise((resolve, reject) => {
       const tx = db.transaction("games", "readwrite"); const store = tx.objectStore("games"); store.clear();
-      store.put({ id: "bulk-test", igdbId: "12345", title: "Hollow Knight", status: "playing", platform: "Xbox Series S", rating: 9.5, hours: 42, progress: 77, difficulty: "hard", startedAt: "2026-02-01", completedAt: "", notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }], gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"] });
+      store.put({ id: "bulk-test", igdbId: "12345", title: "Hollow Knight", status: "playing", platform: "Xbox Series S", rating: 9.5, hours: 42, progress: 77, difficulty: "hard", startedAt: "2026-02-01", completedAt: "", notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }], gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"], genresCustomized: true, summaryEs: "Traducción local", summaryTranslatedFrom: "Sinopsis antigua" });
       store.put({ id: "not-selected", title: "Juego no seleccionado", status: "completed", platform: "PC", genres: ["RPG"], developer: "Otro estudio" });
       tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
     }); db.close();
@@ -1105,6 +1105,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Desarrolladora");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Sinopsis original");
   await expect(page.locator("#igdb-bulk-preview")).not.toContainText("Mi análisis personal");
+  await expect(page.locator("#igdb-bulk-preview")).not.toContainText("Traducción local");
   expect(requests).toBe(1);
   const beforeApply = await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
@@ -1148,6 +1149,15 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   });
   expect(unselectedGame).toMatchObject({ title: "Juego no seleccionado", developer: "Otro estudio" });
   expect(unselectedGame.igdbId).toBeUndefined();
+  const updatedGame = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const game = await new Promise((resolve, reject) => { const request = db.transaction("games", "readonly").objectStore("games").get("bulk-test"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    db.close(); return game;
+  });
+  expect(updatedGame.summaryEs).toBe("Traducción local");
+  expect(updatedGame.summaryTranslatedFrom).toBe("Sinopsis antigua");
+  expect(updatedGame.genres).toEqual(["Acción"]);
+  expect(updatedGame.genresCustomized).toBe(true);
 });
 
 
