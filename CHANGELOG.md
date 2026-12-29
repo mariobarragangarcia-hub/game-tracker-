@@ -130,3 +130,15 @@ A partir de ahora, cada entrega funcional debe:
 - Añade pruebas de regresión para fechas tras recarga, pestañas, géneros y controles de ordenación.
 - Actualiza versiones de CSS/JS y caché PWA.
 - Estado: pendiente de CI completa, revisión y publicación en GitHub Pages. No fusionada.
+
+
+## 2026-12-29 — PR #77 — Ajustes de estadísticas, fechas, rankings y horas (en revisión)
+
+- Las estadísticas incorporan «Sin asignar» para juegos con campos vacíos y muestran todas las categorías disponibles, sin truncar por defecto a ocho.
+- Se conserva el filtro interactivo de cada distribución, incluida la categoría «Sin asignar».
+- Se ajusta el ancho y la distribución de los campos de fecha de inicio y finalización para evitar solapamientos y desbordamiento en móvil.
+- La eliminación de rankings utiliza un icono de papelera accesible y mantiene el diálogo de confirmación.
+- Se añade un deslizador de horas de 0 a 150 h, sincronizado con el campo numérico. Los valores históricos superiores a 150 h no se recortan.
+- Se añaden pruebas Playwright para estadísticas vacías, filtrado, horas, eliminación de rankings y desbordamiento de fechas.
+- Se actualizan las referencias de recursos y la caché PWA.
+- **Estado:** rama preparada; pendiente de CI, revisión y publicación en GitHub Pages.
