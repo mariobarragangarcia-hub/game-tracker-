@@ -987,8 +987,10 @@ function rankingsView() {
   const statusOptions = catalogItems("statuses",true).map(item=>'<option value="'+esc(item.id)+'">'+esc(item.label)+'</option>').join("");
   const genreOptions = genreValues.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("");
   const platformOptions = platformValues.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("");
-  const cards = rankings.map(ranking => {
+  const cards = rankings.map((ranking, rankingIndex) => {
     const entries = rankingEntries(ranking);
+    const collapsed = ranking.collapsed === true;
+    const rankingBodyId = "ranking-body-" + ranking.id;
     const modeLabel = {rating:"Valoración",hours:"Horas jugadas",releaseYear:"Año de lanzamiento",manual:"Orden manual"}[ranking.mode] || "Valoración";
     const rows = entries.length ? entries.map((game,index) =>
       '<div class="ranking-row" data-ranking-game="'+esc(game.id)+'" tabindex="0" role="link" aria-label="Abrir ficha de '+esc(game.title)+'"><span class="ranking-position">'+String(index+1).padStart(2,"0")+'</span>'+
@@ -997,7 +999,7 @@ function rankingsView() {
       (ranking.mode==="manual" ? '<span class="ranking-actions"><button class="small" data-ranking-up="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Subir '+esc(game.title)+'">↑</button> <button class="small" data-ranking-down="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Bajar '+esc(game.title)+'">↓</button> <button class="small" data-ranking-remove="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Quitar '+esc(game.title)+'">×</button></span>' : '')+
       '</div>').join("") : '<p class="muted-note">'+(ranking.mode==="manual"?"Añade juegos a esta clasificación desde el selector inferior.":"No hay juegos que cumplan estos criterios todavía.")+'</p>';
     const manualAdd = ranking.mode==="manual" ? '<div class="ranking-add"><select data-ranking-select="'+esc(ranking.id)+'"><option value="">Selecciona un juego…</option>'+games.filter(game=>!(ranking.gameIds||[]).includes(game.id)&&(!ranking.filters?.genre||(game.genres||[]).includes(ranking.filters.genre))&&(!ranking.filters?.platform||game.platform===ranking.filters.platform)&&(!ranking.filters?.status||game.status===ranking.filters.status)).sort((a,b)=>a.title.localeCompare(b.title,"es")).map(game=>'<option value="'+esc(game.id)+'">'+esc(game.title)+'</option>').join("")+'</select><button type="button" class="icon-button add-icon-button" data-ranking-add-game="'+esc(ranking.id)+'" aria-label="Añadir juego al ranking" title="Añadir juego al ranking">'+actionIconMarkup("add")+'</button></div>' : '';
-    return '<section class="panel ranking-card"><div class="ranking-head"><div><h2>'+esc(ranking.name)+'</h2><small>'+modeLabel+(ranking.mode!=="manual" ? ' · '+[ranking.filters?.genre,ranking.filters?.platform,names[ranking.filters?.status]].filter(Boolean).join(" · ") : '')+'</small></div><button class="small" data-ranking-delete="'+esc(ranking.id)+'">Eliminar</button></div><div class="ranking-list">'+rows+'</div>'+manualAdd+'</section>';
+     return '<section class="panel ranking-card" data-ranking-card="'+esc(ranking.id)+'"><div class="ranking-head"><div><h2>'+esc(ranking.name)+'</h2><small>'+modeLabel+(ranking.mode!=="manual" ? ' · '+[ranking.filters?.genre,ranking.filters?.platform,names[ranking.filters?.status]].filter(Boolean).join(" · ") : '')+'</small></div><div class="ranking-card-controls"><button type="button" class="small ranking-order-button" data-ranking-move="up" data-ranking-id="'+esc(ranking.id)+'" aria-label="Mover ranking '+esc(ranking.name)+' hacia arriba" title="Mover hacia arriba" '+(rankingIndex===0?'disabled':'')+'>↑</button><button type="button" class="small ranking-order-button" data-ranking-move="down" data-ranking-id="'+esc(ranking.id)+'" aria-label="Mover ranking '+esc(ranking.name)+' hacia abajo" title="Mover hacia abajo" '+(rankingIndex===rankings.length-1?'disabled':'')+'>↓</button><button type="button" class="small ranking-collapse-button" data-ranking-toggle="'+esc(ranking.id)+'" aria-expanded="'+(!collapsed)+'" aria-controls="'+esc(rankingBodyId)+'" aria-label="'+(collapsed?'Expandir ':'Contraer ')+esc(ranking.name)+'" title="'+(collapsed?'Expandir':'Contraer')+'">'+(collapsed?'⌄':'⌃')+'</button><button type="button" class="small" data-ranking-delete="'+esc(ranking.id)+'">Eliminar</button></div></div><div class="ranking-card-body" id="'+esc(rankingBodyId)+'"'+(collapsed?' hidden':'')+'><div class="ranking-list">'+rows+'</div>'+manualAdd+'</div></section>';
   }).join("");
   return '<p class="admin-intro">Crea clasificaciones automáticas que se actualizan con tu colección o rankings manuales cuyo orden decides tú. Puedes tener tantos como quieras.</p>'+
     '<section class="panel ranking-builder"><h2>Crear un ranking</h2><form id="ranking-form" class="ranking-form">'+
@@ -1812,6 +1814,32 @@ document.addEventListener("click", async (event) => {
   }
   const rankingDelete=event.target.closest("[data-ranking-delete]");
   if(rankingDelete){if(!confirm("¿Eliminar este ranking?"))return;const old=rankings;rankings=rankings.filter(item=>item.id!==rankingDelete.dataset.rankingDelete);try{await saveSettings();render();showMessage("Ranking eliminado.");}catch(error){rankings=old;showMessage("No se pudo guardar: "+error.message);}return;}
+   const rankingCardMove=event.target.closest("[data-ranking-move]");
+   if(rankingCardMove){
+    const index=rankings.findIndex(item=>item.id===rankingCardMove.dataset.rankingId);
+    const direction=rankingCardMove.dataset.rankingMove==="up"?-1:1,next=index+direction;
+    if(index>=0&&next>=0&&next<rankings.length){
+     const previous=rankings;rankings=[...rankings];[rankings[index],rankings[next]]=[rankings[next],rankings[index]];
+     try{await saveSettings();render();}catch(error){rankings=previous;showMessage("No se pudo guardar el orden de los rankings: "+error.message);}
+    }
+    return;
+   }
+   const rankingToggle=event.target.closest("[data-ranking-toggle]");
+   if(rankingToggle){
+    const ranking=rankings.find(item=>item.id===rankingToggle.dataset.rankingToggle);
+    if(!ranking)return;
+    const previous=ranking.collapsed===true;ranking.collapsed=!previous;
+    try{
+     await saveSettings();
+     const body=document.getElementById("ranking-body-"+ranking.id);
+     if(body)body.hidden=ranking.collapsed;
+     rankingToggle.setAttribute("aria-expanded",String(!ranking.collapsed));
+     rankingToggle.setAttribute("aria-label",(ranking.collapsed?"Expandir ":"Contraer ")+ranking.name);
+     rankingToggle.title=ranking.collapsed?"Expandir":"Contraer";
+     rankingToggle.textContent=ranking.collapsed?"⌄":"⌃";
+    }catch(error){ranking.collapsed=previous;showMessage("No se pudo guardar el estado del ranking: "+error.message);}
+    return;
+   }
   const rankingAdd=event.target.closest("[data-ranking-add-game]");
   if(rankingAdd){const ranking=rankings.find(item=>item.id===rankingAdd.dataset.rankingAddGame);const select=rankingAdd.closest(".ranking-card")?.querySelector("[data-ranking-select]");if(ranking&&select?.value){ranking.gameIds=[...(ranking.gameIds||[]),select.value];await saveSettings();render();}else showMessage("Selecciona un juego para añadirlo.");return;}
   const rankingRemove=event.target.closest("[data-ranking-remove]");

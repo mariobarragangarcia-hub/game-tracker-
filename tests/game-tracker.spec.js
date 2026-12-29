@@ -2395,3 +2395,44 @@ test("la pestaña Xbox agrupa la integración Xbox y la información de Game Pas
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Ultimate");
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("2026-12-29");
 });
+
+
+test("permite reordenar rankings y conserva el orden tras recargar", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  for (const name of ["Ranking A", "Ranking B"]) {
+    await page.locator("#ranking-name").fill(name);
+    await page.getByRole("button", { name: "Crear ranking" }).click();
+  }
+  const cards = page.locator("[data-ranking-card]");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText("Ranking A");
+  await cards.nth(1).locator('[data-ranking-move="up"]').click();
+  await expect(cards.nth(0)).toContainText("Ranking B");
+  await expect(cards.nth(1)).toContainText("Ranking A");
+  await page.reload();
+  await page.locator('button[data-view="rankings"]').click();
+  const persistedCards = page.locator("[data-ranking-card]");
+  await expect(persistedCards.nth(0)).toContainText("Ranking B");
+  await expect(persistedCards.nth(1)).toContainText("Ranking A");
+});
+
+test("permite contraer y expandir cada ranking y conserva su estado", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  await page.locator("#ranking-name").fill("Ranking plegable");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+  const card = page.locator('[data-ranking-card]').filter({ hasText: "Ranking plegable" });
+  const toggle = card.locator("[data-ranking-toggle]");
+  const body = card.locator(".ranking-card-body");
+  await expect(body).toBeVisible();
+  await toggle.click();
+  await expect(body).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await page.reload();
+  await page.locator('button[data-view="rankings"]').click();
+  const reloadedCard = page.locator('[data-ranking-card]').filter({ hasText: "Ranking plegable" });
+  await expect(reloadedCard.locator(".ranking-card-body")).toBeHidden();
+  await reloadedCard.locator("[data-ranking-toggle]").click();
+  await expect(reloadedCard.locator(".ranking-card-body")).toBeVisible();
+});

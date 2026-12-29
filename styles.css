@@ -492,3 +492,11 @@
 .admin-panel-heading h2{margin:0}
 .catalog-summary .admin-order-controls{margin-left:auto;flex:0 0 auto}
 .stats-collapse-action{width:36px;min-width:36px;padding:0;font-size:22px;line-height:1}
+
+
+/* Orden y plegado de rankings */
+.ranking-card-controls{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-shrink:0;flex-wrap:wrap}
+.ranking-card-controls button:disabled{opacity:.3;cursor:not-allowed}
+.ranking-collapse-button{min-width:34px;font-size:16px;line-height:1}
+.ranking-card-body[hidden]{display:none}
+@media(max-width:420px){.ranking-head{align-items:flex-start}.ranking-card-controls{gap:3px}.ranking-card-controls .small{padding:6px 8px}}
