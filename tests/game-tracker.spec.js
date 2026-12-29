@@ -2943,5 +2943,5 @@ test("asigna inicio al pasar a Jugando y rechaza fechas personales incoherentes"
   await page.locator("#completedAt").fill("2026-12-01");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await expect(page.locator("#dlg")).toBeVisible();
-  await expect(page.locator("#dlg")).toContainText("La fecha de inicio no puede ser posterior");
+  await expect(page.locator("#app-notice")).toContainText("La fecha de inicio no puede ser posterior");
 });
