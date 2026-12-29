@@ -1892,6 +1892,7 @@ function normalizeImportedGame(row){
   if(["igdbRatingCount","aggregatedRatingCount","totalRatingCount"].includes(key)&&!Number.isInteger(number))throw Error("El campo "+key+" debe ser un número entero.");
   g[key]=number;
  }
+ if(!validateGameDates(g))throw Error("La fecha de inicio no puede ser posterior a la fecha de finalización.");
  if(!g.title||!String(g.title).trim())throw Error("Hay un juego sin título. No se ha importado ningún dato.");
  g.title=String(g.title).trim();g.id=String(g.id||crypto.randomUUID()).trim();
  if(!g.id)throw Error("Hay un juego con identificador vacío.");
