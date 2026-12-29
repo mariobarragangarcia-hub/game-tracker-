@@ -80,3 +80,55 @@ test("los rankings largos mantienen la papelera y los textos dentro de la tarjet
   expect(metrics.titleRight).toBeLessThanOrEqual(metrics.cardRight + 1);
   expect(metrics.document).toBeLessThanOrEqual(metrics.viewport);
 });
+
+test("el selector de géneros en la ficha mantiene contraste y controles legibles", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".game-card").first().click();
+  await page.locator('[data-detail-tab="info"]').click();
+  await page.locator('[data-detail-key="genres"] [data-inline-edit]').click();
+
+  const choice = page.locator(".inline-genre-picker .genre-choice").first();
+  await expect(choice).toBeVisible();
+  const style = await choice.evaluate(element => {
+    const computed = getComputedStyle(element);
+    const text = getComputedStyle(element.querySelector("span"));
+    const checkbox = element.querySelector('input[type="checkbox"]').getBoundingClientRect();
+    return {
+      fontSize: parseFloat(text.fontSize),
+      lineHeight: parseFloat(text.lineHeight),
+      minHeight: element.getBoundingClientRect().height,
+      checkboxWidth: checkbox.width,
+      color: text.color,
+      background: computed.backgroundColor
+    };
+  });
+  expect(style.fontSize).toBeGreaterThanOrEqual(13);
+  expect(style.lineHeight).toBeGreaterThanOrEqual(17);
+  expect(style.minHeight).toBeGreaterThanOrEqual(40);
+  expect(style.checkboxWidth).toBeGreaterThanOrEqual(16);
+  expect(style.color).not.toBe(style.background);
+});
+
+test("los controles de juegos en rankings tienen tamaño y alineación uniformes", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  await page.locator("#ranking-name").fill("Ranking de alineación");
+  await page.locator("#ranking-mode").selectOption("manual");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+  const ranking = page.locator(".ranking-card", { hasText: "Ranking de alineación" });
+  await ranking.locator("[data-ranking-select]").selectOption("hollow-knight");
+  await ranking.locator("[data-ranking-add-game]").click();
+
+  const controls = ranking.locator(".ranking-actions .small");
+  await expect(controls).toHaveCount(3);
+  const boxes = await controls.evaluateAll(elements => elements.map(element => {
+    const rect = element.getBoundingClientRect();
+    return { width: rect.width, height: rect.height, centerY: rect.top + rect.height / 2 };
+  }));
+  for (const box of boxes) {
+    expect(box.width).toBe(32);
+    expect(box.height).toBe(32);
+    expect(Math.abs(box.centerY - boxes[0].centerY)).toBeLessThanOrEqual(1);
+  }
+});
