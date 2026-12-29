@@ -445,3 +445,14 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 - Las portadas existentes quedan protegidas frente a reemplazos automáticos. IGDB solo aporta una portada cuando el registro todavía no tiene una. Las portadas históricas se tratan como protegidas por defecto.
 - La actualización IGDB sigue siendo manual. PR #76 incorpora consulta sin escritura, comparación campo por campo, selección individual y aplicación confirmada con snapshot; pendiente de CI final, revisión visual, merge y despliegue.
 - No se borran registros ni catálogos heredados, ni se ejecutan migraciones destructivas.
+
+
+## 20. Ajustes de estadísticas, fechas, rankings y horas — 29-12-2026
+
+| ID | Requisito | Estado | Criterio |
+|---|---|---|---|
+| STA-011 | Mostrar «Sin asignar» en las distribuciones estadísticas | EN VALIDACIÓN — PR #77 | Incluir juegos sin género, compañía, desarrolladora, distribuidora, plataforma, dificultad, fecha de finalización o valoración; los filtros deben devolver los registros correspondientes. |
+| STA-012 | Mostrar todas las categorías estadísticas disponibles | EN VALIDACIÓN — PR #77 | Evitar truncar distribuciones a ocho categorías; mantener el orden por frecuencia y etiqueta. |
+| LIB-009 | Incorporar un deslizador de horas jugadas | EN VALIDACIÓN — PR #77 | Slider 0–150 h sincronizado con el campo numérico. Los valores históricos superiores a 150 h se conservan y siguen siendo editables mediante el campo numérico. |
+| UI-014 | Evitar desbordamiento de fechas personales | EN VALIDACIÓN — PR #77 | Los campos de inicio y finalización deben adaptarse al ancho del formulario, especialmente en móvil. |
+| RAN-002 | Sustituir la acción textual de eliminar ranking por un icono | EN VALIDACIÓN — PR #77 | Icono de papelera con nombre accesible y confirmación antes de borrar. |
