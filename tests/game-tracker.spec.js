@@ -1728,11 +1728,12 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await expect(sections.nth(5)).toHaveAttribute("data-admin-section", "platforms");
   await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "statuses");
 
-  // Los controles táctiles de un catálogo deben estar visibles aunque su acordeón esté cerrado.
+  // Los controles táctiles están integrados en la cabecera y siguen visibles con el acordeón cerrado.
   const statusSection = page.locator('#admin-sections > [data-admin-section="statuses"]');
-  await expect(statusSection.locator(".catalog-order-toolbar")).toBeVisible();
-  await expect(statusSection.locator(".catalog-order-toolbar [data-admin-move]")).toHaveCount(2);
-  await expect(statusSection.locator('[data-admin-move="down"]')).toBeVisible();
+  const statusHeader = statusSection.locator(".catalog-summary");
+  await expect(statusHeader).toBeVisible();
+  await expect(statusHeader.locator("[data-admin-move]")).toHaveCount(2);
+  await expect(statusHeader.locator('[data-admin-move="down"]')).toBeVisible();
   await statusSection.locator('[data-admin-move="down"]').click();
   await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "genres");
   await expect(sections.nth(7)).toHaveAttribute("data-admin-section", "statuses");
@@ -1760,15 +1761,16 @@ test("Partida aparece como primera pestaña y se abre por defecto", async ({ pag
   await page.locator('button[data-view="library"]').click();
   await page.locator(".game-card", { hasText: "Juego para comprobar pestañas" }).click();
   const tabs = page.locator("#detail-content .detail-tab");
-  await expect(tabs).toHaveCount(6);
+  await expect(tabs).toHaveCount(5);
   await expect(tabs.nth(0)).toHaveText("Partida");
   await expect(tabs.nth(0)).toHaveClass(/active/);
   await expect(tabs.nth(1)).toHaveText("IGDB");
-  await expect(tabs.nth(2)).toHaveText("Otros");
-  await expect(tabs.nth(5)).toHaveText("Xbox");
+  await expect(tabs).not.toContainText("Otros");
+  await expect(tabs.nth(4)).toHaveText("Xbox Game Pass");
   await expect(page.locator('[data-detail-panel="play"]')).toHaveClass(/active/);
-  await tabs.nth(5).click();
-  await expect(page.locator('[data-detail-panel="xbox"]')).toContainText("todavía no está conectada");
+  await tabs.nth(4).click();
+  await expect(page.locator('[data-detail-panel="xbox"]')).toContainText("Información de disponibilidad guardada");
+  await expect(page.locator('[data-detail-panel="xbox"]')).toContainText("Sin información de Game Pass registrada");
   await tabs.nth(1).click();
   await expect(page.locator('[data-detail-panel="info"]')).toBeVisible();
 });
