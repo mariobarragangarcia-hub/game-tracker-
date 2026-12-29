@@ -1565,7 +1565,7 @@ function renderIGDBPreview() {
  const root=$("#igdb-bulk-preview");
  if(!root)return;
  const totalChanges=bulkIGDBPreview.reduce((sum,item)=>sum+item.changes.length,0);
- const checked=root.querySelectorAll("[data-igdb-preview-field]:checked").length;
+ const checked=bulkIGDBPreview.reduce((sum,item)=>sum+item.changes.filter(change=>change.selected).length,0);
  const cards=bulkIGDBPreview.map(item=>'<section class="igdb-preview-game"><h4>'+esc(item.title)+'</h4>'+item.changes.map(change=>'<label class="igdb-preview-field"><input type="checkbox" data-igdb-preview-game="'+esc(item.gameId)+'" data-igdb-preview-field="'+esc(change.field)+'" '+(change.selected?'checked':'')+'><span><b>'+esc(change.label)+'</b><small><span class="igdb-preview-before">Actual: '+esc(igdbPreviewText(change.before))+'</span><span class="igdb-preview-after">IGDB: '+esc(igdbPreviewText(change.after))+'</span></small></span></label>').join("")+'</section>').join("");
  root.innerHTML='<div class="igdb-preview-heading"><div><h3>Revisión de cambios</h3><p class="field-help">'+bulkIGDBPreview.length+' juegos con cambios · '+totalChanges+' campos detectados · '+checked+' campos seleccionados. Desmarca cualquier dato que quieras conservar.</p></div></div>'+
  (cards||'<p class="muted-note">No se han encontrado cambios para aplicar.</p>')+
@@ -2046,8 +2046,8 @@ document.addEventListener("click", async (event) => {
   }
   if (event.target.closest("#add")) form();
   if (event.target.closest("#close") || event.target.closest("#cancel")) $("#dlg").close();
-  if(event.target.closest("#igdb-bulk-select-visible")){igdbBulkFilteredGames().forEach(game=>bulkIGDBSelectedIds.add(game.id));bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
-  if(event.target.closest("#igdb-bulk-clear-selection")){bulkIGDBSelectedIds.clear();bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
+  if(event.target.closest("#igdb-bulk-select-visible")){if(bulkIGDBPreview.length)discardIGDBPreview();igdbBulkFilteredGames().forEach(game=>bulkIGDBSelectedIds.add(game.id));bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
+  if(event.target.closest("#igdb-bulk-clear-selection")){if(bulkIGDBPreview.length)discardIGDBPreview();bulkIGDBSelectedIds.clear();bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
   if(event.target.closest("#igdb-bulk-start")){await refreshIGDBLibrary();return;}
   if(event.target.closest("#igdb-bulk-apply")){await applyIGDBPreview();return;}
   if(event.target.closest("#igdb-bulk-discard")){discardIGDBPreview();return;}
@@ -2144,8 +2144,8 @@ document.addEventListener("input", event => {
 });
 
 document.addEventListener("change", event => {
- if(event.target.matches("[data-igdb-bulk-game]")){if(event.target.checked)bulkIGDBSelectedIds.add(event.target.dataset.igdbBulkGame);else bulkIGDBSelectedIds.delete(event.target.dataset.igdbBulkGame);bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
- if(event.target.matches("[data-igdb-preview-field]")){renderIGDBPreview();return;}
+ if(event.target.matches("[data-igdb-bulk-game]")){if(bulkIGDBPreview.length)discardIGDBPreview();if(event.target.checked)bulkIGDBSelectedIds.add(event.target.dataset.igdbBulkGame);else bulkIGDBSelectedIds.delete(event.target.dataset.igdbBulkGame);bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
+ if(event.target.matches("[data-igdb-preview-field]")){const item=bulkIGDBPreview.find(entry=>entry.gameId===event.target.dataset.igdbPreviewGame);const change=item?.changes.find(entry=>entry.field===event.target.dataset.igdbPreviewField);if(change)change.selected=event.target.checked;renderIGDBPreview();return;}
  if(["igdb-bulk-filter-status","igdb-bulk-filter-platform","igdb-bulk-filter-genre"].includes(event.target.id)){renderIGDBBulkSelection();return;}
 });
 document.addEventListener("input", event => {
