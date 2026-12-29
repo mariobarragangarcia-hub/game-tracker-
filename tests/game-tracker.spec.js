@@ -1764,7 +1764,7 @@ test("Partida aparece como primera pestaña y se abre por defecto", async ({ pag
   await tabs.nth(5).click();
   await expect(page.locator('[data-detail-panel="xbox"]')).toContainText("todavía no está conectada");
   await tabs.nth(1).click();
-  await expect(page.locator('[data-detail-panel="igdb"]')).toBeVisible();
+  await expect(page.locator('[data-detail-panel="info"]')).toBeVisible();
 });
 
 
