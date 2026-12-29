@@ -2896,6 +2896,8 @@ test("permite crear, finalizar y reabrir notas con estado y migrar objetivos ant
   const note = saved.noteEntries.find(item => item.title === "Vencer al jefe");
   expect(note.status).toBe("completed");
   expect(note.completedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(saved.objectives).toEqual([{ id: "old-objective", title: "Objetivo migrado", done: false }]);
+  expect(saved.notes).toBe("Texto personal antiguo");
   await page.locator('[data-note-toggle="' + note.id + '"]').click();
   const reopened = await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => { const r=indexedDB.open("gt-db");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error); });
