@@ -360,6 +360,7 @@ async function init() {
       ? { games: source, added: 0 }
       : mergeStarterGames(source);
     games = merged.games;
+    games.forEach(migrateStructuredNotes);
     let savedCatalogs = useLocalSnapshot ? localSnapshot.catalogs : savedSettings?.catalogs;
     if (!savedCatalogs) { try { savedCatalogs = JSON.parse(localStorage.getItem("gt-catalogs") || "null"); } catch {} }
     try {
@@ -624,6 +625,66 @@ async function clearAllData(){
  games=[];catalogs=mergeCatalogs(null);rankings=[];dataCleared=true;
  try{await save();await saveSettings();try{localStorage.setItem("gt-data-cleared","true");localStorage.removeItem("gt-games");localStorage.removeItem("gt-catalogs");localStorage.removeItem("gt-rankings");}catch{}names=Object.fromEntries(catalogItems("statuses",true).map(item=>[item.id,item.label]));render();showMessage("Se han borrado todos los datos de este dispositivo.");}
  catch(error){games=previous.games;catalogs=previous.catalogs;rankings=previous.rankings;dataCleared=previous.dataCleared;showMessage("No se pudieron borrar los datos: "+error.message);}
+}
+const NOTE_TYPES = [
+  { id: "objective", label: "Objetivo", hasStatus: true },
+  { id: "personal", label: "Nota personal", hasStatus: false },
+  { id: "strategy", label: "Estrategia", hasStatus: false },
+  { id: "collectible", label: "Coleccionables", hasStatus: true },
+  { id: "reference", label: "Guía / referencia", hasStatus: false }
+];
+function localDateISO(date = new Date()) {
+  const year = date.getFullYear(), month = String(date.getMonth() + 1).padStart(2, "0"), day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
+}
+function applyBusinessRules(game) {
+  const progress = game.progress == null || game.progress === "" ? null : Number(game.progress);
+  if (progress != null && Number.isFinite(progress) && progress > 0 && !game.startedAt) game.startedAt = localDateISO();
+  if (game.status === "playing" && !game.startedAt) game.startedAt = localDateISO();
+  if (progress === 100) game.status = "completed";
+  if (game.status === "completed" && !game.completedAt) game.completedAt = localDateISO();
+  return game;
+}
+function validateGameDates(game) {
+  return !(game.startedAt && game.completedAt && game.startedAt > game.completedAt);
+}
+function normalizeNote(note) {
+  if (!note || typeof note !== "object" || Array.isArray(note)) return null;
+  const type = NOTE_TYPES.some(item => item.id === note.type) ? note.type : "personal";
+  const config = NOTE_TYPES.find(item => item.id === type);
+  const title = String(note.title || "").trim(), text = String(note.text || "").trim();
+  if (!title && !text) return null;
+  const normalized = { id: String(note.id || crypto.randomUUID()), type, title, text };
+  if (config.hasStatus) {
+    normalized.status = note.status === "completed" || note.status === "done" ? "completed" : "pending";
+    if (normalized.status === "completed") normalized.completedAt = note.completedAt || localDateISO();
+    else if (note.completedAt) normalized.completedAt = note.completedAt;
+  }
+  return normalized;
+}
+function migrateStructuredNotes(game) {
+  if (Array.isArray(game.noteEntries)) {
+    game.noteEntries = game.noteEntries.map(normalizeNote).filter(Boolean);
+    return;
+  }
+  const entries = [];
+  asList(game.objectives).forEach(item => {
+    const title = typeof item === "string" ? item : item?.title;
+    if (title) entries.push(normalizeNote({ id: item?.id, type: "objective", title, text: "", status: item?.done ? "completed" : "pending" }));
+  });
+  if (typeof game.notes === "string" && game.notes.trim()) entries.push(normalizeNote({ type: "personal", title: "Nota personal", text: game.notes.trim() }));
+  game.noteEntries = entries.filter(Boolean);
+}
+function renderNoteItems(game) {
+  const notes = Array.isArray(game.noteEntries) ? game.noteEntries : [];
+  return notes.length ? '<div class="structured-note-list">' + notes.map(note => {
+    const config = NOTE_TYPES.find(item => item.id === note.type) || NOTE_TYPES[1];
+    return '<article class="structured-note" data-note-id="' + esc(note.id) + '"><div class="structured-note-heading"><div><small>' + esc(config.label) + '</small><h4>' + esc(note.title) + '</h4></div>' + (config.hasStatus ? '<span class="note-status ' + esc(note.status || "pending") + '">' + (note.status === "completed" ? "Finalizado" : "Pendiente") + '</span>' : '') + '</div>' + (note.text ? '<p>' + esc(note.text) + '</p>' : '') + '<div class="structured-note-actions">' + (config.hasStatus ? '<button type="button" class="small" data-note-toggle="' + esc(note.id) + '">' + (note.status === "completed" ? "Reabrir" : "Finalizar") + '</button>' : '') + '<button type="button" class="small" data-note-edit="' + esc(note.id) + '">Editar</button><button type="button" class="small" data-note-delete="' + esc(note.id) + '">Eliminar</button></div></article>';
+  }).join("") + '</div>' : '<p class="empty">Todavía no hay notas. Añade la primera.</p>';
+}
+function noteEditorMarkup(note = {}) {
+  const config = NOTE_TYPES.find(item => item.id === note.type) || NOTE_TYPES[1];
+  return '<form id="structured-note-form" class="structured-note-form"><input type="hidden" id="structured-note-id" value="' + esc(note.id || "") + '"><label>Tipo<select id="structured-note-type">' + NOTE_TYPES.map(item => '<option value="' + item.id + '" ' + (item.id === config.id ? "selected" : "") + '>' + esc(item.label) + '</option>').join("") + '</select></label><label>Título<input id="structured-note-title" maxlength="120" required value="' + esc(note.title || "") + '"></label><label>Texto<textarea id="structured-note-text" rows="4" maxlength="4000">' + esc(note.text || "") + '</textarea></label><label id="structured-note-status-wrap" ' + (config.hasStatus ? "" : "hidden") + '>Estado<select id="structured-note-status"><option value="pending" ' + (note.status !== "completed" ? "selected" : "") + '>Pendiente</option><option value="completed" ' + (note.status === "completed" ? "selected" : "") + '>Finalizado</option></select></label><div class="actions"><button type="button" class="secondary" data-note-cancel>Cancelar</button><button type="submit" class="primary">Guardar nota</button></div></form>';
 }
 function parseObjectives(value, previous = []) {
   return String(value || "").split("\n").map(line => line.trim()).filter(Boolean).map(line => {
