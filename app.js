@@ -1179,8 +1179,7 @@ function igdbBulkPanel() {
  '<div class="igdb-bulk-filters"><label>Estado<select id="igdb-bulk-filter-status">'+igdbBulkFilterOptions("statuses","Todos los estados")+'</select></label><label>Plataforma<select id="igdb-bulk-filter-platform">'+igdbBulkFilterOptions("platforms","Todas las plataformas")+'</select></label><label>Género<select id="igdb-bulk-filter-genre">'+igdbBulkFilterOptions("genres","Todos los géneros")+'</select></label><label>Buscar juego o estudio<input id="igdb-bulk-filter-query" type="search" maxlength="100" placeholder="Título, desarrolladora o compañía"></label></div>'+
  '<div class="igdb-bulk-selection-toolbar"><span id="igdb-bulk-selection-count" class="muted-note">'+selectedCount+' seleccionados · '+visible.length+' visibles</span><div class="toolbar"><button type="button" class="secondary" id="igdb-bulk-select-visible" '+(visible.length?'':'disabled')+'>Seleccionar visibles</button><button type="button" class="secondary" id="igdb-bulk-clear-selection" '+(selectedCount?'':'disabled')+'>Limpiar selección</button></div></div><div id="igdb-bulk-games-list" class="igdb-bulk-games-list" aria-label="Juegos disponibles para actualizar">'+visible.map(game=>'<label class="igdb-bulk-game"><input type="checkbox" data-igdb-bulk-game="'+esc(game.id)+'" '+(bulkIGDBSelectedIds.has(game.id)?"checked":"")+'><span><b>'+esc(game.title)+'</b><small>'+esc([names[game.status]||game.status||"Sin estado",game.platform||"Sin plataforma",asList(game.genres).join(", ")].filter(Boolean).join(" · "))+'</small></span></label>').join("")+'</div>'+
  '<div class="bulk-update-mode"><label>Modo de actualización<select id="bulk-update-mode"><option value="igdb">Actualizar datos online desde IGDB</option><option value="manual">Cambiar un campo manualmente</option></select></label></div>'+
- '<div id="bulk-update-igdb-panel"><p class="field-help">IGDB actualizará metadatos online: portada, desarrolladora, compañía, distribuidora, lanzamiento, géneros, plataformas, sinopsis y valoraciones. Se conservan tus datos personales de partida. Solo se aplican coincidencias exactas de título o ID IGDB; los campos que IGDB no devuelva no se borran.</p><div class="toolbar"><button class="primary" id="igdb-bulk-start" '+(selectedCount?'':'disabled')+'>Actualizar seleccionados desde IGDB</button><button class="secondary" id="igdb-bulk-cancel" hidden>Cancelar</button></div><p id="igdb-bulk-progress" class="search-status" role="status" aria-live="polite">Marca uno o varios juegos para iniciar la actualización.</p></div>'+
- '<div id="bulk-update-manual-panel" hidden><div class="bulk-edit-target"><label>Campo que quieres cambiar<select id="bulk-edit-field">'+fields+'</select></label><label>Nuevo valor<span id="bulk-edit-value-wrap">'+bulkEditValueControl("status")+'</span></label></div><div id="bulk-edit-array-operation-wrap" class="bulk-edit-target" hidden><label>Operación sobre la lista<select id="bulk-edit-array-operation"><option value="replace">Sustituir la lista completa</option><option value="add">Añadir este valor</option><option value="remove">Quitar este valor</option></select></label></div><div class="toolbar"><button type="button" class="secondary" id="bulk-edit-preview">Vista previa</button><button type="button" class="primary" id="bulk-edit-apply" disabled>Aplicar cambios</button></div><div id="bulk-edit-preview-result" class="bulk-edit-preview" hidden aria-live="polite"></div><p class="field-help">Solo se modifica el campo elegido. En géneros y plataformas puedes sustituir la lista, añadir un valor o quitarlo. En los demás campos se reemplaza el valor existente. La operación afecta exclusivamente a los juegos marcados.</p></div></section>';
+ '<div id="bulk-update-igdb-panel"><p class="field-help">Primero se consultarán los juegos seleccionados y se mostrará una comparación campo por campo. No se guardará ningún cambio hasta que lo confirmes. Tus datos personales (estado, plataforma jugada, valoración, horas, progreso, dificultad, fechas, objetivos y notas) nunca se incluyen en esta actualización.</p><div class="toolbar"><button class="primary" id="igdb-bulk-start" '+(selectedCount?'':'disabled')+'>Consultar seleccionados y preparar vista previa</button><button class="secondary" id="igdb-bulk-cancel" hidden>Cancelar consulta</button></div><p id="igdb-bulk-progress" class="search-status" role="status" aria-live="polite">Marca uno o varios juegos para consultar IGDB.</p><div id="igdb-bulk-preview" class="igdb-bulk-preview" hidden aria-live="polite"></div></div><div id="bulk-update-manual-panel" hidden><div class="bulk-edit-target"><label>Campo que quieres cambiar<select id="bulk-edit-field">'+fields+'</select></label><label>Nuevo valor<span id="bulk-edit-value-wrap">'+bulkEditValueControl("status")+'</span></label></div><div id="bulk-edit-array-operation-wrap" class="bulk-edit-target" hidden><label>Operación sobre la lista<select id="bulk-edit-array-operation"><option value="replace">Sustituir la lista completa</option><option value="add">Añadir este valor</option><option value="remove">Quitar este valor</option></select></label></div><div class="toolbar"><button type="button" class="secondary" id="bulk-edit-preview">Vista previa</button><button type="button" class="primary" id="bulk-edit-apply" disabled>Aplicar cambios</button></div><div id="bulk-edit-preview-result" class="bulk-edit-preview" hidden aria-live="polite"></div><p class="field-help">Solo se modifica el campo elegido. En géneros y plataformas puedes sustituir la lista, añadir un valor o quitarlo. En los demás campos se reemplaza el valor existente. La operación afecta exclusivamente a los juegos marcados.</p></div></section>';
 }
 const ADMIN_SECTION_ORDER_KEY="gt-admin-section-order";
 
@@ -1486,6 +1485,8 @@ function administration(){
 }
 let bulkIGDBCancelled = false;
 let bulkIGDBSelectedIds = new Set();
+let bulkIGDBPreview = [];
+let bulkIGDBPreviewStats = { requested: 0, notFound: 0, errors: 0 };
 function normalizeIGDBTitle(value) {
  return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
 }
@@ -1545,23 +1546,46 @@ function mergeIGDBMetadata(existing, online) {
  updated.updatedAt=new Date().toISOString();
  return updated;
 }
+const IGDB_PREVIEW_FIELDS = [
+ ["igdbId","Identificador IGDB"],["developer","Desarrolladora"],["companies","Compañías relacionadas"],["company","Compañía (compatibilidad)"],["publisher","Distribuidora"],
+ ["releaseYear","Año de lanzamiento"],["releaseDate","Fecha de lanzamiento"],["cover","Portada"],["summary","Sinopsis original"],["summaryOriginal","Sinopsis original (copia)"],
+ ["summaryEs","Sinopsis traducida"],["summaryTranslatedFrom","Origen de la traducción"],["storyline","Argumento"],["igdbRating","Valoración IGDB"],["igdbRatingCount","Votos IGDB"],
+ ["aggregatedRating","Valoración agregada"],["aggregatedRatingCount","Votos de valoración agregada"],["totalRating","Valoración total"],["totalRatingCount","Votos de valoración total"],
+ ["franchise","Franquicia"],["gameSeries","Saga"],["gameModes","Modos de juego"],["themes","Temas"],["playerPerspectives","Perspectivas"],["platforms","Plataformas compatibles"],
+ ["ageRatings","Clasificación por edades"],["videos","Vídeos"],["websites","Sitios web"],["gameEngines","Motores gráficos"],["keywords","Palabras clave"],
+ ["gameType","Tipo de juego"],["gameStatus","Estado de publicación IGDB"],["igdbGenres","Géneros originales IGDB"],["genres","Géneros de la ficha"],["genresCustomized","Géneros personalizados"]
+];
+function igdbPreviewText(value) {
+ if(value===undefined||value===null||value==="")return "—";
+ if(Array.isArray(value))return value.length?value.map(item=>typeof item==="object"?JSON.stringify(item):String(item)).join(", "):"—";
+ if(typeof value==="object")return JSON.stringify(value);
+ return String(value);
+}
+function renderIGDBPreview() {
+ const root=$("#igdb-bulk-preview");
+ if(!root)return;
+ const totalChanges=bulkIGDBPreview.reduce((sum,item)=>sum+item.changes.length,0);
+ const checked=root.querySelectorAll("[data-igdb-preview-field]:checked").length;
+ const cards=bulkIGDBPreview.map(item=>'<section class="igdb-preview-game"><h4>'+esc(item.title)+'</h4>'+item.changes.map(change=>'<label class="igdb-preview-field"><input type="checkbox" data-igdb-preview-game="'+esc(item.gameId)+'" data-igdb-preview-field="'+esc(change.field)+'" '+(change.selected?'checked':'')+'><span><b>'+esc(change.label)+'</b><small><span class="igdb-preview-before">Actual: '+esc(igdbPreviewText(change.before))+'</span><span class="igdb-preview-after">IGDB: '+esc(igdbPreviewText(change.after))+'</span></small></span></label>').join("")+'</section>').join("");
+ root.innerHTML='<div class="igdb-preview-heading"><div><h3>Revisión de cambios</h3><p class="field-help">'+bulkIGDBPreview.length+' juegos con cambios · '+totalChanges+' campos detectados · '+checked+' campos seleccionados. Desmarca cualquier dato que quieras conservar.</p></div></div>'+
+ (cards||'<p class="muted-note">No se han encontrado cambios para aplicar.</p>')+
+ '<div class="toolbar"><button type="button" class="primary" id="igdb-bulk-apply" '+(checked?'':'disabled')+'>Aplicar campos seleccionados ('+checked+')</button><button type="button" class="secondary" id="igdb-bulk-discard">Descartar vista previa</button></div>';
+ root.hidden=false;
+}
 async function refreshIGDBLibrary() {
- const button=$("#igdb-bulk-start"),cancel=$("#igdb-bulk-cancel"),progress=$("#igdb-bulk-progress");
+ const button=$("#igdb-bulk-start"),cancel=$("#igdb-bulk-cancel"),progress=$("#igdb-bulk-progress"),root=$("#igdb-bulk-preview");
  if(!button||button.disabled)return;
  const eligible=games.filter(game=>bulkIGDBSelectedIds.has(game.id)&&String(game.title||"").trim());
- if(!eligible.length){renderIGDBBulkSelection();return showMessage("Selecciona al menos un juego para actualizar.");}
- const preview=eligible.slice(0,8).map(game=>game.title).join(", ")+(eligible.length>8?" y "+(eligible.length-8)+" más":"");
- if(!confirm("Se consultarán exclusivamente "+eligible.length+" juegos seleccionados en IGDB: "+preview+". Se actualizarán metadatos online, sin modificar tus datos de partida. ¿Continuar?"))return;
- bulkIGDBCancelled=false;
- button.disabled=true;button.textContent="Actualizando…";cancel.hidden=false;
- let processed=0,updatedCount=0,notFound=0,errors=0;
- let working=games.map(game=>({...game}));
- let committed=games;
+ if(!eligible.length){renderIGDBBulkSelection();return showMessage("Selecciona al menos un juego para consultar.");}
+ bulkIGDBCancelled=false;bulkIGDBPreview=[];bulkIGDBPreviewStats={requested:eligible.length,notFound:0,errors:0};
+ if(root){root.hidden=true;root.replaceChildren();}
+ button.disabled=true;button.textContent="Consultando…";cancel.hidden=false;
+ let processed=0;
  try{
   for(const game of eligible){
    if(bulkIGDBCancelled)break;
    processed++;
-   progress.textContent="Consultando "+processed+" de "+eligible.length+" seleccionados: "+game.title;
+   progress.textContent="Consultando "+processed+" de "+eligible.length+": "+game.title;
    try{
     const response=await fetch(IGDB_API_URL+"/search?q="+encodeURIComponent(game.title),{headers:{"Accept":"application/json"}});
     const data=await response.json();
@@ -1570,42 +1594,71 @@ async function refreshIGDBLibrary() {
     const match=game.igdbId
       ?results.find(item=>String(item.igdbId)===String(game.igdbId))
       :results.find(item=>normalizeIGDBTitle(item.title)===normalizeIGDBTitle(game.title));
-    if(!match){notFound++;continue;}
-    const index=working.findIndex(item=>item.id===game.id);
-    if(index<0)continue;
-    working[index]=mergeIGDBMetadata(working[index],match);
-    updatedCount++;
-    for(const genre of asList(match.genres)){
-     if(!catalogItems("genres",true).some(item=>item.label.toLocaleLowerCase("es")===String(genre).toLocaleLowerCase("es")))
-      catalogs.genres.push({id:String(genre),label:String(genre),active:true});
-    }
-   }catch(error){errors++;console.warn("No se pudo actualizar desde IGDB:",game.title,error);}
-   if(processed%8===0){
-    games=working;
-    await save();
-    committed=working.map(item=>({...item}));
-   }
-   if(processed<eligible.length&&!bulkIGDBCancelled)await new Promise(resolve=>setTimeout(resolve,250));
+    if(!match){bulkIGDBPreviewStats.notFound++;continue;}
+    const candidate=mergeIGDBMetadata(game,match);
+    const changes=IGDB_PREVIEW_FIELDS.map(([field,label])=>{
+      const before=game[field],after=candidate[field];
+      if(JSON.stringify(before??null)===JSON.stringify(after??null))return null;
+      return {field,label,before:before===undefined?null:JSON.parse(JSON.stringify(before)),after:after===undefined?null:JSON.parse(JSON.stringify(after)),selected:true};
+    }).filter(Boolean);
+    if(changes.length)bulkIGDBPreview.push({gameId:game.id,title:game.title,changes});
+   }catch(error){bulkIGDBPreviewStats.errors++;console.warn("No se pudo consultar IGDB:",game.title,error);}
+   if(processed<eligible.length&&!bulkIGDBCancelled)await new Promise(resolve=>setTimeout(resolve,200));
   }
-  games=working;
-  syncLegacyCatalogs();
-  await saveSnapshot();
-  committed=working.map(item=>({...item}));
-  const stopped=bulkIGDBCancelled?" · cancelada por el usuario":"";
-  const finalMessage="Proceso finalizado: "+processed+" de "+eligible.length+" consultados. "+updatedCount+" actualizados, "+notFound+" sin coincidencia y "+errors+" errores."+ (bulkIGDBCancelled?" Se guardaron los cambios completados.":"");
-  render();
-  if($("#igdb-bulk-progress"))$("#igdb-bulk-progress").textContent=finalMessage;
-  showMessage("Actualización IGDB: "+updatedCount+" actualizadas, "+notFound+" sin coincidencia y "+errors+" errores"+stopped+".");
+  renderIGDBPreview();
+  const stopped=bulkIGDBCancelled?" Consulta cancelada.":"";
+  progress.textContent="Consulta terminada: "+processed+" de "+eligible.length+". "+bulkIGDBPreview.length+" juegos con cambios, "+bulkIGDBPreviewStats.notFound+" sin coincidencia y "+bulkIGDBPreviewStats.errors+" errores."+stopped+" Revisa los campos antes de aplicarlos.";
+  if(!bulkIGDBPreview.length)showMessage("No hay cambios IGDB para revisar. "+bulkIGDBPreviewStats.notFound+" sin coincidencia; "+bulkIGDBPreviewStats.errors+" errores.");
  }catch(error){
-  games=committed;
-  try{await save();}catch(saveError){console.error("No se pudo guardar el último lote confirmado.",saveError);}
-  progress.textContent="Proceso detenido. Se han conservado los lotes guardados. "+error.message;
-  showMessage("La actualización se detuvo: "+error.message);
+  progress.textContent="No se pudo preparar la vista previa: "+error.message;
+  showMessage("Error al consultar IGDB: "+error.message);
  }finally{
   bulkIGDBCancelled=false;
-  if($("#igdb-bulk-start")){$("#igdb-bulk-start").disabled=false;$("#igdb-bulk-start").textContent="Actualizar seleccionados desde IGDB";}
+  if($("#igdb-bulk-start")){$("#igdb-bulk-start").disabled=false;$("#igdb-bulk-start").textContent="Consultar seleccionados y preparar vista previa";}
   if($("#igdb-bulk-cancel"))$("#igdb-bulk-cancel").hidden=true;
  }
+}
+async function applyIGDBPreview() {
+ const root=$("#igdb-bulk-preview");
+ if(!root)return;
+ const selected=[...root.querySelectorAll("[data-igdb-preview-field]:checked")];
+ if(!selected.length)return showMessage("No has seleccionado ningún campo para aplicar.");
+ const accepted=new Map();
+ for(const checkbox of selected){
+  const gameId=checkbox.dataset.igdbPreviewGame,field=checkbox.dataset.igdbPreviewField;
+  const preview=bulkIGDBPreview.find(item=>item.gameId===gameId);
+  const change=preview?.changes.find(item=>item.field===field);
+  if(!change)continue;
+  if(!accepted.has(gameId))accepted.set(gameId,{});
+  accepted.get(gameId)[field]=change.after;
+ }
+ const previous=games;
+ const working=games.map(game=>{
+  const changes=accepted.get(game.id);
+  if(!changes)return game;
+  return {...game,...changes,updatedAt:new Date().toISOString()};
+ });
+ try{
+  games=working;
+  await save();
+  await saveSnapshot();
+  const updated=accepted.size,fields=selected.length;
+  bulkIGDBPreview=[];bulkIGDBPreviewStats={requested:0,notFound:0,errors:0};
+  render();
+  showMessage("Actualización IGDB aplicada: "+updated+" juegos y "+fields+" campos aceptados. Los campos desmarcados se conservaron.");
+ }catch(error){
+  games=previous;
+  try{await save();}catch(rollbackError){console.error("No se pudo revertir la actualización IGDB.",rollbackError);}
+  showMessage("No se pudo guardar la actualización IGDB: "+error.message+". Se han conservado los datos anteriores.");
+ }
+}
+function discardIGDBPreview() {
+ bulkIGDBPreview=[];
+ bulkIGDBPreviewStats={requested:0,notFound:0,errors:0};
+ const root=$("#igdb-bulk-preview");
+ if(root){root.hidden=true;root.replaceChildren();}
+ const progress=$("#igdb-bulk-progress");
+ if(progress)progress.textContent="Vista previa descartada. No se ha modificado ningún juego.";
 }
 async function catalogAction(action,key,id) {
  if(["developers","companies","publishers"].includes(key))return showMessage("Este dato procede de IGDB y no se administra como catálogo personal.");
@@ -1996,6 +2049,8 @@ document.addEventListener("click", async (event) => {
   if(event.target.closest("#igdb-bulk-select-visible")){igdbBulkFilteredGames().forEach(game=>bulkIGDBSelectedIds.add(game.id));bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
   if(event.target.closest("#igdb-bulk-clear-selection")){bulkIGDBSelectedIds.clear();bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
   if(event.target.closest("#igdb-bulk-start")){await refreshIGDBLibrary();return;}
+  if(event.target.closest("#igdb-bulk-apply")){await applyIGDBPreview();return;}
+  if(event.target.closest("#igdb-bulk-discard")){discardIGDBPreview();return;}
   if(event.target.closest("#igdb-bulk-cancel")){bulkIGDBCancelled=true;event.target.disabled=true;event.target.textContent="Cancelando…";return;}
   const maintenance=event.target.closest("[data-maintenance]");
   if(maintenance){if(maintenance.dataset.maintenance==="images")await removeEmbeddedImages();else if(maintenance.dataset.maintenance==="cache")await clearAppCache();else if(maintenance.dataset.maintenance==="all")await clearAllData();return;}
@@ -2090,6 +2145,7 @@ document.addEventListener("input", event => {
 
 document.addEventListener("change", event => {
  if(event.target.matches("[data-igdb-bulk-game]")){if(event.target.checked)bulkIGDBSelectedIds.add(event.target.dataset.igdbBulkGame);else bulkIGDBSelectedIds.delete(event.target.dataset.igdbBulkGame);bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
+ if(event.target.matches("[data-igdb-preview-field]")){renderIGDBPreview();return;}
  if(["igdb-bulk-filter-status","igdb-bulk-filter-platform","igdb-bulk-filter-genre"].includes(event.target.id)){renderIGDBBulkSelection();return;}
 });
 document.addEventListener("input", event => {
