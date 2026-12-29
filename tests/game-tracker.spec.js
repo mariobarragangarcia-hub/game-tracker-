@@ -2697,3 +2697,76 @@ test("la actualización IGDB no sustituye una portada existente y permite cargar
   expect(result.local.cover).toBe("https://example.com/manual-cover.jpg");
   expect(result.missing.cover).toBe("https://example.com/igdb-cover.jpg");
 });
+
+
+test("incluye Sin asignar en todas las distribuciones estadísticas y permite filtrar esos juegos", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con datos personales vacíos");
+  await page.locator("#status").selectOption("completed");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.locator('button[data-view="statistics"]').click();
+  for (const key of ["genres", "companies", "developers", "publishers", "played-platforms", "supported-platforms", "difficulties", "completed-years", "ratings"]) {
+    const panel = page.locator('[data-stat-panel="' + key + '"]');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('[data-stat-value="Sin asignar"]')).toBeVisible();
+  }
+  await page.locator('[data-stat-panel="genres"] [data-stat-value="Sin asignar"]').click();
+  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+  await expect(page.locator("#list .game-card")).toHaveCount(1);
+  await expect(page.locator("#list .game-card")).toContainText("Juego con datos personales vacíos");
+});
+
+test("el deslizador de horas sincroniza el campo numérico y conserva valores históricos superiores a 150", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego con muchas horas");
+  await page.locator("#hours").fill("175");
+  await expect(page.locator("#hours-slider")).toHaveValue("150");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".game-card", { hasText: "Juego con muchas horas" }).click();
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await expect(page.locator("#hours")).toHaveValue("175");
+  await expect(page.locator("#hours-slider")).toHaveValue("150");
+  await page.locator("#hours-slider").evaluate(el => {
+    el.value = "80";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page.locator("#hours")).toHaveValue("80");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator(".game-card", { hasText: "Juego con muchas horas" }).locator(".hours-value")).toContainText("80.0 h");
+});
+
+test("eliminar ranking usa un icono accesible y conserva la confirmación", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Rankings/ }).click();
+  await page.locator("#ranking-name").fill("Ranking para borrar");
+  await page.locator("#ranking-mode").selectOption("manual");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+  const ranking = page.locator(".ranking-card", { hasText: "Ranking para borrar" });
+  const remove = ranking.locator("[data-ranking-delete]");
+  await expect(remove).toHaveAttribute("aria-label", "Eliminar ranking Ranking para borrar");
+  await expect(remove.locator("svg")).toHaveCount(1);
+  page.once("dialog", dialog => dialog.accept());
+  await remove.click();
+  await expect(page.locator(".ranking-card", { hasText: "Ranking para borrar" })).toHaveCount(0);
+});
+
+test("las fechas de inicio y finalización no desbordan el formulario en móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  const group = page.locator(".form-date-group");
+  await expect(group).toBeVisible();
+  const dimensions = await group.evaluate(el => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+    right: el.getBoundingClientRect().right,
+    inputRights: [...el.querySelectorAll('input[type="date"]')].map(input => input.getBoundingClientRect().right)
+  }));
+  expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+  expect(dimensions.inputRights.every(right => right <= dimensions.right + 1)).toBeTruthy();
+});
