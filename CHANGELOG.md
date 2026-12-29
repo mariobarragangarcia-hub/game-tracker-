@@ -164,4 +164,4 @@ A partir de ahora, cada entrega funcional debe:
 - Se incorporan acciones para crear, editar, eliminar, finalizar y reabrir notas.
 - La migración convierte los objetivos y notas personales existentes a notas estructuradas sin eliminar los campos heredados.
 - Se actualiza la caché PWA y se añaden pruebas automatizadas de reglas, notas y compatibilidad.
-- **Estado:** implementado y validado en PR #78. CI completo: 112/112 pruebas superadas, incluido Chromium, pruebas móviles, Service Worker, mapeo de metadatos IGDB del Worker y validación JavaScript. Pendiente de integración en `main` y confirmación de publicación.
+- **Estado:** PR #78 fusionada en `main` (commit `34c90ec763e52cd5da28d8086e0da2d3b909295a`). CI completo: 112/112 pruebas superadas, incluido Chromium, pruebas móviles, Service Worker, mapeo de metadatos IGDB del Worker y validación JavaScript. Despliegue de GitHub Pages completado correctamente: https://mariobarragangarcia-hub.github.io/game-tracker/.
