@@ -150,7 +150,7 @@ test("ordena alfabéticamente los listados de Administración y las opciones de 
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
 
-  const catalogKeys = ["statuses", "platforms", "genres", "developers", "companies", "publishers", "difficulties", "tags"];
+  const catalogKeys = ["statuses", "platforms", "genres", "difficulties", "tags"];
   for (const key of catalogKeys) {
     const section = page.locator('[data-catalog-section="' + key + '"]');
     await section.locator("summary").click();
@@ -1081,7 +1081,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     await new Promise((resolve, reject) => {
       const tx = db.transaction("games", "readwrite"); const store = tx.objectStore("games"); store.clear();
-      store.put({ id: "bulk-test", igdbId: "12345", title: "Hollow Knight", status: "playing", platform: "Xbox Series S", rating: 9.5, hours: 42, progress: 77, difficulty: "hard", startedAt: "2026-02-01", completedAt: "", notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }], gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"] });
+      store.put({ id: "bulk-test", igdbId: "12345", title: "Hollow Knight", status: "playing", platform: "Xbox Series S", rating: 9.5, hours: 42, progress: 77, difficulty: "hard", startedAt: "2026-02-01", completedAt: "", notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }], gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"], genresCustomized: true, summaryEs: "Traducción local", summaryTranslatedFrom: "Sinopsis antigua" });
       store.put({ id: "not-selected", title: "Juego no seleccionado", status: "completed", platform: "PC", genres: ["RPG"], developer: "Otro estudio" });
       tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
     }); db.close();
@@ -1100,15 +1100,26 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("1 seleccionados · 1 visibles");
   await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
   await expect(page.locator("#igdb-bulk-start")).toBeEnabled();
-  page.on("dialog", dialog => dialog.accept());
   await page.locator("#igdb-bulk-start").click();
-  await expect(page.locator("#igdb-bulk-progress")).toContainText("1 de 1 consultados", { timeout: 15000 });
-  await expect(page.locator("#igdb-bulk-progress")).toContainText("1 actualizados");
+  await expect(page.locator("#igdb-bulk-preview")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Desarrolladora");
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Sinopsis original");
+  await expect(page.locator("#igdb-bulk-preview")).not.toContainText("Mi análisis personal");
+  await expect(page.locator("#igdb-bulk-preview")).not.toContainText("Traducción local");
   expect(requests).toBe(1);
+  const beforeApply = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const result = await new Promise((resolve, reject) => { const tx = db.transaction("games", "readonly"); const request = tx.objectStore("games").get("bulk-test"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    db.close(); return result;
+  });
+  expect(beforeApply.developer).toBe("Estudio antiguo");
+  await page.locator('[data-igdb-preview-game="bulk-test"][data-igdb-preview-field="developer"]').uncheck();
+  await page.locator("#igdb-bulk-apply").click();
+  await expect(page.locator("#app-notice")).toContainText("1 juegos y");
   await page.locator('button[data-view="library"]').click();
   await page.locator('.game-card[data-game-card="bulk-test"] .title').click();
   await page.getByRole("button", { name: "Editar ficha" }).click();
-  await expect(page.locator("#developer")).toHaveValue("Team Cherry");
+  await expect(page.locator("#developer")).toHaveValue("Estudio antiguo");
   await expect(page.locator("#company")).toHaveValue("Team Cherry");
   await expect(page.locator("#releaseYear")).toHaveValue("2017");
   await expect(page.locator("#summary")).toHaveValue("Sinopsis actualizada desde IGDB");
@@ -1138,6 +1149,15 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   });
   expect(unselectedGame).toMatchObject({ title: "Juego no seleccionado", developer: "Otro estudio" });
   expect(unselectedGame.igdbId).toBeUndefined();
+  const updatedGame = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const game = await new Promise((resolve, reject) => { const request = db.transaction("games", "readonly").objectStore("games").get("bulk-test"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    db.close(); return game;
+  });
+  expect(updatedGame.summaryEs).toBe("Traducción local");
+  expect(updatedGame.summaryTranslatedFrom).toBe("Sinopsis antigua");
+  expect(updatedGame.genres).toEqual(["Acción"]);
+  expect(updatedGame.genresCustomized).toBe(true);
 });
 
 
@@ -1161,44 +1181,27 @@ test("los filtros IGDB no seleccionan automáticamente y la selección se limita
   await expect(page.locator("#igdb-bulk-start")).toBeDisabled();
 });
 
-test("administra compañías por separado y las estadísticas las distinguen de las desarrolladoras", async ({ page }) => {
+
+test("compañías y desarrolladoras IGDB se consultan en estadísticas, no se administran como catálogos", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Administración/ }).click();
-
-  await page.locator('[data-catalog-section="companies"] summary').click();
-  page.once("dialog", dialog => dialog.accept("Compañía de prueba"));
-  await page.locator('[data-catalog-add="companies"]').click();
-  await expect(page.locator(".catalog-item", { hasText: "Compañía de prueba" })).toBeVisible();
-
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego de compañía diferenciada");
   await page.locator("#developer").fill("Estudio desarrollador");
   await page.locator("#company").fill("Compañía de prueba");
-  await expect(page.locator("#company")).toHaveAttribute("list", "company-options");
-  await expect(page.locator("#company-options option[value='Compañía de prueba']")).toHaveCount(1);
   await page.getByRole("button", { name: "Guardar juego" }).click();
-  await expect(page.locator("#app-notice")).toHaveText("Juego guardado correctamente.");
-
-  await page.reload();
-  await page.getByRole("button", { name: /Estadísticas/ }).click();
-  const companyPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
-  const developerPanel = page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
+  await page.locator('button[data-view="admin"]').click();
+  for (const key of ["developers", "companies", "publishers"]) {
+    await expect(page.locator('[data-admin-section="' + key + '"]')).toHaveCount(0);
+  }
+  await page.locator('button[data-view="statistics"]').click();
+  const companyPanel = page.locator('[data-stat-panel="companies"]');
+  const developerPanel = page.locator('[data-stat-panel="developers"]');
   await expect(companyPanel).toContainText("Compañía de prueba");
-  await expect(companyPanel).toContainText("1");
   await expect(developerPanel).toContainText("Estudio desarrollador");
   await expect(developerPanel).not.toContainText("Compañía de prueba");
-
-  await page.getByRole("button", { name: /Administración/ }).click();
-  await page.locator('[data-catalog-section="companies"] summary').click();
-  page.once("dialog", dialog => dialog.accept("Compañía renombrada"));
-  await page.locator('[data-catalog-edit="companies"]').click();
-  await expect(page.locator(".catalog-item", { hasText: "Compañía renombrada" })).toBeVisible();
-  await page.locator('button[data-view="statistics"]').click();
-  await expect(page.locator(".panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) })).toContainText("Compañía renombrada");
 });
 
-
-test("inicia los catálogos de desarrolladoras, compañías y distribuidoras con los juegos existentes", async ({ page }) => {
+test("conserva los datos IGDB heredados y los muestra en el diagnóstico sin catálogos manuales", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const confirmation = page.waitForEvent("dialog");
@@ -1216,16 +1219,32 @@ test("inicia los catálogos de desarrolladoras, compañías y distribuidoras con
   await (await confirmation).accept();
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
-
-  const developerGroup = page.locator(".catalog-panel").filter({ has: page.locator("h2", { hasText: "Desarrolladoras" }) });
-  const companyGroup = page.locator(".catalog-panel").filter({ has: page.locator("h2", { hasText: "Compañías" }) });
-  const publisherGroup = page.locator(".catalog-panel").filter({ has: page.locator("h2", { hasText: "Distribuidoras" }) });
-  await expect(developerGroup).toContainText("Estudio inicial");
-  await expect(companyGroup).toContainText("Compañía inicial");
-  await expect(publisherGroup).toContainText("Distribuidora inicial");
+  for (const key of ["developers", "companies", "publishers"]) {
+    await expect(page.locator('[data-admin-section="' + key + '"]')).toHaveCount(0);
+  }
+  await page.locator("#catalog-diagnostics-run").click();
+  const diagnostics = page.locator("#catalog-diagnostics-results");
+  await expect(diagnostics).toContainText("Desarrolladoras");
+  await expect(diagnostics).toContainText("Compañías");
+  await expect(diagnostics).toContainText("Distribuidoras");
+  const catalogs = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const settings = await new Promise((resolve, reject) => {
+      const request = db.transaction("settings", "readonly").objectStore("settings").get("main");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return settings.catalogs;
+  });
+  expect(catalogs.developers.some(item => item.label === "Estudio inicial")).toBeTruthy();
+  expect(catalogs.companies.some(item => item.label === "Compañía inicial")).toBeTruthy();
+  expect(catalogs.publishers.some(item => item.label === "Distribuidora inicial")).toBeTruthy();
 });
-
-
 test("el catálogo ofrece plataformas actuales y clásicas y normaliza alias conocidos", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
@@ -1554,7 +1573,8 @@ test("la edición manual usa la selección compartida y valida valores numérico
 });
 
 
-test("los controles de edición usan iconos accesibles y los catálogos se pueden contraer", async ({ page }) => {
+
+test("los controles de edición usan iconos accesibles y solo los catálogos personales se administran", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego de iconos de edición");
@@ -1573,22 +1593,17 @@ test("los controles de edición usan iconos accesibles y los catálogos se puede
 
   await page.locator('button[data-view="admin"]').click();
   const sections = page.locator(".catalog-accordion");
-  await expect(sections).toHaveCount(8);
+  await expect(sections).toHaveCount(5);
   const platforms = page.locator('[data-catalog-section="platforms"]');
   await expect(platforms).not.toHaveAttribute("open", "");
   await platforms.locator("summary").click();
   await expect(platforms).toHaveAttribute("open", "");
   await platforms.locator("summary").click();
   await expect(platforms).not.toHaveAttribute("open", "");
-  await page.locator('[data-catalog-section="companies"] summary').click();
-  page.once("dialog", dialog => dialog.accept("Compañía editable de prueba"));
-  await page.locator('[data-catalog-add="companies"]').click();
-  const companyEdit = page.locator('[data-catalog-section="companies"] [data-catalog-edit]').first();
-  await expect(companyEdit.locator("svg.edit-icon")).toBeVisible();
-  await expect(companyEdit).toHaveAttribute("aria-label", /Editar/);
+  for (const key of ["developers", "companies", "publishers"]) {
+    await expect(page.locator('[data-catalog-section="' + key + '"]')).toHaveCount(0);
+  }
 });
-
-
 test("distingue visualmente el estado en las tarjetas y en la cabecera de la ficha",async({page})=>{
  await page.goto("/");
  const cases=[["playing","Jugando"],["paused","En pausa"],["completed","Terminado"],["dropped","Abandonado"]];
@@ -1628,26 +1643,43 @@ test("abre las fichas en Partida y muestra la plataforma como dato personal edit
   await expect(page.locator('[data-detail-panel="play"] [data-detail-key="platform"]')).toContainText("PC");
 });
 
-test("sincroniza y conserva en el catálogo las distribuidoras introducidas en las fichas", async ({ page }) => {
+
+test("las distribuidoras IGDB siguen disponibles en diagnóstico y se conservan tras recargar", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego con distribuidora");
   await page.locator("#publisher").fill("Devolver Digital");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="admin"]').click();
-  const publishers = page.locator('[data-catalog-section="publishers"]');
-  await publishers.locator("summary").click();
-  await expect(publishers).toContainText("Devolver Digital");
+  await expect(page.locator('[data-catalog-section="publishers"]')).toHaveCount(0);
+  await page.locator("#catalog-diagnostics-run").click();
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Distribuidoras");
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
-  const persistedPublishers = page.locator('[data-catalog-section="publishers"]');
-  await persistedPublishers.locator("summary").click();
-  await expect(persistedPublishers).toContainText("Devolver Digital");
+  const persisted = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const settings = await new Promise((resolve, reject) => {
+      const request = db.transaction("settings", "readonly").objectStore("settings").get("main");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return settings.catalogs.publishers;
+  });
+  expect(persisted.some(item => item.label === "Devolver Digital")).toBeTruthy();
 });
 
-
-test("la actualización manual masiva modifica solo los juegos marcados y sincroniza catálogos", async ({ page }) => {
+test("la edición masiva bloquea metadatos IGDB en juegos asociados", async ({ page }) => {
   await page.goto("/");
+  await page.evaluate(async () => {
+    const game = games.find(item => item.id === "hollow-knight");
+    game.igdbId = "igdb-hollow-knight";
+    await save();
+  });
   await page.locator('button[data-view="admin"]').click();
   await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
   await page.locator('[data-igdb-bulk-game="hollow-knight"]').check();
@@ -1655,21 +1687,42 @@ test("la actualización manual masiva modifica solo los juegos marcados y sincro
   await page.locator("#bulk-edit-field").selectOption("developer");
   await page.locator("#bulk-edit-value").fill("Estudio actualizado manualmente");
   await page.locator("#bulk-edit-preview").click();
+  await expect(page.locator("#app-notice")).toContainText("solo lectura");
+  await expect(page.locator("#bulk-edit-apply")).toBeDisabled();
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const rows = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return rows;
+  });
+  expect(saved.find(game => game.id === "hollow-knight").developer).not.toBe("Estudio actualizado manualmente");
+});
+
+test("la edición masiva mantiene la edición manual de metadatos en juegos no vinculados a IGDB", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego manual para edición masiva");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="admin"]').click();
+  await page.locator("#igdb-bulk-filter-query").fill("Juego manual para edición masiva");
+  await page.locator(".igdb-bulk-game", { hasText: "Juego manual para edición masiva" }).locator('input[type="checkbox"]').check();
+  await page.locator("#bulk-update-mode").selectOption("manual");
+  await page.locator("#bulk-edit-field").selectOption("developer");
+  await page.locator("#bulk-edit-value").fill("Estudio manual");
+  await page.locator("#bulk-edit-preview").click();
+  await expect(page.locator("#bulk-edit-apply")).toBeEnabled();
   page.once("dialog", dialog => dialog.accept());
   await page.locator("#bulk-edit-apply").click();
   await expect(page.locator("#app-notice")).toContainText("Cambio aplicado a 1 juegos");
-  await page.locator('[data-catalog-section="developers"] summary').click();
-  await expect(page.locator('[data-catalog-section="developers"]')).toContainText("Estudio actualizado manualmente");
-  const saved = await page.evaluate(async () => {
-    const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
-    const rows = await new Promise((resolve, reject) => { const request = db.transaction("games", "readonly").objectStore("games").getAll(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
-    db.close(); return rows;
-  });
-  expect(saved.find(game => game.id === "hollow-knight").developer).toBe("Estudio actualizado manualmente");
-  expect(saved.find(game => game.id === "aeterna").developer).not.toBe("Estudio actualizado manualmente");
 });
-
-
 test("las tarjetas muestran solo el icono del estado y separan la portada de la información", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
@@ -1719,7 +1772,7 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const sections = page.locator("#admin-sections > [data-admin-section]");
-  await expect(sections).toHaveCount(13);
+  await expect(sections).toHaveCount(10);
   await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "bulk-update");
   await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "import-export");
   await expect(sections.nth(2)).toHaveAttribute("data-admin-section", "maintenance");
@@ -1746,7 +1799,7 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
   const reloaded = page.locator("#admin-sections > [data-admin-section]");
-  await expect(reloaded).toHaveCount(13);
+  await expect(reloaded).toHaveCount(10);
   await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "import-export");
   await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "bulk-update");
   await expect(reloaded.nth(6)).toHaveAttribute("data-admin-section", "genres");
@@ -2363,6 +2416,81 @@ test("los controles de ordenación están dentro de la cabecera de cada bloque d
   }
 });
 
+
+test("CSV conserva la personalización de géneros y los campos de traducción", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const original = {
+      id: "csv-roundtrip", title: "Juego CSV", igdbId: "igdb-csv",
+      genres: ["Metroidvania", "Acción"], igdbGenres: ["Metroidvania"],
+      genresCustomized: true, summary: "Original", summaryEs: "Traducida",
+      summaryOriginal: "Original IGDB", summaryTranslatedFrom: "Original"
+    };
+    const csv = toCSV([original]);
+    const [row] = parseCSV(csv);
+    return normalizeImportedGame(row);
+  });
+  expect(result.genres).toEqual(["Metroidvania", "Acción"]);
+  expect(result.igdbGenres).toEqual(["Metroidvania"]);
+  expect(result.genresCustomized).toBe(true);
+  expect(result.summaryEs).toBe("Traducida");
+  expect(result.summaryOriginal).toBe("Original IGDB");
+  expect(result.summaryTranslatedFrom).toBe("Original");
+});
+
+test("el parser CSV rechaza comillas mal colocadas y conserva comillas escapadas", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const malformed = [
+      'title,notes\nJuego "roto",texto',
+      'title,notes\n"Juego"texto,nota'
+    ];
+    const errors = malformed.map(csv => {
+      try { parseCSV(csv); return ""; }
+      catch (error) { return error.message; }
+    });
+    const valid = parseCSV('title,notes\n"Juego ""especial""","Nota\ncon salto"');
+    return { errors, valid };
+  });
+  expect(result.errors).toEqual([
+    "El CSV contiene comillas dentro de un campo sin delimitar.",
+    "El CSV contiene caracteres después de cerrar comillas."
+  ]);
+  expect(result.valid[0].title).toBe('Juego "especial"');
+  expect(result.valid[0].notes).toBe("Nota\ncon salto");
+});
+
+test("rechaza CSV con comillas sin cerrar sin modificar la biblioteca", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const before = await page.evaluate(() => games.length);
+  await page.locator("#import-file").setInputFiles({
+    name: "malformado.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from('title,notes\n"Juego incompleto,texto')
+  });
+  await expect(page.locator("#app-notice")).toContainText("comillas sin cerrar");
+  await expect.poll(() => page.evaluate(() => games.length)).toBe(before);
+});
+
+test("Estadísticas conserva orden y paneles contraídos al recargar", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="statistics"]').click();
+  const panels = page.locator(".statistics-grid > [data-stat-panel]");
+  await expect(panels).toHaveCount(10);
+  const companies = page.locator('[data-stat-panel="companies"]');
+  await companies.locator('[data-stat-move="up"]').click();
+  await expect(panels.nth(1)).toHaveAttribute("data-stat-panel", "companies");
+  const genres = page.locator('[data-stat-panel="genres"]');
+  await genres.locator("[data-stat-toggle]").click();
+  await expect(genres.locator(".stats-panel-body")).toBeHidden();
+  await page.reload();
+  await page.locator('button[data-view="statistics"]').click();
+  const reloaded = page.locator(".statistics-grid > [data-stat-panel]");
+  await expect(reloaded.nth(1)).toHaveAttribute("data-stat-panel", "companies");
+  await expect(page.locator('[data-stat-panel="genres"] .stats-panel-body')).toBeHidden();
+});
+
 test("Estadísticas usa un icono de desplegar en lugar de Mostrar u Ocultar", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="statistics"]').click();
@@ -2394,4 +2522,178 @@ test("la pestaña Xbox agrupa la integración Xbox y la información de Game Pas
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Incluido actualmente");
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Ultimate");
   await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("2026-12-29");
+});
+
+
+test("permite reordenar rankings y conserva el orden tras recargar", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  for (const [index, name] of ["Ranking A", "Ranking B"].entries()) {
+    await page.locator("#ranking-name").fill(name);
+    await page.getByRole("button", { name: "Crear ranking" }).click();
+    // Espera al guardado asíncrono y al render antes de crear el siguiente.
+    await expect(page.locator("[data-ranking-card]")).toHaveCount(index + 1);
+  }
+  const cards = page.locator("[data-ranking-card]");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText("Ranking A");
+  await cards.nth(1).locator('[data-ranking-move="up"]').click();
+  await expect(cards.nth(0)).toContainText("Ranking B");
+  await expect(cards.nth(1)).toContainText("Ranking A");
+  await page.reload();
+  await page.locator('button[data-view="rankings"]').click();
+  const persistedCards = page.locator("[data-ranking-card]");
+  await expect(persistedCards.nth(0)).toContainText("Ranking B");
+  await expect(persistedCards.nth(1)).toContainText("Ranking A");
+});
+
+test("permite contraer y expandir cada ranking y conserva su estado", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  await page.locator("#ranking-name").fill("Ranking plegable");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+  const card = page.locator('[data-ranking-card]').filter({ hasText: "Ranking plegable" });
+  const toggle = card.locator("[data-ranking-toggle]");
+  const body = card.locator(".ranking-card-body");
+  await expect(body).toBeVisible();
+  await toggle.click();
+  await expect(body).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await page.reload();
+  await page.locator('button[data-view="rankings"]').click();
+  const reloadedCard = page.locator('[data-ranking-card]').filter({ hasText: "Ranking plegable" });
+  await expect(reloadedCard.locator(".ranking-card-body")).toBeHidden();
+  await reloadedCard.locator("[data-ranking-toggle]").click();
+  await expect(reloadedCard.locator(".ranking-card-body")).toBeVisible();
+});
+
+
+test("los metadatos IGDB quedan en solo lectura en juegos asociados y los personales siguen editables", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").put({
+        id: "linked-readonly", title: "Juego vinculado", igdbId: "igdb-123",
+        developer: "Estudio", company: "Compañía", publisher: "Distribuidora",
+        releaseDate: "2020-01-01", cover: "https://example.com/cover.jpg",
+        summary: "Sinopsis", genres: ["Acción"], status: "playing", platform: "Xbox Series X|S"
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".game-card", { hasText: "Juego vinculado" }).click();
+  await page.locator('[data-detail-tab="info"]').click();
+  for (const key of ["developer", "company", "publisher", "releaseDate"]) {
+    await expect(page.locator('[data-detail-key="' + key + '"] [data-inline-edit]')).toHaveCount(0);
+  }
+  await expect(page.locator('[data-detail-key="genres"] [data-inline-edit]')).toHaveCount(1);
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  for (const id of ["developer", "company", "publisher", "releaseYear", "releaseDate", "cover", "summary", "platforms", "igdbRating"]) {
+    await expect(page.locator("#" + id)).toHaveAttribute("readonly", "");
+  }
+  await expect(page.locator("#title")).toHaveAttribute("readonly", "");
+  await expect(page.locator("#status")).toBeEnabled();
+  await expect(page.locator("#platform")).toBeEnabled();
+  await expect(page.locator("#genre-restore")).toBeEnabled();
+  await expect(page.locator('input[name="game-genre"]').first()).toBeEnabled();
+  await expect(page.locator("#summary-translate")).toBeEnabled();
+  await page.keyboard.press("Escape");
+});
+
+test("los campos IGDB siguen editables en juegos sin asociación externa", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await expect(page.locator("#title")).not.toHaveAttribute("readonly", "");
+  await expect(page.locator("#developer")).not.toHaveAttribute("readonly", "");
+  await expect(page.locator("#company")).not.toHaveAttribute("readonly", "");
+  await expect(page.locator("#cover")).not.toHaveAttribute("readonly", "");
+  await expect(page.locator("#igdb-readonly-notice")).toBeHidden();
+  await page.keyboard.press("Escape");
+});
+
+test("Administración conserva los datos heredados de IGDB pero ya no ofrece catálogos manuales externos", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(["games", "settings"], "readwrite");
+      tx.objectStore("games").put({ id: "catalog-legacy", title: "Juego legado", igdbId: "igdb-legacy", developer: "Estudio antiguo", company: "Compañía antigua", publisher: "Distribuidora antigua" });
+      tx.objectStore("settings").put({
+        id: "main",
+        catalogs: {
+          statuses: [{ id: "backlog", label: "Pendiente", active: true }],
+          platforms: [],
+          genres: [],
+          developers: [{ id: "legacy-dev", label: "Estudio antiguo", active: true }],
+          companies: [{ id: "legacy-company", label: "Compañía antigua", active: true }],
+          publishers: [{ id: "legacy-publisher", label: "Distribuidora antigua", active: true }],
+          difficulties: [],
+          tags: []
+        },
+        rankings: [], dataCleared: true
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+  for (const key of ["developers", "companies", "publishers"]) {
+    await expect(page.locator('[data-admin-section="' + key + '"]')).toHaveCount(0);
+  }
+  await expect(page.locator('[data-admin-section="catalog-diagnostics"]')).toBeVisible();
+  await page.locator("#catalog-diagnostics-run").click();
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Desarrolladoras");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Compañías");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Distribuidoras");
+  const legacy = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const settings = await new Promise((resolve, reject) => {
+      const request = db.transaction("settings", "readonly").objectStore("settings").get("main");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return settings.catalogs;
+  });
+  expect(legacy.developers).toEqual([{ id: "legacy-dev", label: "Estudio antiguo", active: true }]);
+  expect(legacy.companies).toEqual([{ id: "legacy-company", label: "Compañía antigua", active: true }]);
+  expect(legacy.publishers).toEqual([{ id: "legacy-publisher", label: "Distribuidora antigua", active: true }]);
+});
+
+test("la actualización IGDB no sustituye una portada existente y permite cargarla si falta", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => ({
+    local: mergeIGDBMetadata(
+      { igdbId: "igdb-cover", cover: "https://example.com/manual-cover.jpg" },
+      { cover: "https://example.com/new-igdb-cover.jpg" }
+    ),
+    missing: mergeIGDBMetadata(
+      { igdbId: "igdb-no-cover", cover: "" },
+      { cover: "https://example.com/igdb-cover.jpg" }
+    )
+  }));
+  expect(result.local.cover).toBe("https://example.com/manual-cover.jpg");
+  expect(result.missing.cover).toBe("https://example.com/igdb-cover.jpg");
 });

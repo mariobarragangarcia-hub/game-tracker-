@@ -58,14 +58,15 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | STA-001 | Mostrar tarjetas resumen por estado | VERIFICADO | Colores asociados al estado; abandonados en rojo. |
 | STA-002 | Mantener las tarjetas compactas y legibles | IMPLEMENTADO — validar en uso | Ajuste visual solicitado. |
 | STA-003 | Estadísticas por género, estado, compañía y consola | IMPLEMENTADO — validar en uso | Revisar consistencia con catálogos y datos reales. |
-| STA-004 | Añadir otras estadísticas útiles cuando aporten valor | PENDIENTE | Evitar gráficos decorativos o redundantes. |
+| STA-004 | Añadir otras estadísticas útiles cuando aporten valor | IMPLEMENTADO — validar en uso | Desarrolladoras, distribuidoras, dificultad, años de finalización, valoraciones y horas registradas. |
 | STA-005 | Usar gráficos de barras o sectores cuando ayuden a interpretar datos | IMPLEMENTADO — validar en uso | No convertir toda estadística en un gráfico. |
 | STA-006 | Permitir pulsar una distribución estadística para filtrar la biblioteca | VERIFICADO en pruebas | PR #40. |
 | STA-007 | Permitir plegar y desplegar cada bloque estadístico | VERIFICADO EN CI — pendiente de despliegue | Controles accesibles por panel; estado plegado recordado localmente. |
 | STA-008 | Permitir ordenar los bloques estadísticos y conservar el orden elegido | VERIFICADO EN CI — pendiente de despliegue | Botones arriba/abajo accesibles y persistencia local; sin depender de arrastrar en móvil. |
-| STA-009 | Mostrar una distribución de juegos por plataforma jugada | EN IMPLEMENTACIÓN | Panel «Plataforma jugada» cuenta solo game.platform; panel independiente «Plataformas compatibles» muestra game.platforms de IGDB. Ambos filtran la biblioteca. |
-| STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | PENDIENTE DE CI | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
+| STA-009 | Mostrar una distribución de juegos por plataforma jugada | IMPLEMENTADO — validar en uso | Panel «Plataforma jugada» cuenta game.platform; panel independiente «Plataformas compatibles» muestra game.platforms de IGDB. Ambos filtran la biblioteca. |
+| STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | IMPLEMENTADO — validar en uso | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
 | RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
+| RAN-002 | Reordenar rankings completos y contraer/desplegar cada uno | IMPLEMENTADO EN PR #76 — CI verificada; pendiente de integración | El orden y el estado plegado se conservan; controles accesibles de subir/bajar y expandir/contraer. |
 
 # 3. Catálogos y relaciones de datos
 
@@ -166,7 +167,9 @@ La revisión de `app.js` y de las pruebas actuales confirma que los catálogos u
 | IMP-005 | Actualizar metadatos online sin alterar datos personales | VERIFICADO en pruebas de flujos concretos | PR #39 y #44; mantener pruebas de regresión. |
 | IMP-006 | Normalizar formatos antiguos durante la importación | VERIFICADO en CI | PR #41, incluyendo compatibilidad de vídeos. |
 | IMP-007 | Reutilizar selección, filtros y vista previa en nuevas fuentes | PENDIENTE | Diseñar una experiencia común para IGDB y Xbox. |
-| IMP-008 | Proteger al usuario frente a importaciones parciales o fallidas | PENDIENTE | Revisar transacciones, validación, backup y recuperación. |
+| IMP-008 | Proteger al usuario frente a importaciones parciales o fallidas | AUDITORÍA IMPLEMENTADA EN PR #76 — CI verificada; pendiente de integración | La suite ya cubre rollback, backups completos, importación incremental y recuperación local; esta fase añade preservación de metadatos de género/traducción en CSV y rechazo de CSV mal formado. |
+
+Nota de auditoría: JSON es la copia de seguridad completa. CSV y Excel son formatos de intercambio tabular; TXT y XML se admiten como fuentes de importación, no como formatos de exportación. La exportación tabular debe conservar también el origen de géneros y los campos de traducción de sinopsis.
 
 # 6. IGDB
 
@@ -381,7 +384,7 @@ Estos requisitos se acordaron el 29-12-2026. La prioridad es simplificar la apli
 | Personales | `status`, `platform`, `difficulty`, `rating`, `hours`, `progress`, `startedAt`, `completedAt`, `objectives`, `notes` | Usuario. Siempre editables y nunca sobrescritos por IGDB. |
 | IGDB | `developer`, `company`, `publisher`, `releaseYear`, `releaseDate`, `cover`, `summary`, `storyline`, `igdbRating`, `igdbRatingCount`, `aggregatedRating`, `aggregatedRatingCount`, `totalRating`, `totalRatingCount`, `franchise`, `gameSeries`, `gameModes`, `themes`, `playerPerspectives`, `platforms`, `ageRatings`, `videos`, `websites`, `gameEngines`, `keywords`, `gameType`, `gameStatus` | IGDB. Solo lectura por defecto cuando exista `igdbId`; actualización únicamente mediante comparación y selección explícita. |
 | Géneros | `genres`, `igdbGenres`, `genresCustomized` | Híbrido. Valor inicial IGDB; edición local permitida; conservar personalización y ofrecer restauración del valor externo. |
-| Título | `title` | Ambiguo: IGDB lo establece al asociar un juego, pero el formulario lo sitúa en Personal y la actualización masiva no lo sobrescribe. Decidir explícitamente si se conserva como etiqueta local editable o pasa a ser metadato externo de solo lectura. |
+| Título | `title` | IGDB en juegos vinculados: solo lectura. Los juegos manuales mantienen el título editable. Un nombre personalizado futuro deberá ir en un alias independiente. |
 | Game Pass | `gamePassStatus`, `gamePassPlan`, `gamePassLastChecked` | Game Tracker / usuario. No procede de IGDB. |
 | Otros datos locales | `resources`, `annexes` y sus elementos | Game Tracker / usuario. Preservar en todas las actualizaciones. |
 | Traducción | `summaryEs`, `summaryTranslatedFrom`, `summaryOriginal` | Datos derivados/locales. La traducción no debe confundirse con el texto fuente de IGDB; invalidar traducción solo cuando cambie el original al que corresponde. |
@@ -390,28 +393,28 @@ Estos requisitos se acordaron el 29-12-2026. La prioridad es simplificar la apli
 
 ### Hallazgos técnicos confirmados
 
-1. **Edición:** el formulario contiene campos de metadatos IGDB editables incluso para juegos vinculados. La ficha usa `inlineEditConfig` para permitir edición de desarrolladora, compañía, distribuidora y fecha de lanzamiento. Hay que retirar esos controles para juegos vinculados, manteniendo edición manual en juegos no asociados y la excepción de género.
-2. **Actualización masiva:** `refreshIGDBLibrary()` solicita confirmación sobre los juegos seleccionados y después aplica `mergeIGDBMetadata()` directamente. No existe todavía una pantalla de diferencias ni selección por campo. Los cambios se guardan por lotes de hasta ocho juegos y también al finalizar/cancelar; este flujo debe evolucionar a una fase de consulta/preview sin escritura y otra fase de aplicación confirmada.
-3. **Campos personales:** el objeto de metadatos de `mergeIGDBMetadata()` no incluye estado, plataforma jugada, dificultad, valoración personal, horas, progreso, fechas, objetivos, notas ni Game Pass. Esto es una protección parcial ya presente, pero requiere regresión transversal y revisión de todos los flujos de importación/actualización.
-4. **Géneros:** la protección local de géneros está implementada en `mergeIGDBMetadata()`. La incorporación de géneros nuevos al catálogo durante el refresco ocurre en el flujo de actualización; deberá moverse a la aplicación confirmada y conservarse la excepción de catálogo editable.
-5. **Catálogos:** `ADMIN_CATALOG_GROUPS` expone ocho grupos: estados, plataformas, géneros, desarrolladoras, compañías, distribuidoras, dificultades y etiquetas. Los cuatro catálogos IGDB siguen mostrando acciones de añadir, editar y activar/desactivar. El diagnóstico actual cubre plataformas, desarrolladoras, compañías y distribuidoras. No eliminar datos ni catálogos durante el cambio.
-6. **Roles IGDB (modelo confirmado por el usuario):** `companies` representa todas las empresas relacionadas con el juego; `developers` solo las que tienen el rol developer; `publishers` solo las que tienen el rol publisher. Una misma empresa puede aparecer en más de una relación si IGDB marca varios roles. El Worker debe devolver las tres listas por separado. El campo escalar `company` se mantiene temporalmente como alias de compatibilidad para el frontend antiguo; la integración visual y la transición de datos históricos quedan pendientes.
-7. **Título y portada:** el resultado IGDB inicial establece título y portada; la actualización masiva actual no incluye `title`, pero sí `cover`. La titularidad del título debe decidirse antes de bloquear su edición. La portada debe considerarse metadato externo en juegos asociados, salvo que se diseñe una sobrescritura local explícita.
-8. **Credenciales:** el Worker lee `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` de `env`; la inspección estática no encontró secretos en el código frontend consultado. No se ha comprobado el estado de secretos ni la configuración del Worker desplegado.
+1. **Edición:** PR #72 implementa campos IGDB de solo lectura en juegos vinculados, edición manual para juegos sin asociación y género editable. La PR #76 añade pruebas explícitas para título bloqueado en fichas vinculadas y editable en juegos manuales.
+2. **Actualización masiva:** PR #76 sustituye la aplicación directa por dos fases. La consulta crea una vista previa sin escribir en la biblioteca; cada diferencia se puede aceptar o rechazar individualmente. Solo el botón de aplicación confirmada persiste los campos seleccionados. Cambiar la selección de juegos descarta la vista previa anterior.
+3. **Campos personales:** la lista permitida de campos de la vista previa contiene únicamente metadatos IGDB y los campos híbridos de género/traducción. Estado, plataforma jugada, dificultad, valoración personal, horas, progreso, fechas, objetivos, notas y Game Pass no se pueden seleccionar ni sobrescribir desde esta actualización.
+4. **Géneros y traducciones:** `igdbGenres` conserva la fuente externa; los géneros personalizados y la marca local `genresCustomized` se mantienen. Si los géneros de la ficha no están personalizados y cambian por la consulta, aparecen como diferencia seleccionable. Las traducciones locales (`summaryEs`, `summaryTranslatedFrom`) no se sobrescriben ni se borran automáticamente.
+5. **Catálogos:** PR #72 retira las acciones de administración manual de desarrolladoras, compañías y distribuidoras. Se conservan valores históricos y el diagnóstico. Los catálogos personales permanecen administrables.
+6. **Roles IGDB (modelo confirmado por el usuario):** `companies` representa todas las empresas relacionadas; `developers` y `publishers` mantienen sus roles independientes. El campo escalar `company` sigue temporalmente por compatibilidad. PR #65/#66 incorporan el modelo al Worker y al frontend.
+7. **Título y portada:** el título original queda de solo lectura en juegos vinculados; los juegos manuales mantienen el título editable. Un alias personalizado, si se incorpora, será un campo independiente. Las portadas existentes no se sustituyen automáticamente; IGDB solo propone una portada si la ficha no tiene ninguna.
+8. **Credenciales:** el Worker lee `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` de `env`. Esta integración no modifica secretos ni configuración de Cloudflare. El despliegue real del Worker y sus credenciales siguen pendientes de comprobación.
 
 ### PR abierta antigua
 
 La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anterior a las PR recientes y GitHub informa `mergeable: false`. No se fusiona ni se cierra automáticamente. Antes de reutilizarla habrá que comparar su rama con `main`, revisar conflictos y comprobar que su edición masiva respeta la nueva propiedad de datos.
 
-### Diseño propuesto para la siguiente fase IGDB
+### Estado de la implementación IGDB en PR #76
 
-- **Fase A — solo lectura:** inventariar y clasificar todas las escrituras; cerrar decisiones de título y roles de compañía; revisar compatibilidad de datos históricos.
-- **Fase B — controles de edición:** metadatos IGDB de solo lectura en juegos vinculados; edición manual permitida en juegos no vinculados; género siempre editable; catálogos IGDB consultables/diagnosticables pero no administrables.
-- **Fase C — detección:** consultar IGDB para juegos seleccionados, comparar con la copia local y construir un informe de diferencias por juego y campo. Esta fase no modifica juegos ni catálogos.
-- **Fase D — aplicación:** el usuario selecciona qué campos aplicar, ve una vista previa y confirma. Crear backup o mecanismo de reversión; preservar siempre campos personales y géneros personalizados.
-- **Fase E — validación:** pruebas de juegos vinculados/no vinculados, campos ausentes o eliminados en IGDB, cambios de roles, géneros personalizados, cancelación, errores parciales, persistencia y restauración.
+- **Fase A — propiedad de datos:** decisiones cerradas. El título original es de solo lectura en juegos vinculados; los juegos manuales siguen editables. Un alias futuro será independiente. Roles de compañía diferenciados.
+- **Fase B — controles de edición:** implementada en PR #72; pendiente de integrar en `main`. Metadatos IGDB de solo lectura en juegos vinculados; género y datos personales editables; catálogos IGDB sin acciones de administración manual.
+- **Fase C — detección:** implementada en PR #76. Consulta juegos seleccionados y genera diferencias por juego/campo sin modificar biblioteca ni catálogos.
+- **Fase D — aplicación:** implementada en PR #76. El usuario acepta o rechaza campos individuales; la acción confirmada guarda los cambios y crea un snapshot. Los campos personales quedan fuera de la lista permitida.
+- **Fase E — validación:** CI de la nueva vista previa pendiente en la última versión de la rama. Debe cubrir consulta sin escritura, rechazo de campos, aplicación parcial, preservación de datos personales, errores/cancelación y persistencia. La validación visual en móvil y escritorio queda pendiente.
 
-**Criterio de seguridad:** una consulta a IGDB nunca debe escribir en la biblioteca. Solo la acción de aplicación confirmada puede modificar metadatos; cancelar la consulta o cerrar la vista previa no cambia datos.
+**Criterio de seguridad:** consultar, cancelar o descartar una vista previa no modifica la biblioteca. Solo los campos seleccionados y aplicados expresamente pueden cambiar. La PR #76 sigue abierta; no se ha fusionado ni desplegado.
 
 ## 17. Integración de compañías IGDB en el frontend — 29-12-2026
 
@@ -429,3 +432,16 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 - Integrar las flechas de subir/bajar en la cabecera de cada bloque de Administración, alineadas con el desplegable o título del bloque; evitar una barra de controles separada.
 - Sustituir el texto «Mostrar/Ocultar» en los paneles de Estadísticas por un icono de desplegar/contraer, conservando etiquetas accesibles.
 - Mantener todos los IDs y datos actuales de Game Pass para no alterar la persistencia ni las exportaciones.
+
+
+## 19. Propiedad de metadatos IGDB y catálogos personales — PR #72
+
+- Los campos de metadatos IGDB se muestran en solo lectura cuando una ficha tiene igdbId. La edición manual de esos campos sigue disponible para juegos sin asociación IGDB.
+- Los géneros son la excepción: permanecen editables y las personalizaciones locales se conservan frente a futuras consultas.
+- Los campos personales (estado, plataforma jugada, dificultad, valoración, horas, progreso, fechas, objetivos y notas) siguen editables y fuera del merge de IGDB.
+- Desarrolladoras, compañías y distribuidoras dejan de exponerse como catálogos administrables. Sus valores históricos y los arrays heredados se conservan; el diagnóstico sigue disponible.
+- La edición masiva no permite modificar metadatos IGDB de juegos asociados. Se conserva para registros sin asociación.
+- El título original queda en solo lectura cuando la ficha está vinculada a IGDB. Si se incorpora un nombre personalizado, deberá almacenarse en un campo de alias independiente, sin sustituir el identificador ni el título original.
+- Las portadas existentes quedan protegidas frente a reemplazos automáticos. IGDB solo aporta una portada cuando el registro todavía no tiene una. Las portadas históricas se tratan como protegidas por defecto.
+- La actualización IGDB sigue siendo manual. PR #76 incorpora consulta sin escritura, comparación campo por campo, selección individual y aplicación confirmada con snapshot; pendiente de CI final, revisión visual, merge y despliegue.
+- No se borran registros ni catálogos heredados, ni se ejecutan migraciones destructivas.

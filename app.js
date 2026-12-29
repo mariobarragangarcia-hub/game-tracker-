@@ -648,7 +648,26 @@ function isSafeExternalUrl(value) {
 function editIconMarkup(label){return '<svg class="edit-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M11.7 2.3a1.4 1.4 0 0 1 2 2l-8.8 8.8-3.1.8.8-3.1zM9.9 4.1l2 2"/></svg>';}
 function actionIconMarkup(kind){if(kind==="add")return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2.5v11M2.5 8h11"/></svg>';if(kind==="activate")return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3 8.2 3.1 3.1L13 4.5"/></svg>';return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6"/><path d="M4 8h8"/></svg>';}
 function catalogDisplayValue(key,value){const catalogKeys={platform:"platforms",difficulty:"difficulties",developer:"developers",company:"companies",publisher:"publishers",genre:"genres",genres:"genres"};if(key==="status")return names[value]||catalogLabel("statuses",value)||String(value||"");const catalogKey=catalogKeys[key];if(!catalogKey)return value;if(Array.isArray(value))return value.map(item=>catalogLabel(catalogKey,item)).join(", ");return catalogLabel(catalogKey,value);}
-function detailValue(label,value,key=""){if((value==null||value===""||(Array.isArray(value)&&!value.length))&&!key)return "";const displayValue=key?catalogDisplayValue(key,value):value;const shown=displayValue==null||displayValue===""||(Array.isArray(displayValue)&&!displayValue.length)?"Sin especificar":Array.isArray(displayValue)?displayValue.join(", "):String(displayValue);return '<div class="detail-field" '+(key?'data-detail-key="'+esc(key)+'"':"") + '><small>'+esc(label)+'</small><div class="detail-value-row"><b data-detail-value>'+esc(shown)+'</b>'+(key?'<button type="button" class="icon-button inline-edit-trigger" data-inline-edit="'+esc(key)+'" aria-label="Editar '+esc(label)+'" title="Editar '+esc(label)+'">'+editIconMarkup(label)+'</button>':"")+"</div></div>";}
+const IGDB_READ_ONLY_FIELDS=new Set(["developer","company","publisher","releaseYear","releaseDate","cover","summary","storyline","igdbRating","igdbRatingCount","aggregatedRating","aggregatedRatingCount","totalRating","totalRatingCount","franchise","gameSeries","gameModes","themes","playerPerspectives","platforms","ageRatings","videos","websites","gameEngines","keywords","gameType","gameStatus"]);
+function setIGDBFieldsReadOnly(readOnly){
+ const titleInput=$("#title");if(titleInput){titleInput.readOnly=readOnly;if(readOnly)titleInput.setAttribute("aria-readonly","true");else titleInput.removeAttribute("aria-readonly");}
+
+ const section=document.querySelector('[data-form-section="igdb"]');if(!section)return;
+ section.querySelectorAll('input:not([type="hidden"]),textarea,select').forEach(control=>{
+  if(control.tagName==="SELECT")control.disabled=readOnly;else control.readOnly=readOnly;
+  if(readOnly)control.setAttribute("aria-readonly","true");else control.removeAttribute("aria-readonly");
+ });
+ const notice=$("#igdb-readonly-notice");if(notice)notice.hidden=!readOnly;
+}
+function detailValue(label,value,key=""){
+ if((value==null||value===""||(Array.isArray(value)&&!value.length))&&!key)return "";
+ const displayValue=key?catalogDisplayValue(key,value):value;
+ const shown=displayValue==null||displayValue===""||(Array.isArray(displayValue)&&!displayValue.length)?"Sin especificar":Array.isArray(displayValue)?displayValue.join(", "):String(displayValue);
+ const currentGame=key?games.find(item=>item.id===$("#detail-dialog").dataset.gameId):null;
+ const locked=Boolean(currentGame?.igdbId&&IGDB_READ_ONLY_FIELDS.has(key));
+ const editButton=key&&!locked?'<button type="button" class="icon-button inline-edit-trigger" data-inline-edit="'+esc(key)+'" aria-label="Editar '+esc(label)+'" title="Editar '+esc(label)+'">'+editIconMarkup(label)+'</button>':"";
+ return '<div class="detail-field" '+(key?'data-detail-key="'+esc(key)+'"':"") + '><small>'+esc(label)+'</small><div class="detail-value-row"><b data-detail-value>'+esc(shown)+'</b>'+editButton+"</div></div>";
+}
 function detailRatingControl(game){const hasRating=game.rating!=null&&game.rating!=="";const value=hasRating?Math.max(0,Math.min(10,Number(game.rating)||0)):0;const label=hasRating?Number(value.toFixed(1))+"/10":"Sin valorar";return '<div class="detail-field" data-detail-key="rating"><small>Valoración personal</small><div class="detail-value-row"><b id="detail-rating-value">'+esc(label)+'</b></div><input id="detail-rating" class="progress-slider" type="range" min="0" max="10" step="0.1" value="'+value+'" aria-label="Valoración personal"><div class="progress-scale"><span>0</span><span>10</span></div></div>';}
 function detailLinks(label,items){const links=asList(items).filter(item=>item&&isSafeExternalUrl(typeof item==="string"?item:item.url)).map(item=>{const url=typeof item==="string"?item:item.url;const name=typeof item==="string"?item:(item.name||url);return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+' ↗</a>';});return links.length?'<div class="detail-field"><small>'+esc(label)+'</small><b>'+links.join(" · ") +'</b></div>':"";}
 
@@ -668,7 +687,7 @@ const inlineEditConfig={
 };
 function openInlineEditor(field){
  if(!field||field.querySelector("[data-inline-editor]"))return;
- const key=field.dataset.detailKey,config=inlineEditConfig[key],game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId);if(!config||!game)return;
+ const key=field.dataset.detailKey,config=inlineEditConfig[key],game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId);if(!config||!game||(game.igdbId&&IGDB_READ_ONLY_FIELDS.has(key)))return;
  const form=document.createElement("form");form.className="inline-editor";form.dataset.inlineEditor=key;
  let input;
  if(config.type==="select"){
@@ -683,7 +702,7 @@ function openInlineEditor(field){
  actions.append(saveButton,cancelButton);form.append(input,actions);field.append(form);input.focus();
 }
 async function saveInlineEditor(form){
- const key=form.dataset.inlineEditor,game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId),input=form.elements.value,config=inlineEditConfig[key];if(!game||!config)return;
+ const key=form.dataset.inlineEditor,game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId),input=form.elements.value,config=inlineEditConfig[key];if(!game||!config||(game.igdbId&&IGDB_READ_ONLY_FIELDS.has(key)))return;
  const raw=input.value.trim();let next=raw;
  if(key==="genres")next=[...new Set(raw.split(/[,;|]/).map(value=>value.trim()).filter(Boolean))];
  if(config.type==="number"&&raw!==""){next=Number(raw);if(!Number.isFinite(next)||(config.min!=null&&next<config.min)||(config.max!=null&&next>config.max)){showMessage("El valor introducido no está dentro del rango permitido.");input.focus();return;}}
@@ -767,6 +786,7 @@ function form(game) {
   $("#developer-options").innerHTML = catalogItems("developers").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
   $("#company-options").innerHTML = catalogItems("companies").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
   $("#publisher-options").innerHTML = catalogItems("publishers").map(item=>'<option value="'+esc(item.label)+'"></option>').join("");
+  setIGDBFieldsReadOnly(Boolean(game?.igdbId));
   $("#dlg").showModal();
 }
 
@@ -920,7 +940,7 @@ async function applyIGDBGame(index) {
   $("#genres-customized").value=customized?"true":"false";
   $("#genre-restore").hidden=!(customized&&igdbGenres.length);
   setGenreSelection(customized?existing.genres:igdbGenres);
-  $("#cover").value = game.cover || existing?.cover || "";
+  $("#cover").value = existing?.cover || game.cover || "";
   const igdbDeveloper=(game.developers||[])[0]||existing?.developer||"";
   const incomingCompanies=asList(game.companies);
   $("#igdb-companies").value=JSON.stringify(incomingCompanies.length?incomingCompanies:asList(existing?.companies));
@@ -949,7 +969,8 @@ async function applyIGDBGame(index) {
   if (matched) $("#platform").value = matched.value;
   else if (platforms.length && !existing) $("#platform").value = "Otra";
 
-  $("#igdb-results").innerHTML = '<p class="search-status success">Ficha cargada. Revisa los datos y pulsa «Guardar juego».</p>';
+  setIGDBFieldsReadOnly(Boolean($("#igdbId").value));
+   $("#igdb-results").innerHTML = '<p class="search-status success">Ficha cargada. Los metadatos IGDB quedan en solo lectura; tus datos personales y los géneros siguen siendo editables. Pulsa «Guardar juego» para asociar la ficha.</p>';
 }
 
 function rankingScore(game, mode) {
@@ -987,8 +1008,10 @@ function rankingsView() {
   const statusOptions = catalogItems("statuses",true).map(item=>'<option value="'+esc(item.id)+'">'+esc(item.label)+'</option>').join("");
   const genreOptions = genreValues.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("");
   const platformOptions = platformValues.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("");
-  const cards = rankings.map(ranking => {
+  const cards = rankings.map((ranking, rankingIndex) => {
     const entries = rankingEntries(ranking);
+    const collapsed = ranking.collapsed === true;
+    const rankingBodyId = "ranking-body-" + ranking.id;
     const modeLabel = {rating:"Valoración",hours:"Horas jugadas",releaseYear:"Año de lanzamiento",manual:"Orden manual"}[ranking.mode] || "Valoración";
     const rows = entries.length ? entries.map((game,index) =>
       '<div class="ranking-row" data-ranking-game="'+esc(game.id)+'" tabindex="0" role="link" aria-label="Abrir ficha de '+esc(game.title)+'"><span class="ranking-position">'+String(index+1).padStart(2,"0")+'</span>'+
@@ -997,7 +1020,7 @@ function rankingsView() {
       (ranking.mode==="manual" ? '<span class="ranking-actions"><button class="small" data-ranking-up="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Subir '+esc(game.title)+'">↑</button> <button class="small" data-ranking-down="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Bajar '+esc(game.title)+'">↓</button> <button class="small" data-ranking-remove="'+esc(ranking.id)+'" data-game-id="'+esc(game.id)+'" aria-label="Quitar '+esc(game.title)+'">×</button></span>' : '')+
       '</div>').join("") : '<p class="muted-note">'+(ranking.mode==="manual"?"Añade juegos a esta clasificación desde el selector inferior.":"No hay juegos que cumplan estos criterios todavía.")+'</p>';
     const manualAdd = ranking.mode==="manual" ? '<div class="ranking-add"><select data-ranking-select="'+esc(ranking.id)+'"><option value="">Selecciona un juego…</option>'+games.filter(game=>!(ranking.gameIds||[]).includes(game.id)&&(!ranking.filters?.genre||(game.genres||[]).includes(ranking.filters.genre))&&(!ranking.filters?.platform||game.platform===ranking.filters.platform)&&(!ranking.filters?.status||game.status===ranking.filters.status)).sort((a,b)=>a.title.localeCompare(b.title,"es")).map(game=>'<option value="'+esc(game.id)+'">'+esc(game.title)+'</option>').join("")+'</select><button type="button" class="icon-button add-icon-button" data-ranking-add-game="'+esc(ranking.id)+'" aria-label="Añadir juego al ranking" title="Añadir juego al ranking">'+actionIconMarkup("add")+'</button></div>' : '';
-    return '<section class="panel ranking-card"><div class="ranking-head"><div><h2>'+esc(ranking.name)+'</h2><small>'+modeLabel+(ranking.mode!=="manual" ? ' · '+[ranking.filters?.genre,ranking.filters?.platform,names[ranking.filters?.status]].filter(Boolean).join(" · ") : '')+'</small></div><button class="small" data-ranking-delete="'+esc(ranking.id)+'">Eliminar</button></div><div class="ranking-list">'+rows+'</div>'+manualAdd+'</section>';
+     return '<section class="panel ranking-card" data-ranking-card="'+esc(ranking.id)+'"><div class="ranking-head"><div><h2>'+esc(ranking.name)+'</h2><small>'+modeLabel+(ranking.mode!=="manual" ? ' · '+[ranking.filters?.genre,ranking.filters?.platform,names[ranking.filters?.status]].filter(Boolean).join(" · ") : '')+'</small></div><div class="ranking-card-controls"><button type="button" class="small ranking-order-button" data-ranking-move="up" data-ranking-id="'+esc(ranking.id)+'" aria-label="Mover ranking '+esc(ranking.name)+' hacia arriba" title="Mover hacia arriba" '+(rankingIndex===0?'disabled':'')+'>↑</button><button type="button" class="small ranking-order-button" data-ranking-move="down" data-ranking-id="'+esc(ranking.id)+'" aria-label="Mover ranking '+esc(ranking.name)+' hacia abajo" title="Mover hacia abajo" '+(rankingIndex===rankings.length-1?'disabled':'')+'>↓</button><button type="button" class="small ranking-collapse-button" data-ranking-toggle="'+esc(ranking.id)+'" aria-expanded="'+(!collapsed)+'" aria-controls="'+esc(rankingBodyId)+'" aria-label="'+(collapsed?'Expandir ':'Contraer ')+esc(ranking.name)+'" title="'+(collapsed?'Expandir':'Contraer')+'">'+(collapsed?'⌄':'⌃')+'</button><button type="button" class="small" data-ranking-delete="'+esc(ranking.id)+'">Eliminar</button></div></div><div class="ranking-card-body" id="'+esc(rankingBodyId)+'"'+(collapsed?' hidden':'')+'><div class="ranking-list">'+rows+'</div>'+manualAdd+'</div></section>';
   }).join("");
   return '<p class="admin-intro">Crea clasificaciones automáticas que se actualizan con tu colección o rankings manuales cuyo orden decides tú. Puedes tener tantos como quieras.</p>'+
     '<section class="panel ranking-builder"><h2>Crear un ranking</h2><form id="ranking-form" class="ranking-form">'+
@@ -1046,6 +1069,7 @@ function bulkEditInvalidatePreview() {
  if(apply)apply.disabled=true;
 }
 function bulkEditValidateValue(field,raw) {
+ if(["company","developer","publisher","releaseYear","platforms"].includes(field)&&games.some(game=>bulkIGDBSelectedIds.has(game.id)&&game.igdbId))throw new Error("Los metadatos IGDB de juegos asociados son de solo lectura. Desmarca esos juegos para editar manualmente solo registros no vinculados.");
  const value=String(raw??"").trim();
  if(!value)throw new Error("Selecciona o escribe el nuevo valor.");
  if(["status","platform","difficulty","genres","platforms"].includes(field)){
@@ -1155,8 +1179,7 @@ function igdbBulkPanel() {
  '<div class="igdb-bulk-filters"><label>Estado<select id="igdb-bulk-filter-status">'+igdbBulkFilterOptions("statuses","Todos los estados")+'</select></label><label>Plataforma<select id="igdb-bulk-filter-platform">'+igdbBulkFilterOptions("platforms","Todas las plataformas")+'</select></label><label>Género<select id="igdb-bulk-filter-genre">'+igdbBulkFilterOptions("genres","Todos los géneros")+'</select></label><label>Buscar juego o estudio<input id="igdb-bulk-filter-query" type="search" maxlength="100" placeholder="Título, desarrolladora o compañía"></label></div>'+
  '<div class="igdb-bulk-selection-toolbar"><span id="igdb-bulk-selection-count" class="muted-note">'+selectedCount+' seleccionados · '+visible.length+' visibles</span><div class="toolbar"><button type="button" class="secondary" id="igdb-bulk-select-visible" '+(visible.length?'':'disabled')+'>Seleccionar visibles</button><button type="button" class="secondary" id="igdb-bulk-clear-selection" '+(selectedCount?'':'disabled')+'>Limpiar selección</button></div></div><div id="igdb-bulk-games-list" class="igdb-bulk-games-list" aria-label="Juegos disponibles para actualizar">'+visible.map(game=>'<label class="igdb-bulk-game"><input type="checkbox" data-igdb-bulk-game="'+esc(game.id)+'" '+(bulkIGDBSelectedIds.has(game.id)?"checked":"")+'><span><b>'+esc(game.title)+'</b><small>'+esc([names[game.status]||game.status||"Sin estado",game.platform||"Sin plataforma",asList(game.genres).join(", ")].filter(Boolean).join(" · "))+'</small></span></label>').join("")+'</div>'+
  '<div class="bulk-update-mode"><label>Modo de actualización<select id="bulk-update-mode"><option value="igdb">Actualizar datos online desde IGDB</option><option value="manual">Cambiar un campo manualmente</option></select></label></div>'+
- '<div id="bulk-update-igdb-panel"><p class="field-help">IGDB actualizará metadatos online: portada, desarrolladora, compañía, distribuidora, lanzamiento, géneros, plataformas, sinopsis y valoraciones. Se conservan tus datos personales de partida. Solo se aplican coincidencias exactas de título o ID IGDB; los campos que IGDB no devuelva no se borran.</p><div class="toolbar"><button class="primary" id="igdb-bulk-start" '+(selectedCount?'':'disabled')+'>Actualizar seleccionados desde IGDB</button><button class="secondary" id="igdb-bulk-cancel" hidden>Cancelar</button></div><p id="igdb-bulk-progress" class="search-status" role="status" aria-live="polite">Marca uno o varios juegos para iniciar la actualización.</p></div>'+
- '<div id="bulk-update-manual-panel" hidden><div class="bulk-edit-target"><label>Campo que quieres cambiar<select id="bulk-edit-field">'+fields+'</select></label><label>Nuevo valor<span id="bulk-edit-value-wrap">'+bulkEditValueControl("status")+'</span></label></div><div id="bulk-edit-array-operation-wrap" class="bulk-edit-target" hidden><label>Operación sobre la lista<select id="bulk-edit-array-operation"><option value="replace">Sustituir la lista completa</option><option value="add">Añadir este valor</option><option value="remove">Quitar este valor</option></select></label></div><div class="toolbar"><button type="button" class="secondary" id="bulk-edit-preview">Vista previa</button><button type="button" class="primary" id="bulk-edit-apply" disabled>Aplicar cambios</button></div><div id="bulk-edit-preview-result" class="bulk-edit-preview" hidden aria-live="polite"></div><p class="field-help">Solo se modifica el campo elegido. En géneros y plataformas puedes sustituir la lista, añadir un valor o quitarlo. En los demás campos se reemplaza el valor existente. La operación afecta exclusivamente a los juegos marcados.</p></div></section>';
+ '<div id="bulk-update-igdb-panel"><p class="field-help">Primero se consultarán los juegos seleccionados y se mostrará una comparación campo por campo. No se guardará ningún cambio hasta que lo confirmes. Tus datos personales (estado, plataforma jugada, valoración, horas, progreso, dificultad, fechas, objetivos y notas) nunca se incluyen en esta actualización.</p><div class="toolbar"><button class="primary" id="igdb-bulk-start" '+(selectedCount?'':'disabled')+'>Consultar seleccionados y preparar vista previa</button><button class="secondary" id="igdb-bulk-cancel" hidden>Cancelar consulta</button></div><p id="igdb-bulk-progress" class="search-status" role="status" aria-live="polite">Marca uno o varios juegos para consultar IGDB.</p><div id="igdb-bulk-preview" class="igdb-bulk-preview" hidden aria-live="polite"></div></div><div id="bulk-update-manual-panel" hidden><div class="bulk-edit-target"><label>Campo que quieres cambiar<select id="bulk-edit-field">'+fields+'</select></label><label>Nuevo valor<span id="bulk-edit-value-wrap">'+bulkEditValueControl("status")+'</span></label></div><div id="bulk-edit-array-operation-wrap" class="bulk-edit-target" hidden><label>Operación sobre la lista<select id="bulk-edit-array-operation"><option value="replace">Sustituir la lista completa</option><option value="add">Añadir este valor</option><option value="remove">Quitar este valor</option></select></label></div><div class="toolbar"><button type="button" class="secondary" id="bulk-edit-preview">Vista previa</button><button type="button" class="primary" id="bulk-edit-apply" disabled>Aplicar cambios</button></div><div id="bulk-edit-preview-result" class="bulk-edit-preview" hidden aria-live="polite"></div><p class="field-help">Solo se modifica el campo elegido. En géneros y plataformas puedes sustituir la lista, añadir un valor o quitarlo. En los demás campos se reemplaza el valor existente. La operación afecta exclusivamente a los juegos marcados.</p></div></section>';
 }
 const ADMIN_SECTION_ORDER_KEY="gt-admin-section-order";
 
@@ -1306,7 +1329,7 @@ async function executeDuplicateMerge(idA,idB){
  }
 }
 
-const ADMIN_CATALOG_GROUPS={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras",difficulties:"Dificultades",tags:"Etiquetas"};
+const ADMIN_CATALOG_GROUPS={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",difficulties:"Dificultades",tags:"Etiquetas"};
 const CATALOG_DIAGNOSTIC_GROUPS={platforms:"Plataformas",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras"};
 const ADMIN_SECTION_LABELS={"catalog-diagnostics":"Diagnóstico de catálogos","bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
 function adminMoveControls(label){
@@ -1458,10 +1481,12 @@ function administration(){
  Object.keys(ADMIN_CATALOG_GROUPS).forEach(key=>sections[key]=()=>catalogAdminBlock(key));
  const order=getAdminSectionOrder();
  const content=order.map(key=>adminSortableBlock(key,sections[key]())).join("");
- return '<p class="admin-intro">Administra tus datos y catálogos. Puedes reorganizar todos los bloques arrastrándolos o usando las flechas, también desde el móvil. El orden se conserva en este dispositivo.</p><div class="admin-sections" id="admin-sections">'+content+'</div>';
+ return '<p class="admin-intro">Administra tus datos y catálogos personales. Los metadatos de desarrolladoras, compañías y distribuidoras proceden de IGDB: se consultan y diagnostican, pero no se administran manualmente. Puedes reorganizar los bloques arrastrándolos o usando las flechas; el orden se conserva en este dispositivo.</p><div class="admin-sections" id="admin-sections">'+content+'</div>';
 }
 let bulkIGDBCancelled = false;
 let bulkIGDBSelectedIds = new Set();
+let bulkIGDBPreview = [];
+let bulkIGDBPreviewStats = { requested: 0, notFound: 0, errors: 0 };
 function normalizeIGDBTitle(value) {
  return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu,"").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g," ").trim();
 }
@@ -1476,7 +1501,7 @@ function mergeIGDBMetadata(existing, online) {
   publisher:online.publisher,
   releaseYear:online.releaseYear,
   releaseDate:online.releaseDate,
-  cover:online.cover,
+  
   summary:online.summary,
   storyline:online.storyline,
   igdbRating:online.igdbRating,
@@ -1510,6 +1535,7 @@ function mergeIGDBMetadata(existing, online) {
   const present=Array.isArray(value)?value.length>0:value!==undefined&&value!==null&&value!=="";
   if(present)updated[key]=value;
  }
+ if(!existing.cover&&online.cover)updated.cover=online.cover;
  if(fields.summary && fields.summary!==existing.summary){
   updated.summaryOriginal=fields.summary;
   if(existing.summaryEs && existing.summaryTranslatedFrom===existing.summary) {
@@ -1520,23 +1546,46 @@ function mergeIGDBMetadata(existing, online) {
  updated.updatedAt=new Date().toISOString();
  return updated;
 }
+const IGDB_PREVIEW_FIELDS = [
+ ["igdbId","Identificador IGDB"],["developer","Desarrolladora"],["companies","Compañías relacionadas"],["company","Compañía (compatibilidad)"],["publisher","Distribuidora"],
+ ["releaseYear","Año de lanzamiento"],["releaseDate","Fecha de lanzamiento"],["cover","Portada"],["summary","Sinopsis original"],["summaryOriginal","Sinopsis original (copia)"],
+ ["storyline","Argumento"],["igdbRating","Valoración IGDB"],["igdbRatingCount","Votos IGDB"],
+ ["aggregatedRating","Valoración agregada"],["aggregatedRatingCount","Votos de valoración agregada"],["totalRating","Valoración total"],["totalRatingCount","Votos de valoración total"],
+ ["franchise","Franquicia"],["gameSeries","Saga"],["gameModes","Modos de juego"],["themes","Temas"],["playerPerspectives","Perspectivas"],["platforms","Plataformas compatibles"],
+ ["ageRatings","Clasificación por edades"],["videos","Vídeos"],["websites","Sitios web"],["gameEngines","Motores gráficos"],["keywords","Palabras clave"],
+ ["gameType","Tipo de juego"],["gameStatus","Estado de publicación IGDB"],["igdbGenres","Géneros originales IGDB"],["genres","Géneros de la ficha"]
+];
+function igdbPreviewText(value) {
+ if(value===undefined||value===null||value==="")return "—";
+ if(Array.isArray(value))return value.length?value.map(item=>typeof item==="object"?JSON.stringify(item):String(item)).join(", "):"—";
+ if(typeof value==="object")return JSON.stringify(value);
+ return String(value);
+}
+function renderIGDBPreview() {
+ const root=$("#igdb-bulk-preview");
+ if(!root)return;
+ const totalChanges=bulkIGDBPreview.reduce((sum,item)=>sum+item.changes.length,0);
+ const checked=bulkIGDBPreview.reduce((sum,item)=>sum+item.changes.filter(change=>change.selected).length,0);
+ const cards=bulkIGDBPreview.map(item=>'<section class="igdb-preview-game"><h4>'+esc(item.title)+'</h4>'+item.changes.map(change=>'<label class="igdb-preview-field"><input type="checkbox" data-igdb-preview-game="'+esc(item.gameId)+'" data-igdb-preview-field="'+esc(change.field)+'" '+(change.selected?'checked':'')+'><span><b>'+esc(change.label)+'</b><small><span class="igdb-preview-before">Actual: '+esc(igdbPreviewText(change.before))+'</span><span class="igdb-preview-after">IGDB: '+esc(igdbPreviewText(change.after))+'</span></small></span></label>').join("")+'</section>').join("");
+ root.innerHTML='<div class="igdb-preview-heading"><div><h3>Revisión de cambios</h3><p class="field-help">'+bulkIGDBPreview.length+' juegos con cambios · '+totalChanges+' campos detectados · '+checked+' campos seleccionados. Desmarca cualquier dato que quieras conservar.</p></div></div>'+
+ (cards||'<p class="muted-note">No se han encontrado cambios para aplicar.</p>')+
+ '<div class="toolbar"><button type="button" class="primary" id="igdb-bulk-apply" '+(checked?'':'disabled')+'>Aplicar campos seleccionados ('+checked+')</button><button type="button" class="secondary" id="igdb-bulk-discard">Descartar vista previa</button></div>';
+ root.hidden=false;
+}
 async function refreshIGDBLibrary() {
- const button=$("#igdb-bulk-start"),cancel=$("#igdb-bulk-cancel"),progress=$("#igdb-bulk-progress");
+ const button=$("#igdb-bulk-start"),cancel=$("#igdb-bulk-cancel"),progress=$("#igdb-bulk-progress"),root=$("#igdb-bulk-preview");
  if(!button||button.disabled)return;
  const eligible=games.filter(game=>bulkIGDBSelectedIds.has(game.id)&&String(game.title||"").trim());
- if(!eligible.length){renderIGDBBulkSelection();return showMessage("Selecciona al menos un juego para actualizar.");}
- const preview=eligible.slice(0,8).map(game=>game.title).join(", ")+(eligible.length>8?" y "+(eligible.length-8)+" más":"");
- if(!confirm("Se consultarán exclusivamente "+eligible.length+" juegos seleccionados en IGDB: "+preview+". Se actualizarán metadatos online, sin modificar tus datos de partida. ¿Continuar?"))return;
- bulkIGDBCancelled=false;
- button.disabled=true;button.textContent="Actualizando…";cancel.hidden=false;
- let processed=0,updatedCount=0,notFound=0,errors=0;
- let working=games.map(game=>({...game}));
- let committed=games;
+ if(!eligible.length){renderIGDBBulkSelection();return showMessage("Selecciona al menos un juego para consultar.");}
+ bulkIGDBCancelled=false;bulkIGDBPreview=[];bulkIGDBPreviewStats={requested:eligible.length,notFound:0,errors:0};
+ if(root){root.hidden=true;root.replaceChildren();}
+ button.disabled=true;button.textContent="Consultando…";cancel.hidden=false;
+ let processed=0;
  try{
   for(const game of eligible){
    if(bulkIGDBCancelled)break;
    processed++;
-   progress.textContent="Consultando "+processed+" de "+eligible.length+" seleccionados: "+game.title;
+   progress.textContent="Consultando "+processed+" de "+eligible.length+": "+game.title;
    try{
     const response=await fetch(IGDB_API_URL+"/search?q="+encodeURIComponent(game.title),{headers:{"Accept":"application/json"}});
     const data=await response.json();
@@ -1545,44 +1594,81 @@ async function refreshIGDBLibrary() {
     const match=game.igdbId
       ?results.find(item=>String(item.igdbId)===String(game.igdbId))
       :results.find(item=>normalizeIGDBTitle(item.title)===normalizeIGDBTitle(game.title));
-    if(!match){notFound++;continue;}
-    const index=working.findIndex(item=>item.id===game.id);
-    if(index<0)continue;
-    working[index]=mergeIGDBMetadata(working[index],match);
-    updatedCount++;
-    for(const genre of asList(match.genres)){
-     if(!catalogItems("genres",true).some(item=>item.label.toLocaleLowerCase("es")===String(genre).toLocaleLowerCase("es")))
-      catalogs.genres.push({id:String(genre),label:String(genre),active:true});
-    }
-   }catch(error){errors++;console.warn("No se pudo actualizar desde IGDB:",game.title,error);}
-   if(processed%8===0){
-    games=working;
-    await save();
-    committed=working.map(item=>({...item}));
-   }
-   if(processed<eligible.length&&!bulkIGDBCancelled)await new Promise(resolve=>setTimeout(resolve,250));
+    if(!match){bulkIGDBPreviewStats.notFound++;continue;}
+    const candidate=mergeIGDBMetadata(game,match);
+    const changes=IGDB_PREVIEW_FIELDS.map(([field,label])=>{
+      const before=game[field],after=candidate[field];
+      if(JSON.stringify(before??null)===JSON.stringify(after??null))return null;
+      return {field,label,before:before===undefined?null:JSON.parse(JSON.stringify(before)),after:after===undefined?null:JSON.parse(JSON.stringify(after)),selected:true};
+    }).filter(Boolean);
+    if(changes.length)bulkIGDBPreview.push({gameId:game.id,title:game.title,changes});
+   }catch(error){bulkIGDBPreviewStats.errors++;console.warn("No se pudo consultar IGDB:",game.title,error);}
+   if(processed<eligible.length&&!bulkIGDBCancelled)await new Promise(resolve=>setTimeout(resolve,200));
   }
-  games=working;
-  syncLegacyCatalogs();
-  await saveSnapshot();
-  committed=working.map(item=>({...item}));
-  const stopped=bulkIGDBCancelled?" · cancelada por el usuario":"";
-  const finalMessage="Proceso finalizado: "+processed+" de "+eligible.length+" consultados. "+updatedCount+" actualizados, "+notFound+" sin coincidencia y "+errors+" errores."+ (bulkIGDBCancelled?" Se guardaron los cambios completados.":"");
-  render();
-  if($("#igdb-bulk-progress"))$("#igdb-bulk-progress").textContent=finalMessage;
-  showMessage("Actualización IGDB: "+updatedCount+" actualizadas, "+notFound+" sin coincidencia y "+errors+" errores"+stopped+".");
+  renderIGDBPreview();
+  const stopped=bulkIGDBCancelled?" Consulta cancelada.":"";
+  progress.textContent="Consulta terminada: "+processed+" de "+eligible.length+". "+bulkIGDBPreview.length+" juegos con cambios, "+bulkIGDBPreviewStats.notFound+" sin coincidencia y "+bulkIGDBPreviewStats.errors+" errores."+stopped+" Revisa los campos antes de aplicarlos.";
+  if(!bulkIGDBPreview.length)showMessage("No hay cambios IGDB para revisar. "+bulkIGDBPreviewStats.notFound+" sin coincidencia; "+bulkIGDBPreviewStats.errors+" errores.");
  }catch(error){
-  games=committed;
-  try{await save();}catch(saveError){console.error("No se pudo guardar el último lote confirmado.",saveError);}
-  progress.textContent="Proceso detenido. Se han conservado los lotes guardados. "+error.message;
-  showMessage("La actualización se detuvo: "+error.message);
+  progress.textContent="No se pudo preparar la vista previa: "+error.message;
+  showMessage("Error al consultar IGDB: "+error.message);
  }finally{
   bulkIGDBCancelled=false;
-  if($("#igdb-bulk-start")){$("#igdb-bulk-start").disabled=false;$("#igdb-bulk-start").textContent="Actualizar seleccionados desde IGDB";}
+  if($("#igdb-bulk-start")){$("#igdb-bulk-start").disabled=false;$("#igdb-bulk-start").textContent="Consultar seleccionados y preparar vista previa";}
   if($("#igdb-bulk-cancel"))$("#igdb-bulk-cancel").hidden=true;
  }
 }
+async function applyIGDBPreview() {
+ const root=$("#igdb-bulk-preview");
+ if(!root)return;
+ const selected=[...root.querySelectorAll("[data-igdb-preview-field]:checked")];
+ if(!selected.length)return showMessage("No has seleccionado ningún campo para aplicar.");
+ const staleSelection=selected.some(checkbox=>{
+  const game=games.find(item=>item.id===checkbox.dataset.igdbPreviewGame);
+  const preview=bulkIGDBPreview.find(item=>item.gameId===checkbox.dataset.igdbPreviewGame);
+  const change=preview?.changes.find(item=>item.field===checkbox.dataset.igdbPreviewField);
+  return !game||!change||JSON.stringify(game[change.field]??null)!==JSON.stringify(change.before??null);
+ });
+ if(staleSelection)return showMessage("La biblioteca ha cambiado desde la consulta. Descarta esta vista previa y vuelve a consultar antes de aplicar.");
+ const accepted=new Map();
+ for(const checkbox of selected){
+  const gameId=checkbox.dataset.igdbPreviewGame,field=checkbox.dataset.igdbPreviewField;
+  const preview=bulkIGDBPreview.find(item=>item.gameId===gameId);
+  const change=preview?.changes.find(item=>item.field===field);
+  if(!change)continue;
+  if(!accepted.has(gameId))accepted.set(gameId,{});
+  accepted.get(gameId)[field]=change.after;
+ }
+ const previous=games;
+ const working=games.map(game=>{
+  const changes=accepted.get(game.id);
+  if(!changes)return game;
+  return {...game,...changes,updatedAt:new Date().toISOString()};
+ });
+ try{
+  games=working;
+  await save();
+  await saveSnapshot();
+  const updated=accepted.size,fields=selected.length;
+  bulkIGDBPreview=[];bulkIGDBPreviewStats={requested:0,notFound:0,errors:0};
+  render();
+  showMessage("Actualización IGDB aplicada: "+updated+" juegos y "+fields+" campos aceptados. Los campos desmarcados se conservaron.");
+ }catch(error){
+  games=previous;
+  try{await save();}catch(rollbackError){console.error("No se pudo revertir la actualización IGDB.",rollbackError);}
+  showMessage("No se pudo guardar la actualización IGDB: "+error.message+". Se han conservado los datos anteriores.");
+ }
+}
+function discardIGDBPreview() {
+ bulkIGDBPreview=[];
+ bulkIGDBPreviewStats={requested:0,notFound:0,errors:0};
+ const root=$("#igdb-bulk-preview");
+ if(root){root.hidden=true;root.replaceChildren();}
+ const progress=$("#igdb-bulk-progress");
+ if(progress)progress.textContent="Vista previa descartada. No se ha modificado ningún juego.";
+}
 async function catalogAction(action,key,id) {
+ if(["developers","companies","publishers"].includes(key))return showMessage("Este dato procede de IGDB y no se administra como catálogo personal.");
  const list=catalogs[key]||[];const item=list.find(x=>x.id===id);
  let previousLabel=null;let changedGames=[];
  if(action==="add"||action==="edit"){
@@ -1615,8 +1701,8 @@ function showMessage(message) {
   showMessage.timer = setTimeout(() => { notice.hidden = true; }, 3500);
 }
 
-const exportColumns=["id","title","status","platform","platforms","genres","companies","gamePassStatus","gamePassPlan","gamePassLastChecked","developer","company","publisher","releaseYear","releaseDate","rating","hours","progress","difficulty","startedAt","completedAt","cover","summary","storyline","notes","franchise","gameSeries","gameModes","themes","playerPerspectives","igdbId","igdbRating","igdbRatingCount","aggregatedRating","aggregatedRatingCount","totalRating","totalRatingCount","ageRatings","videos","gameEngines","keywords","gameType","gameStatus","objectives","annexes","websites","createdAt","updatedAt"];
-const complexColumns=new Set(["genres","platforms","companies","objectives","annexes","websites","ageRatings","videos","gameEngines","keywords"]);
+const exportColumns=["id","title","status","platform","platforms","genres","igdbGenres","genresCustomized","companies","gamePassStatus","gamePassPlan","gamePassLastChecked","developer","company","publisher","releaseYear","releaseDate","rating","hours","progress","difficulty","startedAt","completedAt","cover","summary","summaryEs","summaryOriginal","summaryTranslatedFrom","storyline","notes","franchise","gameSeries","gameModes","themes","playerPerspectives","igdbId","igdbRating","igdbRatingCount","aggregatedRating","aggregatedRatingCount","totalRating","totalRatingCount","ageRatings","videos","gameEngines","keywords","gameType","gameStatus","objectives","annexes","websites","createdAt","updatedAt"];
+const complexColumns=new Set(["genres","igdbGenres","platforms","companies","objectives","annexes","websites","ageRatings","videos","gameEngines","keywords"]);
 function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
 function toCSV(items){const cell=(v,k)=>{let x=complexColumns.has(k)&&Array.isArray(v)?(["objectives","annexes","ageRatings","videos","websites"].includes(k)?JSON.stringify(v):v.join("|")):v==null?"":typeof v==="object"?JSON.stringify(v):String(v);return '"'+String(x).replace(/"/g,'""')+'"';};return [exportColumns.join(","),...items.map(g=>exportColumns.map(k=>cell(g[k],k)).join(","))].join("\r\n");}
 function exportData(format="json"){
@@ -1628,8 +1714,44 @@ function exportData(format="json"){
 let xlsxPromise=null;
 function ensureXLSX(){return window.XLSX?Promise.resolve():Promise.reject(new Error("La biblioteca Excel local no está disponible. Actualiza la aplicación cuando tengas conexión."));}
 function detectCSVDelimiter(text){const line=(text.split(/\r?\n/,1)[0]||"");let quoted=false,counts={",":0,";":0,"\t":0};for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'){i++;continue;}if(c==='"')quoted=!quoted;else if(!quoted&&Object.prototype.hasOwnProperty.call(counts,c))counts[c]++;}return Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][1]?Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0]:",";}
-function parseCSV(text){text=text.replace(/^\uFEFF/,"");const delimiter=detectCSVDelimiter(text);const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}else if(c==='"')quoted=true;else if(c===delimiter){row.push(cell);cell="";}else if(c==="\n"){row.push(cell.replace(/\r$/,""));rows.push(row);row=[];cell="";}else cell+=c;}if(cell.length||row.length){row.push(cell.replace(/\r$/,""));rows.push(row);}if(!rows.length)return [];const headers=rows.shift().map(x=>x.trim());return rows.filter(r=>r.some(x=>x.trim())).map(vals=>Object.fromEntries(headers.map((h,i)=>[h,vals[i]??""])));}
-const importAliases={gamePassStatus:["gamepassstatus","game pass status","disponibilidad game pass","estado game pass"],gamePassPlan:["gamepassplan","game pass plan","modalidad game pass","plan game pass"],gamePassLastChecked:["gamepasslastchecked","game pass last checked","ultima comprobacion game pass","última comprobación game pass"],title:["title","titulo","nombre","juego","game","game name","name"],status:["status","estado"],platform:["platform","plataforma","console","consola","system"],genres:["genres","generos","genero","genre","categoria","categories"],developer:["developer","desarrolladora","desarrollador","studio","estudio"],company:["company","compania","compañia"],companies:["companies","companias","compañias","compañías relacionadas","empresas"],publisher:["publisher","distribuidora","editor","publisher name"],releaseYear:["releaseyear","year","anio","año","lanzamiento"],rating:["rating","nota","valoracion","puntuacion","score"],hours:["hours","horas","played hours","tiempo jugado"],progress:["progress","progreso","avance","percent","porcentaje"],difficulty:["difficulty","dificultad"],cover:["cover","portada","image","imagen","cover url","image url","cover image"],notes:["notes","notas","comentarios","review","resena","reseña"],summary:["summary","descripcion","description"],releaseDate:["releasedate","fecha lanzamiento"],gameModes:["gamemodes","game modes","modos de juego","modo de juego"],themes:["themes","temas"],playerPerspectives:["playerperspectives","player perspectives","perspectiva del jugador","perspectivas"],platforms:["platforms","plataformas","lista de plataformas"],websites:["websites","sitios web","webs"],storyline:["storyline","argumento"],ageRatings:["ageratings","clasificacion por edades"],videos:["videos","trailers"],gameEngines:["gameengines","motores"],keywords:["keywords","palabras clave"],aggregatedRating:["aggregatedrating","valoracion critica"],aggregatedRatingCount:["aggregatedratingcount","votos critica"],totalRating:["totalrating","valoracion total"],totalRatingCount:["totalratingcount","votos totales"],gameType:["gametype","tipo de juego igdb"],gameStatus:["gamestatus","estado publicacion igdb"],objectives:["objectives","objetivos"],annexes:["annexes","resources","anexos","recursos"]};
+function parseCSV(text) {
+ text=String(text).replace(/^\uFEFF/,"").replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+ const delimiter=detectCSVDelimiter(text);
+ const rows=[];
+ let row=[],cell="",state="start";
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(state==="quoted"){
+   if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}
+   else if(c==='"')state="after-quote";
+   else cell+=c;
+   continue;
+  }
+  if(state==="after-quote"){
+   if(c===delimiter){row.push(cell);cell="";state="start";}
+   else if(c==="\n"){row.push(cell);rows.push(row);row=[];cell="";state="start";}
+   else throw Error("El CSV contiene caracteres después de cerrar comillas.");
+   continue;
+  }
+  if(state==="start"&&c==='"'){state="quoted";continue;}
+  if(c==='"')throw Error("El CSV contiene comillas dentro de un campo sin delimitar.");
+  if(c===delimiter){row.push(cell);cell="";state="start";continue;}
+  if(c==="\n"){row.push(cell);rows.push(row);row=[];cell="";state="start";continue;}
+  cell+=c;state="unquoted";
+ }
+ if(state==="quoted")throw Error("El CSV contiene comillas sin cerrar.");
+ if(cell.length||row.length||state!=="start"){row.push(cell);rows.push(row);}
+ if(!rows.length)return [];
+ const headers=rows.shift().map(value=>value.trim());
+ if(!headers.length||headers.some(header=>!header))throw Error("El CSV contiene una columna sin nombre.");
+ const normalizedHeaders=headers.map(normalizeHeader);
+ if(new Set(normalizedHeaders).size!==normalizedHeaders.length)throw Error("El CSV contiene nombres de columna duplicados.");
+ return rows.filter(values=>values.some(value=>value.trim())).map((values,index)=>{
+  if(values.length>headers.length)throw Error("La fila "+(index+2)+" contiene más columnas que la cabecera.");
+  return Object.fromEntries(headers.map((header,i)=>[header,values[i]??""]));
+ });
+}
+const importAliases={igdbGenres:["igdbgenres","generos igdb","géneros originales igdb"],genresCustomized:["genrescustomized","generos personalizados","géneros personalizados"],summaryEs:["summaryes","sinopsis traducida","resumen en español"],summaryOriginal:["summaryoriginal","sinopsis original"],summaryTranslatedFrom:["summarytranslatedfrom","sinopsis traducida desde"],gamePassStatus:["gamepassstatus","game pass status","disponibilidad game pass","estado game pass"],gamePassPlan:["gamepassplan","game pass plan","modalidad game pass","plan game pass"],gamePassLastChecked:["gamepasslastchecked","game pass last checked","ultima comprobacion game pass","última comprobación game pass"],title:["title","titulo","nombre","juego","game","game name","name"],status:["status","estado"],platform:["platform","plataforma","console","consola","system"],genres:["genres","generos","genero","genre","categoria","categories"],developer:["developer","desarrolladora","desarrollador","studio","estudio"],company:["company","compania","compañia"],companies:["companies","companias","compañias","compañías relacionadas","empresas"],publisher:["publisher","distribuidora","editor","publisher name"],releaseYear:["releaseyear","year","anio","año","lanzamiento"],rating:["rating","nota","valoracion","puntuacion","score"],hours:["hours","horas","played hours","tiempo jugado"],progress:["progress","progreso","avance","percent","porcentaje"],difficulty:["difficulty","dificultad"],cover:["cover","portada","image","imagen","cover url","image url","cover image"],notes:["notes","notas","comentarios","review","resena","reseña"],summary:["summary","descripcion","description"],releaseDate:["releasedate","fecha lanzamiento"],gameModes:["gamemodes","game modes","modos de juego","modo de juego"],themes:["themes","temas"],playerPerspectives:["playerperspectives","player perspectives","perspectiva del jugador","perspectivas"],platforms:["platforms","plataformas","lista de plataformas"],websites:["websites","sitios web","webs"],storyline:["storyline","argumento"],ageRatings:["ageratings","clasificacion por edades"],videos:["videos","trailers"],gameEngines:["gameengines","motores"],keywords:["keywords","palabras clave"],aggregatedRating:["aggregatedrating","valoracion critica"],aggregatedRatingCount:["aggregatedratingcount","votos critica"],totalRating:["totalrating","valoracion total"],totalRatingCount:["totalratingcount","votos totales"],gameType:["gametype","tipo de juego igdb"],gameStatus:["gamestatus","estado publicacion igdb"],objectives:["objectives","objetivos"],annexes:["annexes","resources","anexos","recursos"]};
 function normalizeHeader(value){return String(value??"").trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");}
 function mapImportedFields(row){const result={};for(const [key,value] of Object.entries(row||{})){const normalized=normalizeHeader(key);const target=Object.keys(importAliases).find(field=>importAliases[field].some(alias=>normalizeHeader(alias)===normalized))||key;if(result[target]===undefined||result[target]==="")result[target]=value;}return result;}
 function normalizeImportedGame(row){
@@ -1638,9 +1760,10 @@ function normalizeImportedGame(row){
  Object.keys(g).forEach(k=>{if(typeof g[k]==="string"&&!g[k].trim())delete g[k];});
  for(const k of complexColumns)if(typeof g[k]==="string"&&g[k].trim()){
   try{g[k]=JSON.parse(g[k]);}
-  catch{if(["genres","platforms","companies","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else if(k==="videos")g[k]=g[k].split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url}));else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
+  catch{if(["genres","igdbGenres","platforms","companies","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else if(k==="videos")g[k]=g[k].split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url}));else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
  }
- ["genres","platforms","companies","gameModes","themes","playerPerspectives","gameEngines","keywords","ageRatings","videos"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
+ ["genres","igdbGenres","platforms","companies","gameModes","themes","playerPerspectives","gameEngines","keywords","ageRatings","videos"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
+  if(g.genresCustomized!==undefined)g.genresCustomized=g.genresCustomized===true||String(g.genresCustomized).toLocaleLowerCase("es")==="true"||String(g.genresCustomized)==="1";
  if(g.platform)g.platform=normalizePlatform(g.platform);
  if(g.platforms!==undefined)g.platforms=[...new Set(asList(g.platforms).map(normalizePlatform).filter(Boolean))];
  if(g.websites!==undefined)g.websites=asList(g.websites).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
@@ -1812,6 +1935,32 @@ document.addEventListener("click", async (event) => {
   }
   const rankingDelete=event.target.closest("[data-ranking-delete]");
   if(rankingDelete){if(!confirm("¿Eliminar este ranking?"))return;const old=rankings;rankings=rankings.filter(item=>item.id!==rankingDelete.dataset.rankingDelete);try{await saveSettings();render();showMessage("Ranking eliminado.");}catch(error){rankings=old;showMessage("No se pudo guardar: "+error.message);}return;}
+   const rankingCardMove=event.target.closest("[data-ranking-move]");
+   if(rankingCardMove){
+    const index=rankings.findIndex(item=>item.id===rankingCardMove.dataset.rankingId);
+    const direction=rankingCardMove.dataset.rankingMove==="up"?-1:1,next=index+direction;
+    if(index>=0&&next>=0&&next<rankings.length){
+     const previous=rankings;rankings=[...rankings];[rankings[index],rankings[next]]=[rankings[next],rankings[index]];
+     try{await saveSettings();render();}catch(error){rankings=previous;showMessage("No se pudo guardar el orden de los rankings: "+error.message);}
+    }
+    return;
+   }
+   const rankingToggle=event.target.closest("[data-ranking-toggle]");
+   if(rankingToggle){
+    const ranking=rankings.find(item=>item.id===rankingToggle.dataset.rankingToggle);
+    if(!ranking)return;
+    const previous=ranking.collapsed===true;ranking.collapsed=!previous;
+    try{
+     await saveSettings();
+     const body=document.getElementById("ranking-body-"+ranking.id);
+     if(body)body.hidden=ranking.collapsed;
+     rankingToggle.setAttribute("aria-expanded",String(!ranking.collapsed));
+     rankingToggle.setAttribute("aria-label",(ranking.collapsed?"Expandir ":"Contraer ")+ranking.name);
+     rankingToggle.title=ranking.collapsed?"Expandir":"Contraer";
+     rankingToggle.textContent=ranking.collapsed?"⌄":"⌃";
+    }catch(error){ranking.collapsed=previous;showMessage("No se pudo guardar el estado del ranking: "+error.message);}
+    return;
+   }
   const rankingAdd=event.target.closest("[data-ranking-add-game]");
   if(rankingAdd){const ranking=rankings.find(item=>item.id===rankingAdd.dataset.rankingAddGame);const select=rankingAdd.closest(".ranking-card")?.querySelector("[data-ranking-select]");if(ranking&&select?.value){ranking.gameIds=[...(ranking.gameIds||[]),select.value];await saveSettings();render();}else showMessage("Selecciona un juego para añadirlo.");return;}
   const rankingRemove=event.target.closest("[data-ranking-remove]");
@@ -1904,9 +2053,11 @@ document.addEventListener("click", async (event) => {
   }
   if (event.target.closest("#add")) form();
   if (event.target.closest("#close") || event.target.closest("#cancel")) $("#dlg").close();
-  if(event.target.closest("#igdb-bulk-select-visible")){igdbBulkFilteredGames().forEach(game=>bulkIGDBSelectedIds.add(game.id));bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
-  if(event.target.closest("#igdb-bulk-clear-selection")){bulkIGDBSelectedIds.clear();bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
+  if(event.target.closest("#igdb-bulk-select-visible")){if(bulkIGDBPreview.length)discardIGDBPreview();igdbBulkFilteredGames().forEach(game=>bulkIGDBSelectedIds.add(game.id));bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
+  if(event.target.closest("#igdb-bulk-clear-selection")){if(bulkIGDBPreview.length)discardIGDBPreview();bulkIGDBSelectedIds.clear();bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
   if(event.target.closest("#igdb-bulk-start")){await refreshIGDBLibrary();return;}
+  if(event.target.closest("#igdb-bulk-apply")){await applyIGDBPreview();return;}
+  if(event.target.closest("#igdb-bulk-discard")){discardIGDBPreview();return;}
   if(event.target.closest("#igdb-bulk-cancel")){bulkIGDBCancelled=true;event.target.disabled=true;event.target.textContent="Cancelando…";return;}
   const maintenance=event.target.closest("[data-maintenance]");
   if(maintenance){if(maintenance.dataset.maintenance==="images")await removeEmbeddedImages();else if(maintenance.dataset.maintenance==="cache")await clearAppCache();else if(maintenance.dataset.maintenance==="all")await clearAllData();return;}
@@ -2000,7 +2151,8 @@ document.addEventListener("input", event => {
 });
 
 document.addEventListener("change", event => {
- if(event.target.matches("[data-igdb-bulk-game]")){if(event.target.checked)bulkIGDBSelectedIds.add(event.target.dataset.igdbBulkGame);else bulkIGDBSelectedIds.delete(event.target.dataset.igdbBulkGame);bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
+ if(event.target.matches("[data-igdb-bulk-game]")){if(bulkIGDBPreview.length)discardIGDBPreview();if(event.target.checked)bulkIGDBSelectedIds.add(event.target.dataset.igdbBulkGame);else bulkIGDBSelectedIds.delete(event.target.dataset.igdbBulkGame);bulkEditInvalidatePreview();renderIGDBBulkSelection();return;}
+ if(event.target.matches("[data-igdb-preview-field]")){const item=bulkIGDBPreview.find(entry=>entry.gameId===event.target.dataset.igdbPreviewGame);const change=item?.changes.find(entry=>entry.field===event.target.dataset.igdbPreviewField);if(change)change.selected=event.target.checked;renderIGDBPreview();return;}
  if(["igdb-bulk-filter-status","igdb-bulk-filter-platform","igdb-bulk-filter-genre"].includes(event.target.id)){renderIGDBBulkSelection();return;}
 });
 document.addEventListener("input", event => {
