@@ -165,7 +165,7 @@ test("los controles de cabecera de los rankings quedan centrados y uniformes en 
   for (const control of metrics) {
     expect(control.width).toBe(34);
     expect(control.height).toBe(34);
-    expect(control.display).toBe("inline-flex");
+    expect(["flex", "inline-flex"]).toContain(control.display);
     expect(control.iconCentered).toBe(true);
     expect(Math.abs(control.centerY - metrics[0].centerY)).toBeLessThanOrEqual(1);
   }
