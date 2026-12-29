@@ -1724,6 +1724,8 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
 
   // Los controles táctiles de un catálogo deben estar visibles aunque su acordeón esté cerrado.
   const statusSection = page.locator('#admin-sections > [data-admin-section="statuses"]');
+  await expect(statusSection.locator(".catalog-order-toolbar")).toBeVisible();
+  await expect(statusSection.locator(".catalog-order-toolbar [data-admin-move]")).toHaveCount(2);
   await expect(statusSection.locator('[data-admin-move="down"]')).toBeVisible();
   await statusSection.locator('[data-admin-move="down"]').click();
   await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "genres");
