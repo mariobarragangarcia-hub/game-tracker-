@@ -2692,6 +2692,7 @@ test("los campos IGDB siguen editables en juegos sin asociación externa", async
 test("Administración conserva los datos heredados de IGDB pero ya no ofrece catálogos manuales externos", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
   await page.goto("/");
+  await expect(page.locator("#content")).not.toBeEmpty();
   await expect.poll(() => page.evaluate(() => catalogs !== null)).toBe(true);
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
@@ -2722,6 +2723,7 @@ test("Administración conserva los datos heredados de IGDB pero ya no ofrece cat
     db.close();
   });
   await page.reload();
+  await expect(page.locator("#content")).not.toBeEmpty();
   await expect.poll(() => page.evaluate(() => catalogs?.developers?.some(item => item.id === "legacy-dev") === true)).toBe(true);
   await page.locator('button[data-view="admin"]').click();
   for (const key of ["developers", "companies", "publishers"]) {
