@@ -51,9 +51,13 @@ function normalizeGameType(value) {
 }
 
 function normalizeGame(game) {
-  const companies = asArray(game.involved_companies);
-  const developers = companies.filter(item => item.developer).map(item => item.company?.name).filter(Boolean);
-  const publishers = companies.filter(item => item.publisher).map(item => item.company?.name).filter(Boolean);
+  const involvedCompanies = asArray(game.involved_companies);
+  const uniqueCompanyNames = items => [...new Set(items
+    .map(item => String(item?.company?.name || "").trim())
+    .filter(Boolean))];
+  const companies = uniqueCompanyNames(involvedCompanies);
+  const developers = uniqueCompanyNames(involvedCompanies.filter(item => item.developer));
+  const publishers = uniqueCompanyNames(involvedCompanies.filter(item => item.publisher));
   const websites = asArray(game.websites).filter(item => item?.url).map(item => ({
     name: item.name || item.url,
     url: item.url,
@@ -75,8 +79,10 @@ function normalizeGame(game) {
       : null,
     genres: relationNames(game.genres),
     platforms: relationNames(game.platforms),
+    companies,
     developers,
     publishers,
+    // Legacy scalar retained for older frontend builds; companies is the canonical full relation.
     company: developers[0] || "",
     publisher: publishers[0] || "",
     summary: game.summary || "",
