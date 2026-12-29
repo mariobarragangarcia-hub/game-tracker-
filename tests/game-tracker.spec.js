@@ -1120,7 +1120,6 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await page.getByRole("button", { name: "Editar ficha" }).click();
   await expect(page.locator("#developer")).toHaveValue("Estudio antiguo");
   await expect(page.locator("#company")).toHaveValue("Team Cherry");
-  await expect(page.locator("#company")).toHaveValue("Team Cherry");
   await expect(page.locator("#releaseYear")).toHaveValue("2017");
   await expect(page.locator("#summary")).toHaveValue("Sinopsis actualizada desde IGDB");
   await expect(page.locator("#status")).toHaveValue("playing");
