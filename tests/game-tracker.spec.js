@@ -1791,6 +1791,14 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "statuses");
 
   // Los controles táctiles están integrados en la cabecera y siguen visibles con el acordeón cerrado.
+  const bulkSection = page.locator('#admin-sections > [data-admin-section="bulk-update"]');
+  await expect(bulkSection.locator("details.admin-section-accordion")).toBeVisible();
+  await expect(bulkSection.locator(".admin-section-body")).toBeVisible();
+  await bulkSection.locator("summary.admin-section-summary h2").click();
+  await expect(bulkSection.locator(".admin-section-body")).toBeHidden();
+  await bulkSection.locator("summary.admin-section-summary h2").click();
+  await expect(bulkSection.locator(".admin-section-body")).toBeVisible();
+
   const statusSection = page.locator('#admin-sections > [data-admin-section="statuses"]');
   const statusHeader = statusSection.locator(".catalog-summary");
   await expect(statusHeader).toBeVisible();
@@ -2648,7 +2656,7 @@ test("los metadatos IGDB quedan en solo lectura en juegos asociados y los person
     await new Promise((resolve, reject) => {
       const tx = db.transaction("games", "readwrite");
       tx.objectStore("games").put({
-        id: "linked-readonly", title: "Juego vinculado", igdbId: "igdb-123",
+        id: "linked-readonly", title: "Juego vinculado", igdbId: "igdb-123", hours: 12.5,
         developer: "Estudio", company: "Compañía", publisher: "Distribuidora",
         releaseDate: "2020-01-01", cover: "https://example.com/cover.jpg",
         summary: "Sinopsis", genres: ["Acción"], status: "playing", platform: "Xbox Series X|S"
@@ -2661,7 +2669,22 @@ test("los metadatos IGDB quedan en solo lectura en juegos asociados y los person
   await page.reload();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".game-card", { hasText: "Juego vinculado" }).click();
+  await expect(page.locator("#detail-hours-slider")).toHaveValue("12.5");
+  await expect(page.locator("#detail-hours-number")).toHaveValue("12.5");
+  await page.locator("#detail-hours-number").fill("25");
+  await page.locator("#detail-hours-number").press("Tab");
+  await expect.poll(async () => page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const value = await new Promise((resolve, reject) => { const request = db.transaction("games", "readonly").objectStore("games").get("linked-readonly"); request.onsuccess = () => resolve(request.result?.hours); request.onerror = () => reject(request.error); });
+    db.close(); return value;
+  })).toBe(25);
   await page.locator('[data-detail-tab="info"]').click();
+  await page.locator('[data-detail-key="genres"] [data-inline-edit]').click();
+  await expect(page.locator('.inline-genre-picker input[name="detail-game-genre"][value="Acción"]')).toBeChecked();
+  await page.locator('.inline-genre-picker input[name="detail-game-genre"][value="Metroidvania"]').check();
+  await page.locator('[data-inline-editor="genres"] button[type="submit"]').click();
+  await expect(page.locator('[data-detail-key="genres"] [data-detail-value]')).toContainText("Acción");
+  await expect(page.locator('[data-detail-key="genres"] [data-detail-value]')).toContainText("Metroidvania");
   for (const key of ["developer", "company", "publisher", "releaseDate"]) {
     await expect(page.locator('[data-detail-key="' + key + '"] [data-inline-edit]')).toHaveCount(0);
   }

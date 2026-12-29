@@ -5,6 +5,24 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      test_file:
+        description: "Archivo de Playwright (opcional)"
+        required: false
+        type: string
+      test_grep:
+        description: "Nombre o patrón del test (opcional)"
+        required: false
+        type: string
+      test_project:
+        description: "Proyecto de navegador"
+        required: false
+        type: choice
+        options:
+          - chromium
+          - mobile-chromium
+          - chromium-service-worker
+        default: chromium
 permissions:
   contents: read
   pages: write
@@ -35,14 +53,37 @@ jobs:
         run: npx playwright install chromium
       - name: Test CI selection rules
         run: node --test scripts/ci-test-selection.test.js
+      - name: Run one requested Playwright test
+        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.test_file != '' || inputs.test_grep != '') }}
+        env:
+          TEST_FILE: ${{ inputs.test_file }}
+          TEST_GREP: ${{ inputs.test_grep }}
+          TEST_PROJECT: ${{ inputs.test_project || 'chromium' }}
+        run: |
+          args=()
+          if [[ -n "$TEST_FILE" ]]; then args+=("$TEST_FILE"); fi
+          if [[ -n "$TEST_GREP" ]]; then args+=(--grep "$TEST_GREP"); fi
+          args+=(--project="$TEST_PROJECT" --workers=1)
+          npx playwright test "${args[@]}"
       - name: Run selected browser tests
+        if: ${{ github.event_name != 'workflow_dispatch' || (inputs.test_file == '' && inputs.test_grep == '') }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/ci-test-selection.js
-      - name: Test active IGDB Worker metadata mapping
+      - name: Upload Playwright diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Test deployed IGDB Worker source
+        run: npm --prefix cloudflare test
+      - name: Test prepared IGDB Worker v2 metadata mapping
         run: npm --prefix worker test
       - name: Validate JavaScript
-        run: node --check app.js && node --check worker/src/index.js
+        run: node --check app.js && node --check cloudflare/src/index.js && node --check worker/src/index.js
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
