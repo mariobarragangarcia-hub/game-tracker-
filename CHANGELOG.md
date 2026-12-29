@@ -165,3 +165,13 @@ A partir de ahora, cada entrega funcional debe:
 - La migración convierte los objetivos y notas personales existentes a notas estructuradas sin eliminar los campos heredados.
 - Se actualiza la caché PWA y se añaden pruebas automatizadas de reglas, notas y compatibilidad.
 - **Estado:** PR #78 fusionada en `main` (commit `34c90ec763e52cd5da28d8086e0da2d3b909295a`). CI completo: 112/112 pruebas superadas, incluido Chromium, pruebas móviles, Service Worker, mapeo de metadatos IGDB del Worker y validación JavaScript. Despliegue de GitHub Pages completado correctamente: https://mariobarragangarcia-hub.github.io/game-tracker/.
+
+
+## 2026-12-29 — Tipos de notas configurables
+
+- Se incorpora «Tipos de notas» a Administración, integrado en el sistema de catálogos y en su orden plegable.
+- Permite crear, renombrar y activar/desactivar tipos de nota.
+- Al crear o editar un tipo se define si admite estado Pendiente/Finalizado.
+- Los tipos personalizados se conservan en la configuración local y se ofrecen en el editor de notas.
+- Se impide desactivar el último tipo activo y las notas existentes mantienen su tipo aunque se desactive.
+- **Estado:** implementado en `feat/admin-configurable-note-types`; pendiente de CI, integración y despliegue.
