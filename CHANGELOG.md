@@ -119,3 +119,14 @@ A partir de ahora, cada entrega funcional debe:
 - Se versionan las referencias de manifest e icono y se renueva la caché del Service Worker.
 - Se añaden pruebas automáticas de referencias, firma PNG y dimensiones 192 × 192.
 - **Estado:** integrada en `main`; CI y GitHub Pages correctos en la ejecución [#337](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52415750186). La comprobación visual en iPhone real sigue siendo manual.
+
+
+## 2026-12-29 — PR #63 — Rediseño inicial de interfaz y propiedad de géneros (en revisión)
+
+- Reorganiza el formulario de juego en secciones Personal, IGDB, Otros y Xbox; fechas personales visibles en Personal.
+- Divide la ficha de consulta en pestañas Partida, IGDB, Otros, Anexos, Notas y Xbox, manteniendo la información existente.
+- Integra las flechas de reordenación dentro de los paneles de catálogo y reduce su tamaño.
+- Protege los géneros personalizados y los valores existentes de registros antiguos frente a actualizaciones IGDB; guarda por separado el último género recibido de IGDB y permite restaurarlo desde el formulario.
+- Añade pruebas de regresión para fechas tras recarga, pestañas, géneros y controles de ordenación.
+- Actualiza versiones de CSS/JS y caché PWA.
+- Estado: pendiente de CI completa, revisión y publicación en GitHub Pages. No fusionada.
