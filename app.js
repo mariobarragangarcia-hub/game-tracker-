@@ -20,14 +20,7 @@ const defaultCatalogs = {
  genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
  developers: [], companies: [], publishers: [],
  difficulties: [{id:"easy",label:"Fácil",active:true},{id:"normal",label:"Normal",active:true},{id:"hard",label:"Difícil",active:true},{id:"very-hard",label:"Muy difícil",active:true}],
- tags: [],
- noteTypes: [
-  {id:"objective",label:"Objetivo",active:true,hasStatus:true},
-  {id:"personal",label:"Nota personal",active:true,hasStatus:false},
-  {id:"strategy",label:"Estrategia",active:true,hasStatus:false},
-  {id:"collectible",label:"Coleccionables",active:true,hasStatus:true},
-  {id:"reference",label:"Guía / referencia",active:true,hasStatus:false}
- ]
+ tags: []
 };
 let catalogs = null;
 const openCatalogSections = new Set(["statuses"]);
@@ -45,6 +38,7 @@ function mergeCatalogs(saved) {
  if(saved&&typeof saved==="object") Object.keys(result).forEach(key=>{
   if(Array.isArray(saved[key])){const map=new Map(result[key].map(item=>[item.id,item]));saved[key].forEach(item=>{if(item&&typeof item.id==="string"&&typeof item.label==="string")map.set(item.id,{id:item.id,label:item.label,active:item.active!==false,...(key==="noteTypes"?{hasStatus:item.hasStatus===true}:{})});});result[key]=[...map.values()];}
  });
+ if(Array.isArray(saved?.noteTypes))result.noteTypes=saved.noteTypes.filter(item=>item&&typeof item.id==="string"&&typeof item.label==="string").map(item=>({id:item.id,label:item.label,active:item.active!==false,hasStatus:item.hasStatus===true}));
  return result;
 }
 const platformAliases = new Map([
@@ -1524,8 +1518,9 @@ function adminSortableBlock(key,content){
 }
 function catalogAdminBlock(key){
  const label=ADMIN_CATALOG_GROUPS[key];
- return '<section class="panel catalog-panel"><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+label+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+catalogItems(key,true).length+' valores</span><button type="button" class="icon-button add-icon-button" data-catalog-add="'+key+'" aria-label="Añadir valor" title="Añadir valor">'+actionIconMarkup("add")+'</button></div>'+
- (catalogItems(key,true).map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+(key==="noteTypes"?'<small class="catalog-item-meta">'+(item.hasStatus?"Pendiente / Finalizado":"Sin estado")+'</small>':"")+'</span><span><button type="button" class="icon-button catalog-edit-icon" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="Editar '+esc(item.label)+'" title="Editar '+esc(item.label)+'">'+editIconMarkup("Editar "+item.label)+'</button> <button type="button" class="icon-button catalog-toggle-icon" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'" title="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'">'+actionIconMarkup(item.active?"deactivate":"activate")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</div></details></section>';
+ const items=key==="noteTypes"?getNoteTypes():catalogItems(key,true);
+ return '<section class="panel catalog-panel"><details class="catalog-accordion" data-catalog-section="'+key+'" '+(openCatalogSections.has(key)?'open':'')+'><summary class="catalog-summary"><h2>'+label+'</h2><span class="accordion-chevron" aria-hidden="true">⌄</span></summary><div class="catalog-body"><div class="catalog-head"><span class="muted-note">'+items.length+' valores</span><button type="button" class="icon-button add-icon-button" data-catalog-add="'+key+'" aria-label="Añadir valor" title="Añadir valor">'+actionIconMarkup("add")+'</button></div>'+
+ (items.map(item=>'<div class="catalog-item"><span class="'+(item.active?"":"inactive")+'">'+esc(item.label)+(key==="noteTypes"?'<small class="catalog-item-meta">'+(item.hasStatus?"Pendiente / Finalizado":"Sin estado")+'</small>':"")+'</span><span><button type="button" class="icon-button catalog-edit-icon" data-catalog-edit="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="Editar '+esc(item.label)+'" title="Editar '+esc(item.label)+'">'+editIconMarkup("Editar "+item.label)+'</button> <button type="button" class="icon-button catalog-toggle-icon" data-catalog-toggle="'+key+'" data-catalog-id="'+esc(item.id)+'" aria-label="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'" title="'+(item.active?"Desactivar ":"Activar ")+esc(item.label)+'">'+actionIconMarkup(item.active?"deactivate":"activate")+'</button></span></div>').join("")||'<p class="muted-note">Sin valores personalizados.</p>')+'</div></details></section>';
 }
 function buildCatalogDiagnostics(){
  const specs={
@@ -1788,7 +1783,7 @@ function discardIGDBPreview() {
 }
 async function catalogAction(action,key,id) {
  if(["developers","companies","publishers"].includes(key))return showMessage("Este dato procede de IGDB y no se administra como catálogo personal.");
- const list=catalogs[key]||[];const item=list.find(x=>x.id===id);
+ const list=catalogs[key]||(key==="noteTypes"?(catalogs.noteTypes=getNoteTypes().map(item=>({...item}))):[]);const item=list.find(x=>x.id===id);
  let previousLabel=null;let previousHasStatus=null;let changedGames=[];
  if(action==="add"||action==="edit"){
   const value=prompt(action==="add"?"Nombre del nuevo valor:":"Nuevo nombre:",item?.label||"");if(value===null)return;
