@@ -24,8 +24,13 @@ jobs:
           node-version: 22
       - name: Install test dependencies
         run: npm install
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package.json') }}
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Run browser tests
         run: npm test
       - name: Test active IGDB Worker metadata mapping
