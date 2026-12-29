@@ -76,6 +76,26 @@ test("prioriza coincidencia exacta y juego principal en resultados", () => {
   assert.equal(results[0].id, 2);
 });
 
+
+test("separa todas las compañías de sus roles de desarrolladora y distribuidora", () => {
+  const result = normalizeGame({
+    id: 42,
+    name: "Juego con varias compañías",
+    involved_companies: [
+      { developer: false, publisher: true, company: { name: "Editorial Uno" } },
+      { developer: true, publisher: false, company: { name: "Estudio Dos" } },
+      { developer: false, publisher: false, company: { name: "Socio de portabilidad" } },
+      { developer: true, publisher: true, company: { name: "Estudio Dos" } }
+    ]
+  });
+
+  assert.deepEqual(result.companies, ["Editorial Uno", "Estudio Dos", "Socio de portabilidad"]);
+  assert.deepEqual(result.developers, ["Estudio Dos"]);
+  assert.deepEqual(result.publishers, ["Editorial Uno", "Estudio Dos"]);
+  assert.equal(result.company, "Estudio Dos");
+  assert.equal(result.publisher, "Editorial Uno");
+});
+
 test("tolera relaciones opcionales ausentes", () => {
   const result = normalizeGame({ id: 9, name: "Minimal Game" });
   assert.equal(result.title, "Minimal Game");
