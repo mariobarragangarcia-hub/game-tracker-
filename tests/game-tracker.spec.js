@@ -1765,7 +1765,7 @@ test("Partida aparece como primera pestaña y se abre por defecto", async ({ pag
   await expect(tabs.nth(0)).toHaveText("Partida");
   await expect(tabs.nth(0)).toHaveClass(/active/);
   await expect(tabs.nth(1)).toHaveText("IGDB");
-  await expect(tabs).not.toContainText("Otros");
+  await expect(page.locator('[data-detail-tab="other"]')).toHaveCount(0);
   await expect(tabs.nth(4)).toHaveText("Xbox Game Pass");
   await expect(page.locator('[data-detail-panel="play"]')).toHaveClass(/active/);
   await tabs.nth(4).click();
