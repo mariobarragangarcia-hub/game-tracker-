@@ -2717,19 +2717,27 @@ test("incluye Sin asignar en todas las distribuciones estadísticas y permite fi
   await expect(page.locator("#list .game-card", { hasText: "Juego con datos personales vacíos" })).toBeVisible();
 });
 
-test("el deslizador de horas sincroniza el campo numérico y conserva valores históricos superiores a 150", async ({ page }) => {
+test("el deslizador de horas adapta el rango y se amplía sin limitar las horas", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego con muchas horas");
+  await expect(page.locator("#hours-slider")).toHaveAttribute("max", "20");
   await page.locator("#hours").fill("175");
-  await expect(page.locator("#hours-slider")).toHaveValue("150");
+  await expect(page.locator("#hours-slider")).toHaveAttribute("max", "200");
+  await expect(page.locator("#hours-slider")).toHaveValue("175");
+  await page.locator("#hours-slider").evaluate(el => {
+    el.value = "180";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page.locator("#hours-slider")).toHaveAttribute("max", "500");
+  await expect(page.locator("#hours")).toHaveValue("180");
   await page.getByRole("button", { name: "Guardar juego" }).click();
 
   await page.locator('button[data-view="library"]').click();
   await page.locator(".game-card", { hasText: "Juego con muchas horas" }).click();
   await page.getByRole("button", { name: "Editar ficha" }).click();
-  await expect(page.locator("#hours")).toHaveValue("175");
-  await expect(page.locator("#hours-slider")).toHaveValue("150");
+  await expect(page.locator("#hours")).toHaveValue("180");
+  await expect(page.locator("#hours-slider")).toHaveAttribute("max", "500");
   await page.locator("#hours-slider").evaluate(el => {
     el.value = "80";
     el.dispatchEvent(new Event("input", { bubbles: true }));
