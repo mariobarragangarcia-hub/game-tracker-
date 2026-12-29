@@ -37,7 +37,7 @@ function selectPlan(files) {
       continue;
     }
     if (file.startsWith("worker/")) continue;
-    if (/^(README|REQUIREMENTS|CHANGELOG)(\\.|$)/i.test(file) || file.startsWith("docs/")) continue;
+    if (/^(README|REQUIREMENTS|CHANGELOG)(\.|$)/i.test(file) || file.startsWith("docs/")) continue;
 
     // Unknown paths are treated conservatively until explicitly classified.
     return { full: true, projects: [], reason: "Ruta sin clasificación: " + file };
@@ -64,7 +64,7 @@ function main() {
   let files = [];
   if (/^[0-9a-f]{40}$/i.test(baseSha)) {
     const diff = spawnSync("git", ["diff", "--name-only", baseSha + "...HEAD"], { encoding: "utf8" });
-    if (diff.status === 0) files = diff.stdout.split(/\\r?\\n/).filter(Boolean);
+    if (diff.status === 0) files = diff.stdout.split(/\r?\n/).filter(Boolean);
   }
 
   const plan = selectPlan(files);
