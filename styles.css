@@ -481,3 +481,10 @@
  .detail-tabs{gap:4px}
  .detail-tab{padding:8px 10px;font-size:11px}
 }
+
+
+/* Controles de ordenación integrados en la cabecera de cada bloque de Administración */
+.admin-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px}
+.admin-panel-heading h2{margin:0}
+.catalog-summary .admin-order-controls{margin-left:auto;flex:0 0 auto}
+.stats-collapse-action{width:36px;min-width:36px;padding:0;font-size:22px;line-height:1}
