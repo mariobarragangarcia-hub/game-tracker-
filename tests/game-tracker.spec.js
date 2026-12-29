@@ -2857,7 +2857,7 @@ test("aplica automáticamente las reglas de progreso, estado y fechas", { tag: "
     db.close();return all.find(game=>game.title===title);
   }, title);
   const started = await readGame("Juego con progreso");
-  expect(started.startedAt).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
+  expect(started.startedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(started.completedAt).toBeFalsy();
 
   await page.getByRole("button", { name: "Añadir juego" }).click();
@@ -2867,8 +2867,8 @@ test("aplica automáticamente las reglas de progreso, estado y fechas", { tag: "
   const completed = await readGame("Juego al cien por cien");
   expect(completed.progress).toBe(100);
   expect(completed.status).toBe("completed");
-  expect(completed.startedAt).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
-  expect(completed.completedAt).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
+  expect(completed.startedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(completed.completedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
 
 test("permite crear, finalizar y reabrir notas con estado y migrar objetivos antiguos", { tag: "@core" }, async ({ page }) => {
