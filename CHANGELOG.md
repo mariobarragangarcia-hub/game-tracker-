@@ -174,7 +174,7 @@ A partir de ahora, cada entrega funcional debe:
 - Al crear o editar un tipo se define si admite estado Pendiente/Finalizado.
 - Los tipos personalizados se conservan en la configuración local y se ofrecen en el editor de notas.
 - Se impide desactivar el último tipo activo y las notas existentes mantienen su tipo aunque se desactive.
-- **Estado:** implementado en `feat/admin-configurable-note-types`; pendiente de CI, integración y despliegue.
+- **Estado:** integrado mediante PR #79; 113 pruebas superadas, incluido el nuevo test de tipos configurables. Corrección de compatibilidad integrada en PR #81.
 
 
 ## 2026-12-29 — Compatibilidad de catálogos heredados
@@ -182,4 +182,4 @@ A partir de ahora, cada entrega funcional debe:
 - Se evita reescribir catálogos heredados al iniciar Game Tracker solo por incorporar el catálogo de tipos de notas.
 - Los tipos predeterminados se ofrecen desde el módulo de notas y se copian a la configuración únicamente cuando el usuario los administra.
 - Los tipos personalizados guardados siguen cargándose desde la configuración.
-- **Estado:** corrección en PR #80; pendiente de CI e integración.
+- **Estado:** integrada mediante PR #81. Se conservan los catálogos heredados y se mantienen los tipos personalizados configurables.
