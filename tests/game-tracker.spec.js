@@ -114,6 +114,7 @@ test("guarda las fechas personales, las muestra en su sección y las recupera tr
   await page.locator("#startedAt").fill("2026-01-10");
   await page.locator("#completedAt").fill("2026-02-01");
   await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
 
   await page.reload();
   await page.locator('button[data-view="library"]').click();
@@ -130,6 +131,7 @@ test("guarda las fechas personales, las muestra en su sección y las recupera tr
   await expect(page.locator('[data-form-section="igdb"] #releaseYear')).toHaveValue("2024");
 
   await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
   await page.reload();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".card", { hasText: "Ficha ampliada - prueba" }).click();
