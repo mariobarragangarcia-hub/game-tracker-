@@ -2584,6 +2584,7 @@ test("los metadatos IGDB quedan en solo lectura en juegos asociados y los person
   await expect(page.locator("#status")).toBeEnabled();
   await expect(page.locator("#platform")).toBeEnabled();
   await expect(page.locator("#genre-restore")).toBeEnabled();
+  await expect(page.locator('input[name="game-genre"]').first()).toBeEnabled();
   await expect(page.locator("#summary-translate")).toBeEnabled();
   await page.keyboard.press("Escape");
 });
@@ -2591,6 +2592,7 @@ test("los metadatos IGDB quedan en solo lectura en juegos asociados y los person
 test("los campos IGDB siguen editables en juegos sin asociación externa", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
+  await expect(page.locator("#title")).not.toHaveAttribute("readonly", "");
   await expect(page.locator("#developer")).not.toHaveAttribute("readonly", "");
   await expect(page.locator("#company")).not.toHaveAttribute("readonly", "");
   await expect(page.locator("#cover")).not.toHaveAttribute("readonly", "");
