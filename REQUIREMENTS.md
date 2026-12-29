@@ -66,6 +66,7 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | STA-009 | Mostrar una distribución de juegos por plataforma jugada | EN IMPLEMENTACIÓN | Panel «Plataforma jugada» cuenta solo game.platform; panel independiente «Plataformas compatibles» muestra game.platforms de IGDB. Ambos filtran la biblioteca. |
 | STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | PENDIENTE DE CI | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
 | RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
+| RAN-002 | Reordenar rankings completos y contraer/desplegar cada uno | EN PR #71 — CI verificado | El orden y el estado plegado se conservan; controles accesibles de subir/bajar y expandir/contraer. |
 
 # 3. Catálogos y relaciones de datos
 
