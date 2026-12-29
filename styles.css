@@ -492,3 +492,8 @@
 .admin-panel-heading h2{margin:0}
 .catalog-summary .admin-order-controls{margin-left:auto;flex:0 0 auto}
 .stats-collapse-action{width:36px;min-width:36px;padding:0;font-size:22px;line-height:1}
+
+
+/* Identificación discreta de metadatos IGDB protegidos */
+.igdb-readonly-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2,var(--panel));color:var(--muted);font-size:11px;line-height:1.45}
+.form-section-igdb input[readonly],.form-section-igdb textarea[readonly]{opacity:.78;cursor:default}

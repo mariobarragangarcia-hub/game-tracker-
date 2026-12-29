@@ -429,3 +429,16 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 - Integrar las flechas de subir/bajar en la cabecera de cada bloque de Administración, alineadas con el desplegable o título del bloque; evitar una barra de controles separada.
 - Sustituir el texto «Mostrar/Ocultar» en los paneles de Estadísticas por un icono de desplegar/contraer, conservando etiquetas accesibles.
 - Mantener todos los IDs y datos actuales de Game Pass para no alterar la persistencia ni las exportaciones.
+
+
+## 19. Propiedad de metadatos IGDB y catálogos personales — PR #72
+
+- Los campos de metadatos IGDB se muestran en solo lectura cuando una ficha tiene igdbId. La edición manual de esos campos sigue disponible para juegos sin asociación IGDB.
+- Los géneros son la excepción: permanecen editables y las personalizaciones locales se conservan frente a futuras consultas.
+- Los campos personales (estado, plataforma jugada, dificultad, valoración, horas, progreso, fechas, objetivos y notas) siguen editables y fuera del merge de IGDB.
+- Desarrolladoras, compañías y distribuidoras dejan de exponerse como catálogos administrables. Sus valores históricos y los arrays heredados se conservan; el diagnóstico sigue disponible.
+- La edición masiva no permite modificar metadatos IGDB de juegos asociados. Se conserva para registros sin asociación.
+- El título permanece editable como etiqueta de biblioteca mientras no se cierre expresamente su titularidad. No se actualiza mediante el merge masivo.
+- Las portadas existentes quedan protegidas frente a reemplazos automáticos. IGDB solo aporta una portada cuando el registro todavía no tiene una. Las portadas históricas se tratan como protegidas por defecto.
+- La actualización IGDB sigue siendo manual. La comparación campo por campo y la vista previa de cambios antes de aplicar siguen pendientes de una fase específica.
+- No se borran registros ni catálogos heredados, ni se ejecutan migraciones destructivas.
