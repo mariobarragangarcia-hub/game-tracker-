@@ -885,12 +885,12 @@ async function submit(event) {
     rating: ratingText === "" ? null : Number(ratingText),
     hours: hoursText === "" ? null : Number(hoursText),
     progress: $("#progress").value === "" ? null : Number($("#progress").value),
-    objectives: parseObjectives($("#objectives").value, old?.objectives || []),
+    objectives: Array.isArray(old?.objectives) ? old.objectives : [],
     noteEntries: Array.isArray(old?.noteEntries) ? old.noteEntries : undefined,
     resources: parseResources($("#resources").value, old?.resources || []),
     annexes: parseResources($("#resources").value, old?.annexes || old?.resources || []),
     cover: $("#cover").value.trim(),
-    notes: $("#notes").value,
+    notes: old?.notes || "",
     createdAt: old?.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
