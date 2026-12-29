@@ -781,6 +781,7 @@ function showGameDetails(id,tab){
  let active=tab||(dlg.open&&sameGame?dlg.dataset.activeTab:"play");
  if(active==="info")active="info";
  const objectives=game.objectives||[],annexes=(game.annexes||game.resources||[]).filter(x=>isSafeExternalUrl(x.url)),progress=Math.max(0,Math.min(100,Number(game.progress)||0));
+ migrateStructuredNotes(game);
  dlg.dataset.gameId=id;dlg.dataset.activeTab=active;
  const companyValues=asList(game.companies).length?asList(game.companies):[game.company].filter(Boolean);
  const igdbFields=[detailValue("Desarrolladora",game.developer,"developer"),detailValue("Compañía",game.company,"company"),detailValue("Compañías relacionadas",companyValues),detailValue("Distribuidora",game.publisher,"publisher"),detailValue("Lanzamiento",game.releaseDate||game.releaseYear,"releaseDate"),detailValue("Géneros",game.genres,"genres"),detailValue("Modos de juego",game.gameModes),detailValue("Temas",game.themes),detailValue("Perspectiva",game.playerPerspectives),detailValue("Plataformas compatibles",game.platforms),detailValue("Franquicia",game.franchise),detailValue("Serie",game.gameSeries),detailValue("Nota IGDB",game.igdbRating==null?"":Number(game.igdbRating).toFixed(1)+"/100"),detailValue("Votos IGDB",game.igdbRatingCount),detailValue("ID IGDB",game.igdbId)].filter(Boolean).join("");
@@ -795,7 +796,7 @@ function showGameDetails(id,tab){
  '<section class="detail-panel '+(active==="play"?"active":"")+'" data-detail-panel="play"><div class="detail-section"><div class="progress-label"><h3>Progreso de la partida</h3><b id="detail-progress-value">'+(game.progress==null?"Sin registrar":progress+"%")+'</b></div><input id="detail-progress" class="progress-slider" type="range" min="0" max="100" step="1" value="'+progress+'" aria-label="Porcentaje de progreso"><div class="progress-scale"><span>0%</span><span>100%</span></div><div class="progress-track progress-large"><span id="detail-progress-fill" style="width:'+progress+'%"></span></div></div><section class="detail-section"><h3>Objetivos opcionales</h3>'+(objectives.length?'<div class="objective-list">'+objectives.map((o,i)=>'<button class="objective-item" data-objective-toggle="'+i+'" aria-pressed="'+Boolean(o.done)+'"><span>'+(o.done?"✓":"○")+'</span><span class="'+(o.done?"objective-done":"")+'">'+esc(o.title)+'</span></button>').join("")+'</div>':'<p class="muted-note">Puedes añadir objetivos al editar la ficha.</p>')+'</section><div class="detail-fields">'+[detailValue("Plataforma jugada",game.platform||"Sin especificar","platform"),detailValue("Estado",names[game.status],"status"),detailValue("Dificultad",game.difficulty,"difficulty"),detailRatingControl(game),detailValue("Horas jugadas",game.hours==null?"":game.hours+" h","hours"),detailValue("Inicio",game.startedAt,"startedAt"),detailValue("Finalización",game.completedAt,"completedAt")].filter(Boolean).join("")+'</div></section>'+
  '<section class="detail-panel '+(active==="xbox"?"active":"")+'" data-detail-panel="xbox"><section class="detail-section xbox-profile-section"><h3>Xbox</h3><p class="muted-note">La conexión con tu perfil Xbox todavía no está disponible. Esta sección queda preparada para mostrar datos reales de tu cuenta cuando exista una integración.</p><div class="xbox-placeholder">Todavía no hay datos de Xbox para este juego.</div></section><section class="detail-section gamepass-detail-section"><h3>Xbox Game Pass</h3><p class="muted-note">Disponibilidad y modalidad registradas manualmente en esta ficha; no se consulta automáticamente el catálogo.</p><div class="detail-fields">'+(xboxFields||'<p class="muted-note">Sin información de Game Pass registrada.</p>')+'</div></section></section>'+
  '<section class="detail-panel '+(active==="annexes"?"active":"")+'" data-detail-panel="annexes"><div class="annex-heading"><div><h3>Anexos</h3><p class="muted-note">Enlaces organizados por tipo para consultar cuando juegues.</p></div><button type="button" class="icon-button add-icon-button" id="annex-add-toggle" aria-label="Añadir anexo" title="Añadir anexo">'+actionIconMarkup("add")+'</button></div><form id="annex-form" class="annex-form" hidden><input type="hidden" id="annex-id"><div class="two"><label>Tipo<select id="annex-type">'+types.map(t=>'<option>'+t+'</option>').join("")+'</select></label><label>Título<input id="annex-title" required maxlength="100" placeholder="Ej. Guía completa"></label></div><label>URL<input id="annex-url" type="url" required placeholder="https://..."></label><label>Descripción opcional<input id="annex-description" maxlength="240"></label><div class="actions"><button type="button" class="secondary" id="annex-cancel">Cancelar</button><button type="submit" class="primary">Guardar anexo</button></div></form>'+(annexes.length?'<div class="resource-list">'+annexes.map(x=>'<article class="resource-item"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><span><b>'+esc(x.title||x.url)+'</b><small>'+esc(x.type||"Otro")+(x.description?" · "+esc(x.description):"")+'</small></span><span>↗ Abrir</span></a><span class="annex-actions"><button class="icon-button" type="button" data-annex-edit="'+esc(x.id)+'" aria-label="Editar anexo" title="Editar anexo">'+editIconMarkup("Editar anexo")+'</button><button class="small" type="button" data-annex-delete="'+esc(x.id)+'">Eliminar</button></span></article>').join("")+'</div>':'<p class="empty">Todavía no hay anexos. Añade el primero.</p>')+'</section>'+
- '<section class="detail-panel '+(active==="notes"?"active":"")+'" data-detail-panel="notes"><h3>Reseña y notas personales</h3>'+(game.notes?'<p class="detail-notes">'+esc(game.notes)+'</p>':'<p class="muted-note">Sin notas personales.</p>')+'<button class="icon-button action-icon-button" type="button" data-edit="'+esc(id)+'" aria-label="Editar notas" title="Editar notas">'+editIconMarkup("Editar notas")+'</button></section>';
+ '<section class="detail-panel '+(active==="notes"?"active":"")+'" data-detail-panel="notes"><div class="annex-heading"><div><h3>Notas</h3><p class="muted-note">Objetivos, estrategias, notas personales y referencias.</p></div><button type="button" class="icon-button add-icon-button" data-note-add aria-label="Añadir nota" title="Añadir nota">'+actionIconMarkup("add")+'</button></div><div id="structured-note-editor"></div><div id="structured-note-list">'+renderNoteItems(game)+'</div></section>';
  if(!dlg.open)dlg.showModal();
 }
 function asList(value, separators = /[|;,]/) {
@@ -882,7 +883,8 @@ async function submit(event) {
     rating: ratingText === "" ? null : Number(ratingText),
     hours: hoursText === "" ? null : Number(hoursText),
     progress: $("#progress").value === "" ? null : Number($("#progress").value),
-    objectives: parseObjectives($("#objectives").value, old?.objectives || []),
+    objectives: old?.objectives || [],
+    noteEntries: Array.isArray(old?.noteEntries) ? old.noteEntries : [],
     resources: parseResources($("#resources").value, old?.resources || []),
     annexes: parseResources($("#resources").value, old?.annexes || old?.resources || []),
     cover: $("#cover").value.trim(),
@@ -890,6 +892,8 @@ async function submit(event) {
     createdAt: old?.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
+  applyBusinessRules(updated);
+  if (!validateGameDates(updated)) return showMessage("La fecha de inicio no puede ser posterior a la fecha de finalización.");
   if (!updated.title) return showMessage("Escribe el título del juego.");
   if (updated.rating != null && (updated.rating < 0 || updated.rating > 10)) {
     return showMessage("La valoración debe estar entre 0 y 10.");
@@ -2207,11 +2211,24 @@ $("#detail-content").addEventListener("submit",async event=>{if(event.target.id!
 let progressSaveTimer=null;
 async function persistDetailProgress(showFeedback=false){
  const input=$("#detail-progress"),g=games.find(x=>x.id===$("#detail-dialog").dataset.gameId);if(!input||!g)return;
- const previous=g.progress,next=Math.max(0,Math.min(100,Number(input.value)||0));g.progress=next;
+ const previous={progress:g.progress,status:g.status,startedAt:g.startedAt,completedAt:g.completedAt},next=Math.max(0,Math.min(100,Number(input.value)||0));g.progress=next;applyBusinessRules(g);
  try{await save();if(showFeedback)showMessage("Progreso guardado: "+next+"%.");}
- catch(error){g.progress=previous;showMessage("No se pudo guardar el progreso: "+error.message);}
+ catch(error){Object.assign(g,previous);showMessage("No se pudo guardar el progreso: "+error.message);}
 }
 
+$("#detail-content").addEventListener("click", async event => {
+ const add=event.target.closest("[data-note-add]");
+ if(add){$("#structured-note-editor").innerHTML=noteEditorMarkup();$("#structured-note-title").focus();return;}
+ if(event.target.closest("[data-note-cancel]")){$("#structured-note-editor").innerHTML="";return;}
+ const editNote=event.target.closest("[data-note-edit]");
+ if(editNote){const game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId);const note=game?.noteEntries?.find(item=>item.id===editNote.dataset.noteEdit);if(note)$("#structured-note-editor").innerHTML=noteEditorMarkup(note);return;}
+ const toggle=event.target.closest("[data-note-toggle]");
+ if(toggle){const game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId);const note=game?.noteEntries?.find(item=>item.id===toggle.dataset.noteToggle);if(!note)return;const previous=JSON.parse(JSON.stringify(note));note.status=note.status==="completed"?"pending":"completed";if(note.status==="completed")note.completedAt=localDateISO();else delete note.completedAt;try{await save();showGameDetails(game.id,"notes");}catch(error){Object.assign(note,previous);showMessage("No se pudo guardar la nota: "+error.message);}return;}
+ const remove=event.target.closest("[data-note-delete]");
+ if(remove){const game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId);if(!game||!confirm("¿Eliminar esta nota?"))return;const previous=game.noteEntries;game.noteEntries=previous.filter(item=>item.id!==remove.dataset.noteDelete);try{await save();showGameDetails(game.id,"notes");}catch(error){game.noteEntries=previous;showMessage("No se pudo eliminar la nota: "+error.message);}}
+});
+$("#detail-content").addEventListener("change",event=>{if(event.target.id==="structured-note-type"){const type=NOTE_TYPES.find(item=>item.id===event.target.value);$("#structured-note-status-wrap").hidden=!type?.hasStatus;}});
+$("#detail-content").addEventListener("submit",async event=>{const form=event.target.closest("#structured-note-form");if(!form)return;event.preventDefault();const game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId);if(!game)return;const id=$("#structured-note-id").value,old=game.noteEntries.find(item=>item.id===id),type=$("#structured-note-type").value,config=NOTE_TYPES.find(item=>item.id===type);const note=normalizeNote({id:id||crypto.randomUUID(),type,title:$("#structured-note-title").value,text:$("#structured-note-text").value,status:config?.hasStatus?$("#structured-note-status").value:undefined,completedAt:old?.completedAt});if(!note||!note.title){showMessage("Escribe un título para la nota.");return;}const previous=game.noteEntries;game.noteEntries=old?previous.map(item=>item.id===id?note:item):[...previous,note];try{await save();showGameDetails(game.id,"notes");showMessage("Nota guardada.");}catch(error){game.noteEntries=previous;showMessage("No se pudo guardar la nota: "+error.message);}});
 $("#detail-content").addEventListener("click",event=>{
  const edit=event.target.closest("[data-inline-edit]");if(edit){openInlineEditor(edit.closest(".detail-field"));return;}
  const cancel=event.target.closest("[data-inline-cancel]");if(cancel){cancel.closest("[data-inline-editor]")?.remove();return;}
