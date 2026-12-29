@@ -456,3 +456,11 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 | LIB-009 | Incorporar un deslizador de horas jugadas | EN VALIDACIÓN — PR #77 | Slider de escala dinámica: empieza en 0–20 h y amplía automáticamente el rango al alcanzar el 90 % (50, 100, 200, 500, 1000 h y tramos superiores). Al editar, el rango se adapta al valor existente; el campo numérico admite cualquier valor y nunca se recorta. |
 | UI-014 | Evitar desbordamiento de fechas personales | EN VALIDACIÓN — PR #77 | Los campos de inicio y finalización deben adaptarse al ancho del formulario, especialmente en móvil. |
 | RAN-002 | Sustituir la acción textual de eliminar ranking por un icono | EN VALIDACIÓN — PR #77 | Icono de papelera con nombre accesible y confirmación antes de borrar. |
+
+
+## 21. Filtros avanzados para rankings — PR #77
+
+| ID | Requisito | Estado | Criterio |
+|---|---|---|---|
+| RAN-003 | Organizar los filtros del creador de rankings en un panel plegable con pestañas | EN VALIDACIÓN — PR #77 | El panel recuerda si está contraído y la última pestaña seleccionada; pestañas General, Catálogo, Valoración y horas, y Otros. |
+| RAN-004 | Ampliar criterios de filtrado de rankings | EN VALIDACIÓN — PR #77 | Combinar estado, plataforma jugada, género, compañía, desarrolladora, distribuidora, dificultad y rangos mínimo/máximo de valoración, horas y año de lanzamiento. Validar que el mínimo no supere el máximo y aplicar los criterios también al selector de rankings manuales. |
