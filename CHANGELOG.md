@@ -132,7 +132,7 @@ A partir de ahora, cada entrega funcional debe:
 - Estado: pendiente de CI completa, revisión y publicación en GitHub Pages. No fusionada.
 
 
-## 2026-12-29 — PR #77 — Ajustes de estadísticas, fechas, rankings y horas (en revisión)
+## 2026-12-29 — PR #78 — Estadísticas, rankings, reglas de negocio y notas estructuradas (integrada y publicada)
 
 - Las estadísticas incorporan «Sin asignar» para juegos con campos vacíos y muestran todas las categorías disponibles, sin truncar por defecto a ocho.
 - Se conserva el filtro interactivo de cada distribución, incluida la categoría «Sin asignar».
@@ -141,16 +141,16 @@ A partir de ahora, cada entrega funcional debe:
 - Se añade un deslizador de horas con escala dinámica: comienza en 20 h, amplía automáticamente el rango al alcanzar el 90 % y se adapta al valor al editar juegos existentes. El campo numérico admite cualquier cifra y nunca se recortan las horas guardadas.
 - Se añaden pruebas Playwright para estadísticas vacías, filtrado, horas, eliminación de rankings y desbordamiento de fechas.
 - Se actualizan las referencias de recursos y la caché PWA.
-- **Estado:** rama preparada; pendiente de CI, revisión y publicación en GitHub Pages.
+- **Estado:** integrada en `main` y publicada en GitHub Pages mediante la ejecución [#411](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52601451247).
 
 
-### Ampliación de filtros avanzados de rankings — PR #77 (en revisión)
+### Ampliación de filtros avanzados de rankings — PR #78 (integrada y publicada)
 
 - El creador de rankings agrupa los filtros en un panel plegable con pestañas General, Catálogo, Valoración y horas, y Otros.
 - Añade filtros por compañía, desarrolladora, distribuidora y dificultad, además de rangos mínimo/máximo de valoración personal, horas jugadas y año de lanzamiento.
 - Los criterios se combinan y se aplican tanto a rankings automáticos como al selector de juegos de rankings manuales. Se validan los rangos antes de guardar.
 - El panel recuerda su estado plegado y la última pestaña seleccionada en el dispositivo.
-- **Estado:** cambios preparados en PR #77; pendiente de CI completa.
+- **Estado:** integrada y publicada como parte de PR #78; CI completa superada.
 
 
 ## 2026-12-29 — Reglas de negocio y notas estructuradas
