@@ -5,6 +5,7 @@ const SETTINGS_STORE = "settings";
 const BACKUP_STORE_NAME = "mergeBackups";
 const STORAGE_MODE_KEY = "gt-storage-mode";
 const APPEARANCE_MODE_KEY = "gt-appearance-mode";
+const GAMEPASS_SYNC_STATE_KEY = "gt-gamepass-sync-state";
 const APPEARANCE_MODE_VALUES = ["app", "dark", "light", "system"];
 function readAppearanceMode() {
   try { const saved = localStorage.getItem(APPEARANCE_MODE_KEY); return APPEARANCE_MODE_VALUES.includes(saved) ? saved : "app"; }
@@ -454,8 +455,14 @@ function esc(value) {
 
 const statusIcons = { untracked:"🎮", backlog:"📋", wishlist:"⭐", queued:"⏳", playing:"🕹️", paused:"⏸️", completed:"🏆", dropped:"🚫" };
 const gamePassLabels = { included:"Incluido actualmente", "not-included":"No incluido", "coming-soon":"Próximamente", removed:"Retirado", unchecked:"Sin comprobar" };
-function gamePassStatus(game){return game?.gamePassStatus || "unchecked";}
-function gamePassBadge(game){const status=gamePassStatus(game);return '<span class="gamepass-badge gp-'+esc(status)+'" title="Disponibilidad de Game Pass">'+(status==="included"?"GP ✓":status==="coming-soon"?"GP ↗":status==="removed"?"GP ↓":status==="not-included"?"GP —":"GP ?")+' · '+esc(gamePassLabels[status]||gamePassLabels.unchecked)+'</span>';}
+function gamePassStatus(game){
+ if(typeof game?.gamePassCatalogIncluded==="boolean")return game.gamePassCatalogIncluded?"included":"not-included";
+ return game?.gamePassStatus||"unchecked";
+}
+function gamePassBadge(game){
+ if(game?.gamePassCatalogIncluded!==true)return "";
+ return '<span class="gamepass-badge gp-included" title="Disponible actualmente en Xbox Game Pass">Game Pass included</span>';
+}
 function renderGenrePicker(selected=[],inputName="game-genre"){const chosen=new Set(asList(selected).map(value=>String(value).toLocaleLowerCase("es")));return catalogItems("genres",true).filter(item=>item.active||chosen.has(item.id.toLocaleLowerCase("es"))||chosen.has(item.label.toLocaleLowerCase("es"))).map(item=>'<label class="genre-choice"><input type="checkbox" name="'+esc(inputName)+'" value="'+esc(item.id)+'" '+(chosen.has(item.id.toLocaleLowerCase("es"))||chosen.has(item.label.toLocaleLowerCase("es"))?"checked":"")+'><span>'+esc(item.label)+'</span></label>').join("")||'<p class="muted-note">No hay géneros activos en el catálogo.</p>';}
 function setGenreSelection(values){$("#genre-picker").innerHTML=renderGenrePicker(values);}
 function statusIcon(status) { return statusIcons[status] || "🎮"; }
@@ -839,16 +846,16 @@ function showGameDetails(id,tab){
  dlg.dataset.gameId=id;dlg.dataset.activeTab=active;
  const companyValues=asList(game.companies).length?asList(game.companies):[game.company].filter(Boolean);
  const igdbFields=[detailValue("Desarrolladora",game.developer,"developer"),detailValue("Compañía",game.company,"company"),detailValue("Compañías relacionadas",companyValues),detailValue("Distribuidora",game.publisher,"publisher"),detailValue("Lanzamiento",game.releaseDate||game.releaseYear,"releaseDate"),detailValue("Géneros",game.genres,"genres"),detailValue("Modos de juego",game.gameModes),detailValue("Temas",game.themes),detailValue("Perspectiva",game.playerPerspectives),detailValue("Plataformas compatibles",game.platforms),detailValue("Franquicias",asList(game.franchises).length?asList(game.franchises):game.franchise),detailValue("Colecciones",asList(game.collections).length?asList(game.collections):game.gameSeries),detailValue("Nota IGDB",game.igdbRating==null?"":Number(game.igdbRating).toFixed(1)+"/100"),detailValue("Votos IGDB",game.igdbRatingCount),detailValue("ID IGDB",game.igdbId)].filter(Boolean).join("");
- const xboxFields=[detailValue("Disponibilidad Game Pass",gamePassLabels[gamePassStatus(game)]),detailValue("Modalidad necesaria",game.gamePassPlan),detailValue("Última comprobación",game.gamePassLastChecked)].filter(Boolean).join("");
+ const xboxFields=game.gamePassCatalogIncluded===true?gamePassBadge(game):"";
  const extendedFields=[renderStorylineTranslation(game),detailValue("Nota de crítica",game.aggregatedRating==null?"":Number(game.aggregatedRating).toFixed(1)+"/100"),detailValue("Votos de crítica",game.aggregatedRatingCount),detailValue("Nota total",game.totalRating==null?"":Number(game.totalRating).toFixed(1)+"/100"),detailValue("Votos totales",game.totalRatingCount),renderAgeRatings(game.ageRatings),detailValue("Motores",game.gameEngines),detailValue("Palabras clave",game.keywords),detailValue("Tipo IGDB",game.gameType),detailValue("Estado de publicación",game.gameStatus),detailLinks("Sitios web",game.websites),detailLinks("Vídeos",game.videos)].filter(Boolean).join("");
  const types=["Guía","Mapa","Secretos","Coleccionables","Vídeo","Wiki","Trucos","Otro"];
  const tabs=[["play","Partida","tab-personal"],["info","IGDB","tab-igdb"],["annexes","Anexos","tab-other"],["notes","Notas","tab-personal"],["xbox","Xbox","tab-xbox"]];
  $("#detail-content").innerHTML=
- '<div class="detail-title status-'+esc(game.status||"untracked")+'"><div><h2>'+esc(game.title)+'</h2><span class="pill status-pill '+esc(game.status||"untracked")+'"><span class="status-icon" aria-hidden="true">'+statusIcon(game.status||"untracked")+'</span> '+esc(names[game.status]||"Sin estado")+'</span></div><button type="button" class="icon-button action-icon-button" data-edit="'+esc(id)+'" aria-label="Editar ficha" title="Editar ficha">'+editIconMarkup("Editar ficha")+'</button></div>'+
+ '<div class="detail-title status-'+esc(game.status||"untracked")+'"><div><h2>'+esc(game.title)+'</h2>'+gamePassBadge(game)+'<span class="pill status-pill '+esc(game.status||"untracked")+'"><span class="status-icon" aria-hidden="true">'+statusIcon(game.status||"untracked")+'</span> '+esc(names[game.status]||"Sin estado")+'</span></div><button type="button" class="icon-button action-icon-button" data-edit="'+esc(id)+'" aria-label="Editar ficha" title="Editar ficha">'+editIconMarkup("Editar ficha")+'</button></div>'+
  '<nav class="detail-tabs">'+tabs.map(([k,l,c])=>'<button type="button" class="detail-tab '+c+' '+(active===k?'active':'')+'" data-detail-tab="'+k+'">'+l+'</button>').join("")+'</nav>'+
  '<section class="detail-panel '+(active==="info"?"active":"")+'" data-detail-panel="info">'+(game.cover?'<img class="detail-cover" src="'+esc(game.cover)+'" alt="Portada de '+esc(game.title)+'">':"")+renderScreenshotGallery(game.screenshots,game.title)+(game.summary?'<div class="detail-summary-block"><p class="detail-summary">'+esc(game.summary)+'</p><button type="button" class="secondary" id="detail-summary-translate">'+(game.summaryEs?"Mostrar traducción":"Traducir al español")+'</button><div id="detail-summary-translation" hidden>'+(game.summaryEs?'<p class="detail-summary">'+esc(game.summaryEs)+'</p>':'')+'</div></div>':'<p class="muted-note">Añade una sinopsis para completar la ficha.</p>')+'<div class="detail-fields">'+(igdbFields||'<p class="muted-note">Sin información IGDB disponible.</p>')+'</div>'+(extendedFields?'<details class="detail-extra"><summary>Más datos de IGDB</summary><div class="detail-fields">'+extendedFields+'</div></details>':"")+'</section>'+
  '<section class="detail-panel '+(active==="play"?"active":"")+'" data-detail-panel="play"><div class="detail-section"><div class="progress-label"><h3>Progreso de la partida</h3><b id="detail-progress-value">'+(game.progress==null?"Sin registrar":progress+"%")+'</b></div><input id="detail-progress" class="progress-slider" type="range" min="0" max="100" step="1" value="'+progress+'" aria-label="Porcentaje de progreso"><div class="progress-scale"><span>0%</span><span>100%</span></div><div class="progress-track progress-large"><span id="detail-progress-fill" style="width:'+progress+'%"></span></div></div><div class="detail-fields">'+[detailValue("Plataforma jugada",game.platform||"Sin especificar","platform"),detailValue("Estado",names[game.status],"status"),detailValue("Dificultad",game.difficulty,"difficulty"),detailRatingControl(game),detailHoursControl(game),detailValue("Inicio",game.startedAt,"startedAt"),detailValue("Finalización",game.completedAt,"completedAt")].filter(Boolean).join("")+'</div></section>'+
- '<section class="detail-panel '+(active==="xbox"?"active":"")+'" data-detail-panel="xbox"><section class="detail-section xbox-profile-section"><h3>Xbox</h3><p class="muted-note">La conexión con tu perfil Xbox todavía no está disponible. Esta sección queda preparada para mostrar datos reales de tu cuenta cuando exista una integración.</p><div class="xbox-placeholder">Todavía no hay datos de Xbox para este juego.</div></section><section class="detail-section gamepass-detail-section"><h3>Xbox Game Pass</h3><p class="muted-note">Disponibilidad y modalidad registradas manualmente en esta ficha; no se consulta automáticamente el catálogo.</p><div class="detail-fields">'+(xboxFields||'<p class="muted-note">Sin información de Game Pass registrada.</p>')+'</div></section></section>'+
+ '<section class="detail-panel '+(active==="xbox"?"active":"")+'" data-detail-panel="xbox"><section class="detail-section xbox-profile-section"><h3>Xbox</h3><p class="muted-note">La conexión con tu perfil Xbox todavía no está disponible. Esta sección queda preparada para mostrar datos reales de tu cuenta cuando exista una integración.</p><div class="xbox-placeholder">Todavía no hay datos de Xbox para este juego.</div></section>'+(game.gamePassCatalogIncluded===true?'<section class="detail-section gamepass-detail-section"><h3>Xbox Game Pass</h3>'+gamePassBadge(game)+'</section>':"")+'</section>'+
  '<section class="detail-panel '+(active==="annexes"?"active":"")+'" data-detail-panel="annexes"><div class="annex-heading"><div><h3>Anexos</h3><p class="muted-note">Enlaces organizados por tipo para consultar cuando juegues.</p></div><button type="button" class="icon-button add-icon-button" id="annex-add-toggle" aria-label="Añadir anexo" title="Añadir anexo">'+actionIconMarkup("add")+'</button></div><form id="annex-form" class="annex-form" hidden><input type="hidden" id="annex-id"><div class="two"><label>Tipo<select id="annex-type">'+types.map(t=>'<option>'+t+'</option>').join("")+'</select></label><label>Título<input id="annex-title" required maxlength="100" placeholder="Ej. Guía completa"></label></div><label>URL<input id="annex-url" type="url" required placeholder="https://..."></label><label>Descripción opcional<input id="annex-description" maxlength="240"></label><div class="actions"><button type="button" class="secondary" id="annex-cancel">Cancelar</button><button type="submit" class="primary">Guardar anexo</button></div></form>'+(annexes.length?'<div class="resource-list">'+annexes.map(x=>'<article class="resource-item"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><span><b>'+esc(x.title||x.url)+'</b><small>'+esc(x.type||"Otro")+(x.description?" · "+esc(x.description):"")+'</small></span><span>↗ Abrir</span></a><span class="annex-actions"><button class="icon-button" type="button" data-annex-edit="'+esc(x.id)+'" aria-label="Editar anexo" title="Editar anexo">'+editIconMarkup("Editar anexo")+'</button><button class="small" type="button" data-annex-delete="'+esc(x.id)+'">Eliminar</button></span></article>').join("")+'</div>':'<p class="empty">Todavía no hay anexos. Añade el primero.</p>')+'</section>'+
  '<section class="detail-panel '+(active==="notes"?"active":"")+'" data-detail-panel="notes"><div class="annex-heading"><div><h3>Notas</h3><p class="muted-note">Objetivos, estrategias, notas personales y referencias.</p></div><button type="button" class="icon-button add-icon-button" data-note-add aria-label="Añadir nota" title="Añadir nota">'+actionIconMarkup("add")+'</button></div><div id="structured-note-editor"></div><div id="structured-note-list">'+renderNoteItems(game)+'</div></section>';
  if(!dlg.open)dlg.showModal();
@@ -1620,8 +1627,10 @@ async function executeDuplicateMerge(idA,idB){
 }
 
 const ADMIN_CATALOG_GROUPS={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",difficulties:"Dificultades",tags:"Etiquetas",noteTypes:"Tipos de notas"};
+function readGamePassSyncState(){try{const value=JSON.parse(localStorage.getItem(GAMEPASS_SYNC_STATE_KEY)||"null");return value&&typeof value==="object"?value:{};}catch{return {};}}
+function gamePassSyncPanel(){const state=readGamePassSyncState();const last=state.checkedAt?new Date(state.checkedAt):null;const date=last&&!Number.isNaN(last.getTime())?last.toLocaleString("es-ES"):"Todavía no se ha ejecutado";const summary=Number.isFinite(state.includedGames)&&Number.isFinite(state.totalGames)?state.includedGames+" de "+state.totalGames+" juegos incluidos":"";return '<section class="panel gamepass-sync-panel"><h2>Xbox Game Pass</h2><p class="muted-note">Consulta el catálogo público de España y actualiza la disponibilidad de los juegos de tu biblioteca. No requiere iniciar sesión en Microsoft y no modifica tus datos personales.</p><button type="button" class="primary" id="gamepass-sync-run">Actualizar Game Pass ahora</button><p class="field-help" id="gamepass-sync-last">Última actualización: '+esc(date)+(summary?" · "+esc(summary):"")+'</p><p class="field-help">La etiqueta «Game Pass included» solo aparece cuando hay una coincidencia exacta y confirmada en el catálogo. Si la consulta falla, se conserva la última información guardada.</p></section>';}
 const CATALOG_DIAGNOSTIC_GROUPS={platforms:"Plataformas",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras"};
-const ADMIN_SECTION_LABELS={"catalog-diagnostics":"Diagnóstico de catálogos","bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
+const ADMIN_SECTION_LABELS={"gamepass-sync":"Xbox Game Pass","catalog-diagnostics":"Diagnóstico de catálogos","bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
 function adminMoveControls(label){
  return '<span class="admin-order-controls"><button type="button" class="icon-button admin-move-button" data-admin-move="up" aria-label="Mover '+esc(label)+' hacia arriba" title="Mover hacia arriba">↑</button><button type="button" class="icon-button admin-move-button" data-admin-move="down" aria-label="Mover '+esc(label)+' hacia abajo" title="Mover hacia abajo">↓</button></span>';
 }
@@ -1633,7 +1642,7 @@ function getAdminSectionOrder(){
  }catch{}
  const legacyOrder=saved.filter(key=>Object.hasOwn(ADMIN_CATALOG_GROUPS,key));
  const hasGlobalOrder=saved.some(key=>["bulk-update","import-export","maintenance","duplicates"].includes(key));
- if(!hasGlobalOrder)return ["bulk-update","import-export","maintenance","duplicates","catalog-diagnostics",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
+ if(!hasGlobalOrder)return ["gamepass-sync","bulk-update","import-export","maintenance","duplicates","catalog-diagnostics",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
  return [...saved,...valid.filter(key=>!saved.includes(key))];
 }
 function persistAdminSectionOrder(){
@@ -1771,6 +1780,7 @@ function appearancePanel() {
 }
 function administration(){
  const sections={
+  "gamepass-sync":()=>gamePassSyncPanel(),
   "catalog-diagnostics":()=>catalogDiagnosticsPanel(),
   "bulk-update":()=>igdbBulkPanel(),
   duplicates:()=>duplicateReviewPanel(),
@@ -2221,6 +2231,49 @@ async function importData(file) {
     if (input) input.value = "";
   }
 }
+
+let gamePassSyncRunning = false;
+async function runGamePassCatalogSync(button) {
+ if(gamePassSyncRunning)return;
+ if(!games.length)return showMessage("No hay juegos en tu biblioteca para actualizar.");
+ gamePassSyncRunning=true;
+ if(button){button.disabled=true;button.textContent="Actualizando catálogo…";}
+ try{
+  const response=await fetch(IGDB_API_URL+"/gamepass/refresh",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({forceRefresh:true,games:games.map(game=>({id:String(game.id),title:String(game.title||"").trim()}))})
+  });
+  let data;
+  try{data=await response.json();}catch{throw new Error("El servicio devolvió una respuesta no válida.");}
+  if(!response.ok)throw new Error(data?.error||"No se pudo consultar el catálogo.");
+  if(!Array.isArray(data.results)||data.results.length!==games.length||!data.checkedAt)throw new Error("La respuesta del catálogo está incompleta. No se ha modificado la biblioteca.");
+  const byId=new Map();
+  for(const result of data.results){
+   const id=String(result?.id??"");
+   if(!id||byId.has(id)||typeof result.included!=="boolean"||!Array.isArray(result.platforms)||!Array.isArray(result.productIds))throw new Error("La respuesta contiene resultados duplicados o incompletos. No se ha modificado la biblioteca.");
+   byId.set(id,result);
+  }
+  if(games.some(game=>!byId.has(String(game.id))))throw new Error("Faltan juegos en la respuesta. No se ha modificado la biblioteca.");
+  const previous=games;
+  games=games.map(game=>{
+   const result=byId.get(String(game.id));
+   return {...game,gamePassCatalogIncluded:result.included,gamePassCatalogPlatforms:result.platforms,gamePassCatalogProductIds:result.productIds,gamePassCatalogCheckedAt:data.checkedAt};
+  });
+  try{await save();}catch(error){games=previous;throw error;}
+  try{localStorage.setItem(GAMEPASS_SYNC_STATE_KEY,JSON.stringify({checkedAt:data.checkedAt,totalGames:data.totalGames,includedGames:data.includedGames,market:data.market,source:"Microsoft Xbox Game Pass catalog"}));}
+  catch(error){console.warn("No se pudo guardar el resumen de sincronización de Game Pass.",error);}
+  render();
+  showMessage("Game Pass actualizado: "+data.includedGames+" de "+data.totalGames+" juegos incluidos en el catálogo de España.");
+ }catch(error){
+  showMessage("No se pudo actualizar Game Pass: "+error.message);
+ }finally{
+  gamePassSyncRunning=false;
+  const currentButton=$("#gamepass-sync-run");
+  if(currentButton){currentButton.disabled=false;currentButton.textContent="Actualizar Game Pass ahora";}
+ }
+}
+
 document.addEventListener("click", async (event) => {
   const statusChip = event.target.closest("[data-library-status]");
   const gamePassChip = event.target.closest("[data-library-gamepass]");
@@ -2337,6 +2390,7 @@ document.addEventListener("click", async (event) => {
   if(adminMove){event.preventDefault();event.stopPropagation();moveAdminSection(adminMove.closest("[data-admin-section]"),adminMove.dataset.adminMove);return;}
   if(event.target.closest("#bulk-edit-preview")){bulkEditPreviewAction();return;}
   if(event.target.closest("#bulk-edit-apply")){await bulkEditApplyAction();return;}
+  if(event.target.closest("#gamepass-sync-run")){await runGamePassCatalogSync(event.target.closest("#gamepass-sync-run"));return;}
   if(event.target.closest("#catalog-diagnostics-run")){renderCatalogDiagnostics();return;}
   const addCatalog=event.target.closest("[data-catalog-add]"); if(addCatalog){await catalogAction("add",addCatalog.dataset.catalogAdd);return;}
   const editCatalog=event.target.closest("[data-catalog-edit]"); if(editCatalog){await catalogAction("edit",editCatalog.dataset.catalogEdit,editCatalog.dataset.catalogId);return;}
