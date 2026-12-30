@@ -26,8 +26,12 @@ test("normaliza los metadatos IGDB ampliados y conserva los campos del frontend"
     aggregated_rating_count: 30,
     total_rating: 88.2,
     total_rating_count: 1230,
-    franchises: [{ name: "Hollow Knight" }],
-    collections: [{ name: "Hollow Knight Collection" }],
+    franchises: [{ name: "Hollow Knight" }, { name: "Hallownest" }],
+    collections: [{ name: "Hollow Knight Collection" }, { name: "Team Cherry Collection" }],
+    screenshots: [
+      { image_id: "hk-shot-1", url: "//images.igdb.com/igdb/image/upload/t_thumb/hk-shot-1.jpg", width: 1920, height: 1080 },
+      { image_id: "hk-shot-2", url: "//images.igdb.com/igdb/image/upload/t_thumb/hk-shot-2.jpg", width: 1280, height: 720 }
+    ],
     game_modes: [{ name: "Single player" }],
     themes: [{ name: "Fantasy" }],
     player_perspectives: [{ name: "Side view" }],
@@ -66,7 +70,13 @@ test("normaliza los metadatos IGDB ampliados y conserva los campos del frontend"
   assert.equal(result.ageRatings[0].synopsis, "Fantasy violence");
   assert.equal(result.ageRatings[0].coverUrl, "https://example.test/pegi.png");
   assert.equal(result.websites[0].category, "Official");
+  assert.deepEqual(result.franchises, ["Hollow Knight", "Hallownest"]);
+  assert.deepEqual(result.collections, ["Hollow Knight Collection", "Team Cherry Collection"]);
   assert.equal(result.gameSeries, "Hollow Knight Collection");
+  assert.equal(result.screenshots.length, 2);
+  assert.equal(result.screenshots[0].url, "https://images.igdb.com/igdb/image/upload/t_screenshot_huge/hk-shot-1.jpg");
+  assert.equal(result.screenshots[0].width, 1920);
+  assert.equal(result.screenshots[1].imageId, "hk-shot-2");
   assert.equal(result.videos[0].url, "https://www.youtube.com/watch?v=abc123");
   assert.deepEqual(result.gameEngines, ["Unity"]);
 });
@@ -156,6 +166,7 @@ test("consulta IGDB, reintenta una respuesta 401 y devuelve el contrato completo
     assert.equal(calls.filter(call => call.url.includes("oauth2/token")).length, 2);
     assert.equal(igdbCalls, 2);
     assert.match(calls.find(call => call.url.includes("/v4/games")).init.body, /summary,storyline/);
+    assert.match(calls.find(call => call.url.includes("/v4/games")).init.body, /screenshots\.url,screenshots\.image_id/);
   } finally {
     globalThis.fetch = originalFetch;
   }

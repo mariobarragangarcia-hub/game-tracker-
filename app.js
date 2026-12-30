@@ -716,7 +716,7 @@ function isSafeExternalUrl(value) {
 function editIconMarkup(label){return '<svg class="edit-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M11.7 2.3a1.4 1.4 0 0 1 2 2l-8.8 8.8-3.1.8.8-3.1zM9.9 4.1l2 2"/></svg>';}
 function actionIconMarkup(kind){if(kind==="add")return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2.5v11M2.5 8h11"/></svg>';if(kind==="activate")return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3 8.2 3.1 3.1L13 4.5"/></svg>';if(kind==="delete")return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 4.5h11M6 4.5V3h4v1.5m-6 0 .6 9h4.8l.6-9M6.5 7v4M9.5 7v4"/></svg>';return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6"/><path d="M4 8h8"/></svg>';}
 function catalogDisplayValue(key,value){const catalogKeys={platform:"platforms",difficulty:"difficulties",developer:"developers",company:"companies",publisher:"publishers",genre:"genres",genres:"genres"};if(key==="status")return names[value]||catalogLabel("statuses",value)||String(value||"");const catalogKey=catalogKeys[key];if(!catalogKey)return value;if(Array.isArray(value))return value.map(item=>catalogLabel(catalogKey,item)).join(", ");return catalogLabel(catalogKey,value);}
-const IGDB_READ_ONLY_FIELDS=new Set(["developer","company","publisher","releaseYear","releaseDate","cover","summary","storyline","igdbRating","igdbRatingCount","aggregatedRating","aggregatedRatingCount","totalRating","totalRatingCount","franchise","gameSeries","gameModes","themes","playerPerspectives","platforms","ageRatings","videos","websites","gameEngines","keywords","gameType","gameStatus"]);
+const IGDB_READ_ONLY_FIELDS=new Set(["developer","company","publisher","releaseYear","releaseDate","cover","summary","storyline","igdbRating","igdbRatingCount","aggregatedRating","aggregatedRatingCount","totalRating","totalRatingCount","franchise","gameSeries","franchises","collections","screenshots","gameModes","themes","playerPerspectives","platforms","ageRatings","videos","websites","gameEngines","keywords","gameType","gameStatus"]);
 function setIGDBFieldsReadOnly(readOnly){
  const titleInput=$("#title");if(titleInput){titleInput.readOnly=readOnly;if(readOnly)titleInput.setAttribute("aria-readonly","true");else titleInput.removeAttribute("aria-readonly");}
 
@@ -738,7 +738,30 @@ function detailValue(label,value,key=""){
 }
 function detailRatingControl(game){const hasRating=game.rating!=null&&game.rating!=="";const value=hasRating?Math.max(0,Math.min(10,Number(game.rating)||0)):0;const label=hasRating?Number(value.toFixed(1))+"/10":"Sin valorar";return '<div class="detail-field" data-detail-key="rating"><small>Valoración personal</small><div class="detail-value-row"><b id="detail-rating-value">'+esc(label)+'</b></div><input id="detail-rating" class="progress-slider" type="range" min="0" max="10" step="0.1" value="'+value+'" aria-label="Valoración personal"><div class="progress-scale"><span>0</span><span>10</span></div></div>';}
 function detailHoursControl(game){const value=Math.max(0,Number(game.hours)||0),max=hoursRangeFor(value);return '<div class="detail-field detail-hours-field" data-detail-key="hours"><small>Horas jugadas</small><div class="detail-hours-value"><input id="detail-hours-number" type="number" min="0" max="1000000" step="0.5" value="'+value+'" aria-label="Horas jugadas"><span>h</span></div><input id="detail-hours-slider" class="progress-slider" type="range" min="0" max="'+max+'" step="0.5" value="'+value+'" aria-label="Barra de horas jugadas"><div class="progress-scale"><span>0 h</span><span id="detail-hours-max-label">'+max.toLocaleString("es-ES")+' h</span></div></div>';}
-function detailLinks(label,items){const links=asList(items).filter(item=>item&&isSafeExternalUrl(typeof item==="string"?item:item.url)).map(item=>{const url=typeof item==="string"?item:item.url;const name=typeof item==="string"?item:(item.name||url);return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+' ↗</a>';});return links.length?'<div class="detail-field"><small>'+esc(label)+'</small><b>'+links.join(" · ") +'</b></div>':"";}
+function detailLinks(label,items){
+ const links=asList(items).filter(item=>item&&isSafeExternalUrl(typeof item==="string"?item:item.url)).map(item=>{
+  const url=typeof item==="string"?item:item.url,name=typeof item==="string"?item:(item.name||url),category=typeof item==="object"?(item.category||""):"";
+  return '<span class="detail-link-item"><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+' ↗</a>'+(category?'<small>'+esc(category)+'</small>':"")+'</span>';
+ });
+ return links.length?'<div class="detail-field"><small>'+esc(label)+'</small><div class="detail-link-list">'+links.join("")+'</div></div>':"";
+}
+function renderAgeRatings(items){
+ const entries=asList(items).map(item=>typeof item==="string"?{label:item}:item).filter(item=>item&&(item.label||item.system||item.rating||item.synopsis));
+ if(!entries.length)return "";
+ return '<div class="detail-field detail-age-ratings"><small>Clasificación por edades</small><div class="detail-age-rating-list">'+entries.map(item=>{
+  const title=item.label||[item.system,item.rating].filter(Boolean).join(": ")||"Clasificación";
+  const cover=isSafeExternalUrl(item.coverUrl||"")?'<img src="'+esc(item.coverUrl)+'" alt="" loading="lazy">':"";
+  return '<article class="detail-age-rating">'+cover+'<div><b>'+esc(title)+'</b>'+(item.synopsis?'<p>'+esc(item.synopsis)+'</p>':"")+'</div></article>';
+ }).join("")+'</div></div>';
+}
+function renderScreenshotGallery(screenshots,title){
+ const entries=normalizeScreenshotList(screenshots);
+ if(!entries.length)return "";
+ return '<section class="igdb-screenshot-gallery"><h3>Capturas de pantalla</h3><div class="igdb-screenshot-grid">'+entries.map((item,index)=>{
+  const thumbnail=item.url.replace(/t_screenshot_huge\//,"t_screenshot_med/");
+  return '<a class="igdb-screenshot-link" href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer" aria-label="Abrir captura '+(index+1)+' de '+esc(title)+'"><img src="'+esc(thumbnail)+'" alt="Captura '+(index+1)+' de '+esc(title)+'" loading="lazy" decoding="async"></a>';
+ }).join("")+'</div></section>';
+}
 
 const inlineEditConfig={
  developer:{type:"text",maxLength:100,placeholder:"Desarrolladora"},
@@ -795,15 +818,15 @@ function showGameDetails(id,tab){
  migrateStructuredNotes(game);
  dlg.dataset.gameId=id;dlg.dataset.activeTab=active;
  const companyValues=asList(game.companies).length?asList(game.companies):[game.company].filter(Boolean);
- const igdbFields=[detailValue("Desarrolladora",game.developer,"developer"),detailValue("Compañía",game.company,"company"),detailValue("Compañías relacionadas",companyValues),detailValue("Distribuidora",game.publisher,"publisher"),detailValue("Lanzamiento",game.releaseDate||game.releaseYear,"releaseDate"),detailValue("Géneros",game.genres,"genres"),detailValue("Modos de juego",game.gameModes),detailValue("Temas",game.themes),detailValue("Perspectiva",game.playerPerspectives),detailValue("Plataformas compatibles",game.platforms),detailValue("Franquicia",game.franchise),detailValue("Serie",game.gameSeries),detailValue("Nota IGDB",game.igdbRating==null?"":Number(game.igdbRating).toFixed(1)+"/100"),detailValue("Votos IGDB",game.igdbRatingCount),detailValue("ID IGDB",game.igdbId)].filter(Boolean).join("");
+ const igdbFields=[detailValue("Desarrolladora",game.developer,"developer"),detailValue("Compañía",game.company,"company"),detailValue("Compañías relacionadas",companyValues),detailValue("Distribuidora",game.publisher,"publisher"),detailValue("Lanzamiento",game.releaseDate||game.releaseYear,"releaseDate"),detailValue("Géneros",game.genres,"genres"),detailValue("Modos de juego",game.gameModes),detailValue("Temas",game.themes),detailValue("Perspectiva",game.playerPerspectives),detailValue("Plataformas compatibles",game.platforms),detailValue("Franquicias",asList(game.franchises).length?asList(game.franchises):game.franchise),detailValue("Colecciones",asList(game.collections).length?asList(game.collections):game.gameSeries),detailValue("Nota IGDB",game.igdbRating==null?"":Number(game.igdbRating).toFixed(1)+"/100"),detailValue("Votos IGDB",game.igdbRatingCount),detailValue("ID IGDB",game.igdbId)].filter(Boolean).join("");
  const xboxFields=[detailValue("Disponibilidad Game Pass",gamePassLabels[gamePassStatus(game)]),detailValue("Modalidad necesaria",game.gamePassPlan),detailValue("Última comprobación",game.gamePassLastChecked)].filter(Boolean).join("");
- const extendedFields=[detailValue("Argumento",game.storyline),detailValue("Nota de crítica",game.aggregatedRating==null?"":Number(game.aggregatedRating).toFixed(1)+"/100"),detailValue("Votos de crítica",game.aggregatedRatingCount),detailValue("Nota total",game.totalRating==null?"":Number(game.totalRating).toFixed(1)+"/100"),detailValue("Votos totales",game.totalRatingCount),detailValue("Clasificación por edades",asList(game.ageRatings).map(item=>typeof item==="string"?item:[item.system,item.rating,item.synopsis].filter(Boolean).join(": ")).filter(Boolean)),detailValue("Motores",game.gameEngines),detailValue("Palabras clave",game.keywords),detailValue("Tipo IGDB",game.gameType),detailValue("Estado de publicación",game.gameStatus),detailLinks("Sitios web",game.websites),detailLinks("Vídeos",game.videos)].filter(Boolean).join("");
+ const extendedFields=[detailValue("Argumento",game.storyline),detailValue("Nota de crítica",game.aggregatedRating==null?"":Number(game.aggregatedRating).toFixed(1)+"/100"),detailValue("Votos de crítica",game.aggregatedRatingCount),detailValue("Nota total",game.totalRating==null?"":Number(game.totalRating).toFixed(1)+"/100"),detailValue("Votos totales",game.totalRatingCount),renderAgeRatings(game.ageRatings),detailValue("Motores",game.gameEngines),detailValue("Palabras clave",game.keywords),detailValue("Tipo IGDB",game.gameType),detailValue("Estado de publicación",game.gameStatus),detailLinks("Sitios web",game.websites),detailLinks("Vídeos",game.videos)].filter(Boolean).join("");
  const types=["Guía","Mapa","Secretos","Coleccionables","Vídeo","Wiki","Trucos","Otro"];
  const tabs=[["play","Partida","tab-personal"],["info","IGDB","tab-igdb"],["annexes","Anexos","tab-other"],["notes","Notas","tab-personal"],["xbox","Xbox","tab-xbox"]];
  $("#detail-content").innerHTML=
  '<div class="detail-title status-'+esc(game.status||"untracked")+'"><div><h2>'+esc(game.title)+'</h2><span class="pill status-pill '+esc(game.status||"untracked")+'"><span class="status-icon" aria-hidden="true">'+statusIcon(game.status||"untracked")+'</span> '+esc(names[game.status]||"Sin estado")+'</span></div><button type="button" class="icon-button action-icon-button" data-edit="'+esc(id)+'" aria-label="Editar ficha" title="Editar ficha">'+editIconMarkup("Editar ficha")+'</button></div>'+
  '<nav class="detail-tabs">'+tabs.map(([k,l,c])=>'<button type="button" class="detail-tab '+c+' '+(active===k?'active':'')+'" data-detail-tab="'+k+'">'+l+'</button>').join("")+'</nav>'+
- '<section class="detail-panel '+(active==="info"?"active":"")+'" data-detail-panel="info">'+(game.cover?'<img class="detail-cover" src="'+esc(game.cover)+'" alt="Portada de '+esc(game.title)+'">':"")+(game.summary?'<div class="detail-summary-block"><p class="detail-summary">'+esc(game.summary)+'</p><button type="button" class="secondary" id="detail-summary-translate">'+(game.summaryEs?"Mostrar traducción":"Traducir al español")+'</button><div id="detail-summary-translation" hidden>'+(game.summaryEs?'<p class="detail-summary">'+esc(game.summaryEs)+'</p>':'')+'</div></div>':'<p class="muted-note">Añade una sinopsis para completar la ficha.</p>')+'<div class="detail-fields">'+(igdbFields||'<p class="muted-note">Sin información IGDB disponible.</p>')+'</div>'+(extendedFields?'<details class="detail-extra"><summary>Más datos de IGDB</summary><div class="detail-fields">'+extendedFields+'</div></details>':"")+'</section>'+
+ '<section class="detail-panel '+(active==="info"?"active":"")+'" data-detail-panel="info">'+(game.cover?'<img class="detail-cover" src="'+esc(game.cover)+'" alt="Portada de '+esc(game.title)+'">':"")+renderScreenshotGallery(game.screenshots,game.title)+(game.summary?'<div class="detail-summary-block"><p class="detail-summary">'+esc(game.summary)+'</p><button type="button" class="secondary" id="detail-summary-translate">'+(game.summaryEs?"Mostrar traducción":"Traducir al español")+'</button><div id="detail-summary-translation" hidden>'+(game.summaryEs?'<p class="detail-summary">'+esc(game.summaryEs)+'</p>':'')+'</div></div>':'<p class="muted-note">Añade una sinopsis para completar la ficha.</p>')+'<div class="detail-fields">'+(igdbFields||'<p class="muted-note">Sin información IGDB disponible.</p>')+'</div>'+(extendedFields?'<details class="detail-extra"><summary>Más datos de IGDB</summary><div class="detail-fields">'+extendedFields+'</div></details>':"")+'</section>'+
  '<section class="detail-panel '+(active==="play"?"active":"")+'" data-detail-panel="play"><div class="detail-section"><div class="progress-label"><h3>Progreso de la partida</h3><b id="detail-progress-value">'+(game.progress==null?"Sin registrar":progress+"%")+'</b></div><input id="detail-progress" class="progress-slider" type="range" min="0" max="100" step="1" value="'+progress+'" aria-label="Porcentaje de progreso"><div class="progress-scale"><span>0%</span><span>100%</span></div><div class="progress-track progress-large"><span id="detail-progress-fill" style="width:'+progress+'%"></span></div></div><div class="detail-fields">'+[detailValue("Plataforma jugada",game.platform||"Sin especificar","platform"),detailValue("Estado",names[game.status],"status"),detailValue("Dificultad",game.difficulty,"difficulty"),detailRatingControl(game),detailHoursControl(game),detailValue("Inicio",game.startedAt,"startedAt"),detailValue("Finalización",game.completedAt,"completedAt")].filter(Boolean).join("")+'</div></section>'+
  '<section class="detail-panel '+(active==="xbox"?"active":"")+'" data-detail-panel="xbox"><section class="detail-section xbox-profile-section"><h3>Xbox</h3><p class="muted-note">La conexión con tu perfil Xbox todavía no está disponible. Esta sección queda preparada para mostrar datos reales de tu cuenta cuando exista una integración.</p><div class="xbox-placeholder">Todavía no hay datos de Xbox para este juego.</div></section><section class="detail-section gamepass-detail-section"><h3>Xbox Game Pass</h3><p class="muted-note">Disponibilidad y modalidad registradas manualmente en esta ficha; no se consulta automáticamente el catálogo.</p><div class="detail-fields">'+(xboxFields||'<p class="muted-note">Sin información de Game Pass registrada.</p>')+'</div></section></section>'+
  '<section class="detail-panel '+(active==="annexes"?"active":"")+'" data-detail-panel="annexes"><div class="annex-heading"><div><h3>Anexos</h3><p class="muted-note">Enlaces organizados por tipo para consultar cuando juegues.</p></div><button type="button" class="icon-button add-icon-button" id="annex-add-toggle" aria-label="Añadir anexo" title="Añadir anexo">'+actionIconMarkup("add")+'</button></div><form id="annex-form" class="annex-form" hidden><input type="hidden" id="annex-id"><div class="two"><label>Tipo<select id="annex-type">'+types.map(t=>'<option>'+t+'</option>').join("")+'</select></label><label>Título<input id="annex-title" required maxlength="100" placeholder="Ej. Guía completa"></label></div><label>URL<input id="annex-url" type="url" required placeholder="https://..."></label><label>Descripción opcional<input id="annex-description" maxlength="240"></label><div class="actions"><button type="button" class="secondary" id="annex-cancel">Cancelar</button><button type="submit" class="primary">Guardar anexo</button></div></form>'+(annexes.length?'<div class="resource-list">'+annexes.map(x=>'<article class="resource-item"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><span><b>'+esc(x.title||x.url)+'</b><small>'+esc(x.type||"Otro")+(x.description?" · "+esc(x.description):"")+'</small></span><span>↗ Abrir</span></a><span class="annex-actions"><button class="icon-button" type="button" data-annex-edit="'+esc(x.id)+'" aria-label="Editar anexo" title="Editar anexo">'+editIconMarkup("Editar anexo")+'</button><button class="small" type="button" data-annex-delete="'+esc(x.id)+'">Eliminar</button></span></article>').join("")+'</div>':'<p class="empty">Todavía no hay anexos. Añade el primero.</p>')+'</section>'+
@@ -821,6 +844,36 @@ function asList(value, separators = /[|;,]/) {
   }
   return [value];
 }
+function readStructuredArray(selector, fallback = []) {
+  const field = $(selector);
+  if (!field?.value) return asList(fallback);
+  try {
+    const parsed = JSON.parse(field.value);
+    return Array.isArray(parsed) ? parsed : asList(fallback);
+  } catch {
+    return asList(fallback);
+  }
+}
+function normalizeScreenshotList(value) {
+  return asList(value).map(item => {
+    const rawUrl = typeof item === "string" ? item : item?.url;
+    if (!rawUrl) return null;
+    try {
+      const url = new URL(String(rawUrl).startsWith("//") ? "https:" + rawUrl : rawUrl);
+      if (url.protocol !== "https:" || url.hostname !== "images.igdb.com") return null;
+      return {
+        ...(item && typeof item === "object" ? item : {}),
+        url: url.href,
+        imageId: item?.imageId || item?.image_id || "",
+        width: Number.isFinite(item?.width) ? item.width : null,
+        height: Number.isFinite(item?.height) ? item.height : null
+      };
+    } catch {
+      return null;
+    }
+  }).filter(Boolean);
+}
+
 function form(game) {
   $("#game-form").reset();
   $("#id").value = game?.id || "";
@@ -829,6 +882,13 @@ function form(game) {
   $("#genres-customized").value = game?.genresCustomized === true || legacyLocalGenres ? "true" : "false";
   $("#igdb-genres-original").value = JSON.stringify(asList(game?.igdbGenres));
   $("#igdb-companies").value = JSON.stringify(asList(game?.companies));
+  $("#igdb-franchises").value = JSON.stringify(asList(game?.franchises));
+  $("#igdb-collections").value = JSON.stringify(asList(game?.collections));
+  $("#igdb-age-ratings").value = JSON.stringify(asList(game?.ageRatings));
+  $("#igdb-websites").value = JSON.stringify(asList(game?.websites));
+  $("#igdb-videos").value = JSON.stringify(asList(game?.videos));
+  $("#igdb-screenshots").value = JSON.stringify(normalizeScreenshotList(game?.screenshots));
+
   $("#genre-restore").hidden = !($("#genres-customized").value === "true" && asList(game?.igdbGenres).length);
   $("#igdb-query").value = "";
   $("#igdb-results").innerHTML = "";
@@ -904,6 +964,18 @@ async function submit(event) {
     updatedAt: new Date().toISOString()
   };
   applyBusinessRules(updated);
+  const structuredIGDB = {
+    franchises: readStructuredArray("#igdb-franchises", old?.franchises),
+    collections: readStructuredArray("#igdb-collections", old?.collections),
+    ageRatings: readStructuredArray("#igdb-age-ratings", old?.ageRatings),
+    websites: readStructuredArray("#igdb-websites", old?.websites),
+    videos: readStructuredArray("#igdb-videos", old?.videos),
+    screenshots: normalizeScreenshotList(readStructuredArray("#igdb-screenshots", old?.screenshots))
+  };
+  for (const [key, values] of Object.entries(structuredIGDB)) {
+    if (values.length) updated[key] = values;
+  }
+
   migrateStructuredNotes(updated);
   if (!validateGameDates(updated)) return showMessage("La fecha de inicio no puede ser posterior a la fecha de finalización.");
   if (!updated.title) return showMessage("Escribe el título del juego.");
@@ -1021,7 +1093,20 @@ async function applyIGDBGame(index) {
   const igdbDeveloper=(game.developers||[])[0]||existing?.developer||"";
   const incomingCompanies=asList(game.companies);
   $("#igdb-companies").value=JSON.stringify(incomingCompanies.length?incomingCompanies:asList(existing?.companies));
-  const metadata={company:game.company||existing?.company||igdbDeveloper,publisher:game.publisher||existing?.publisher,releaseDate:game.releaseDate||existing?.releaseDate,summary:game.summary||existing?.summary,storyline:game.storyline||existing?.storyline,igdbRating:game.igdbRating??existing?.igdbRating,igdbRatingCount:game.igdbRatingCount??existing?.igdbRatingCount,aggregatedRating:game.aggregatedRating??existing?.aggregatedRating,aggregatedRatingCount:game.aggregatedRatingCount??existing?.aggregatedRatingCount,totalRating:game.totalRating??existing?.totalRating,totalRatingCount:game.totalRatingCount??existing?.totalRatingCount,franchise:game.franchise||existing?.franchise,gameSeries:game.gameSeries||existing?.gameSeries,gameType:game.gameType||existing?.gameType,gameStatus:game.gameStatus||existing?.gameStatus};
+  const structuredMetadata = {
+    franchises: asList(game.franchises).length ? asList(game.franchises) : asList(existing?.franchises),
+    collections: asList(game.collections).length ? asList(game.collections) : asList(existing?.collections),
+    ageRatings: asList(game.ageRatings).length ? asList(game.ageRatings) : asList(existing?.ageRatings),
+    websites: asList(game.websites).length ? asList(game.websites) : asList(existing?.websites),
+    videos: asList(game.videos).length ? asList(game.videos) : asList(existing?.videos),
+    screenshots: normalizeScreenshotList(asList(game.screenshots).length ? game.screenshots : existing?.screenshots)
+  };
+  for (const [key, values] of Object.entries(structuredMetadata)) {
+    const field = $("#igdb-" + key.replace(/[A-Z]/g, match => "-" + match.toLowerCase()));
+    if (field) field.value = JSON.stringify(values);
+  }
+
+  const metadata={company:game.company||existing?.company||igdbDeveloper,publisher:game.publisher||existing?.publisher,releaseDate:game.releaseDate||existing?.releaseDate,summary:game.summary||existing?.summary,storyline:game.storyline||existing?.storyline,igdbRating:game.igdbRating??existing?.igdbRating,igdbRatingCount:game.igdbRatingCount??existing?.igdbRatingCount,aggregatedRating:game.aggregatedRating??existing?.aggregatedRating,aggregatedRatingCount:game.aggregatedRatingCount??existing?.aggregatedRatingCount,totalRating:game.totalRating??existing?.totalRating,totalRatingCount:game.totalRatingCount??existing?.totalRatingCount,franchise:game.franchise||asList(game.franchises)[0]||existing?.franchise,gameSeries:game.gameSeries||asList(game.collections)[0]||existing?.gameSeries,gameType:game.gameType||existing?.gameType,gameStatus:game.gameStatus||existing?.gameStatus};
   for(const [key,value] of Object.entries(metadata)) if(value!=null && $("#"+key)) $("#"+key).value=value;
   $("#summary-original").value=existing?.summaryOriginal||existing?.summary||game.summary||"";
   for(const key of ["gameModes","themes","playerPerspectives","gameEngines","keywords"]) if($("#"+key)) $("#"+key).value=(game[key]||existing?.[key]||[]).join(", ");
@@ -1633,6 +1718,9 @@ function mergeIGDBMetadata(existing, online) {
   totalRatingCount:online.totalRatingCount,
   franchise:online.franchise,
   gameSeries:online.gameSeries,
+  franchises:asList(online.franchises),
+  collections:asList(online.collections),
+  screenshots:normalizeScreenshotList(online.screenshots),
   gameModes:asList(online.gameModes),
   themes:asList(online.themes),
   playerPerspectives:asList(online.playerPerspectives),
@@ -1672,7 +1760,7 @@ const IGDB_PREVIEW_FIELDS = [
  ["releaseYear","Año de lanzamiento"],["releaseDate","Fecha de lanzamiento"],["cover","Portada"],["summary","Sinopsis original"],["summaryOriginal","Sinopsis original (copia)"],
  ["storyline","Argumento"],["igdbRating","Valoración IGDB"],["igdbRatingCount","Votos IGDB"],
  ["aggregatedRating","Valoración agregada"],["aggregatedRatingCount","Votos de valoración agregada"],["totalRating","Valoración total"],["totalRatingCount","Votos de valoración total"],
- ["franchise","Franquicia"],["gameSeries","Saga"],["gameModes","Modos de juego"],["themes","Temas"],["playerPerspectives","Perspectivas"],["platforms","Plataformas compatibles"],
+ ["franchise","Franquicia principal"],["gameSeries","Colección principal"],["franchises","Franquicias"],["collections","Colecciones"],["screenshots","Capturas de pantalla"],["gameModes","Modos de juego"],["themes","Temas"],["playerPerspectives","Perspectivas"],["platforms","Plataformas compatibles"],
  ["ageRatings","Clasificación por edades"],["videos","Vídeos"],["websites","Sitios web"],["gameEngines","Motores gráficos"],["keywords","Palabras clave"],
  ["gameType","Tipo de juego"],["gameStatus","Estado de publicación IGDB"],["igdbGenres","Géneros originales IGDB"],["genres","Géneros de la ficha"]
 ];
@@ -1831,10 +1919,10 @@ function showMessage(message) {
   showMessage.timer = setTimeout(() => { notice.hidden = true; }, 3500);
 }
 
-const exportColumns=["id","title","status","platform","platforms","genres","igdbGenres","genresCustomized","companies","gamePassStatus","gamePassPlan","gamePassLastChecked","developer","company","publisher","releaseYear","releaseDate","rating","hours","progress","difficulty","startedAt","completedAt","cover","summary","summaryEs","summaryOriginal","summaryTranslatedFrom","storyline","notes","franchise","gameSeries","gameModes","themes","playerPerspectives","igdbId","igdbRating","igdbRatingCount","aggregatedRating","aggregatedRatingCount","totalRating","totalRatingCount","ageRatings","videos","gameEngines","keywords","gameType","gameStatus","objectives","noteEntries","annexes","websites","createdAt","updatedAt"];
-const complexColumns=new Set(["genres","igdbGenres","platforms","companies","objectives","noteEntries","annexes","websites","ageRatings","videos","gameEngines","keywords"]);
+const exportColumns=["id","title","status","platform","platforms","genres","igdbGenres","genresCustomized","companies","gamePassStatus","gamePassPlan","gamePassLastChecked","developer","company","publisher","releaseYear","releaseDate","rating","hours","progress","difficulty","startedAt","completedAt","cover","summary","summaryEs","summaryOriginal","summaryTranslatedFrom","storyline","notes","franchise","gameSeries","franchises","collections","screenshots","gameModes","themes","playerPerspectives","igdbId","igdbRating","igdbRatingCount","aggregatedRating","aggregatedRatingCount","totalRating","totalRatingCount","ageRatings","videos","gameEngines","keywords","gameType","gameStatus","objectives","noteEntries","annexes","websites","createdAt","updatedAt"];
+const complexColumns=new Set(["genres","igdbGenres","platforms","companies","franchises","collections","screenshots","objectives","noteEntries","annexes","websites","ageRatings","videos","gameEngines","keywords"]);
 function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
-function toCSV(items){const cell=(v,k)=>{let x=complexColumns.has(k)&&Array.isArray(v)?(["objectives","noteEntries","annexes","ageRatings","videos","websites"].includes(k)?JSON.stringify(v):v.join("|")):v==null?"":typeof v==="object"?JSON.stringify(v):String(v);return '"'+String(x).replace(/"/g,'""')+'"';};return [exportColumns.join(","),...items.map(g=>exportColumns.map(k=>cell(g[k],k)).join(","))].join("\r\n");}
+function toCSV(items){const cell=(v,k)=>{let x=complexColumns.has(k)&&Array.isArray(v)?(["objectives","noteEntries","annexes","ageRatings","videos","websites","screenshots"].includes(k)?JSON.stringify(v):v.join("|")):v==null?"":typeof v==="object"?JSON.stringify(v):String(v);return '"'+String(x).replace(/"/g,'""')+'"';};return [exportColumns.join(","),...items.map(g=>exportColumns.map(k=>cell(g[k],k)).join(","))].join("\r\n");}
 function exportData(format="json"){
  if(format==="json"){downloadBlob(new Blob([JSON.stringify({version:3,exportedAt:new Date().toISOString(),games,catalogs,rankings},null,2)],{type:"application/json"}),"game-tracker-backup.json");return;}
  if(format==="csv"){downloadBlob(new Blob(["\ufeff"+toCSV(games)],{type:"text/csv;charset=utf-8"}),"game-tracker-games.csv");return;}
@@ -1881,7 +1969,7 @@ function parseCSV(text) {
   return Object.fromEntries(headers.map((header,i)=>[header,values[i]??""]));
  });
 }
-const importAliases={igdbGenres:["igdbgenres","generos igdb","géneros originales igdb"],genresCustomized:["genrescustomized","generos personalizados","géneros personalizados"],summaryEs:["summaryes","sinopsis traducida","resumen en español"],summaryOriginal:["summaryoriginal","sinopsis original"],summaryTranslatedFrom:["summarytranslatedfrom","sinopsis traducida desde"],gamePassStatus:["gamepassstatus","game pass status","disponibilidad game pass","estado game pass"],gamePassPlan:["gamepassplan","game pass plan","modalidad game pass","plan game pass"],gamePassLastChecked:["gamepasslastchecked","game pass last checked","ultima comprobacion game pass","última comprobación game pass"],title:["title","titulo","nombre","juego","game","game name","name"],status:["status","estado"],platform:["platform","plataforma","console","consola","system"],genres:["genres","generos","genero","genre","categoria","categories"],developer:["developer","desarrolladora","desarrollador","studio","estudio"],company:["company","compania","compañia"],companies:["companies","companias","compañias","compañías relacionadas","empresas"],publisher:["publisher","distribuidora","editor","publisher name"],releaseYear:["releaseyear","year","anio","año","lanzamiento"],rating:["rating","nota","valoracion","puntuacion","score"],hours:["hours","horas","played hours","tiempo jugado"],progress:["progress","progreso","avance","percent","porcentaje"],difficulty:["difficulty","dificultad"],cover:["cover","portada","image","imagen","cover url","image url","cover image"],notes:["notes","notas","comentarios","review","resena","reseña"],summary:["summary","descripcion","description"],releaseDate:["releasedate","fecha lanzamiento"],gameModes:["gamemodes","game modes","modos de juego","modo de juego"],themes:["themes","temas"],playerPerspectives:["playerperspectives","player perspectives","perspectiva del jugador","perspectivas"],platforms:["platforms","plataformas","lista de plataformas"],websites:["websites","sitios web","webs"],storyline:["storyline","argumento"],ageRatings:["ageratings","clasificacion por edades"],videos:["videos","trailers"],gameEngines:["gameengines","motores"],keywords:["keywords","palabras clave"],aggregatedRating:["aggregatedrating","valoracion critica"],aggregatedRatingCount:["aggregatedratingcount","votos critica"],totalRating:["totalrating","valoracion total"],totalRatingCount:["totalratingcount","votos totales"],gameType:["gametype","tipo de juego igdb"],gameStatus:["gamestatus","estado publicacion igdb"],objectives:["objectives","objetivos"],annexes:["annexes","resources","anexos","recursos"]};
+const importAliases={igdbGenres:["igdbgenres","generos igdb","géneros originales igdb"],genresCustomized:["genrescustomized","generos personalizados","géneros personalizados"],summaryEs:["summaryes","sinopsis traducida","resumen en español"],summaryOriginal:["summaryoriginal","sinopsis original"],summaryTranslatedFrom:["summarytranslatedfrom","sinopsis traducida desde"],gamePassStatus:["gamepassstatus","game pass status","disponibilidad game pass","estado game pass"],gamePassPlan:["gamepassplan","game pass plan","modalidad game pass","plan game pass"],gamePassLastChecked:["gamepasslastchecked","game pass last checked","ultima comprobacion game pass","última comprobación game pass"],title:["title","titulo","nombre","juego","game","game name","name"],status:["status","estado"],platform:["platform","plataforma","console","consola","system"],genres:["genres","generos","genero","genre","categoria","categories"],developer:["developer","desarrolladora","desarrollador","studio","estudio"],company:["company","compania","compañia"],companies:["companies","companias","compañias","compañías relacionadas","empresas"],franchises:["franchises","franquicias"],collections:["collections","colecciones","series"],screenshots:["screenshots","capturas","capturas de pantalla"],publisher:["publisher","distribuidora","editor","publisher name"],releaseYear:["releaseyear","year","anio","año","lanzamiento"],rating:["rating","nota","valoracion","puntuacion","score"],hours:["hours","horas","played hours","tiempo jugado"],progress:["progress","progreso","avance","percent","porcentaje"],difficulty:["difficulty","dificultad"],cover:["cover","portada","image","imagen","cover url","image url","cover image"],notes:["notes","notas","comentarios","review","resena","reseña"],summary:["summary","descripcion","description"],releaseDate:["releasedate","fecha lanzamiento"],gameModes:["gamemodes","game modes","modos de juego","modo de juego"],themes:["themes","temas"],playerPerspectives:["playerperspectives","player perspectives","perspectiva del jugador","perspectivas"],platforms:["platforms","plataformas","lista de plataformas"],websites:["websites","sitios web","webs"],storyline:["storyline","argumento"],ageRatings:["ageratings","clasificacion por edades"],videos:["videos","trailers"],gameEngines:["gameengines","motores"],keywords:["keywords","palabras clave"],aggregatedRating:["aggregatedrating","valoracion critica"],aggregatedRatingCount:["aggregatedratingcount","votos critica"],totalRating:["totalrating","valoracion total"],totalRatingCount:["totalratingcount","votos totales"],gameType:["gametype","tipo de juego igdb"],gameStatus:["gamestatus","estado publicacion igdb"],objectives:["objectives","objetivos"],annexes:["annexes","resources","anexos","recursos"]};
 function normalizeHeader(value){return String(value??"").trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");}
 function mapImportedFields(row){const result={};for(const [key,value] of Object.entries(row||{})){const normalized=normalizeHeader(key);const target=Object.keys(importAliases).find(field=>importAliases[field].some(alias=>normalizeHeader(alias)===normalized))||key;if(result[target]===undefined||result[target]==="")result[target]=value;}return result;}
 function normalizeImportedGame(row){
@@ -1890,15 +1978,17 @@ function normalizeImportedGame(row){
  Object.keys(g).forEach(k=>{if(typeof g[k]==="string"&&!g[k].trim())delete g[k];});
  for(const k of complexColumns)if(typeof g[k]==="string"&&g[k].trim()){
   try{g[k]=JSON.parse(g[k]);}
-  catch{if(["genres","igdbGenres","platforms","companies","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else if(k==="videos")g[k]=g[k].split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url}));else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
+  catch{if(["genres","igdbGenres","platforms","companies","franchises","collections","websites"].includes(k))g[k]=g[k].split(/[|;,]/).map(x=>x.trim()).filter(Boolean);else if(k==="videos")g[k]=g[k].split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url}));else throw Error("El campo "+k+" contiene datos estructurados que no son JSON válido.");}
  }
- ["genres","igdbGenres","platforms","companies","gameModes","themes","playerPerspectives","gameEngines","keywords","ageRatings","videos"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
+ ["genres","igdbGenres","platforms","companies","franchises","collections","screenshots","gameModes","themes","playerPerspectives","gameEngines","keywords","ageRatings","videos"].forEach(k=>{if(g[k]!==undefined)g[k]=asList(g[k]);});
  if(g.noteEntries!==undefined)g.noteEntries=asList(g.noteEntries).map(normalizeNote).filter(Boolean);
   if(g.genresCustomized!==undefined)g.genresCustomized=g.genresCustomized===true||String(g.genresCustomized).toLocaleLowerCase("es")==="true"||String(g.genresCustomized)==="1";
  if(g.platform)g.platform=normalizePlatform(g.platform);
  if(g.platforms!==undefined)g.platforms=[...new Set(asList(g.platforms).map(normalizePlatform).filter(Boolean))];
  if(g.websites!==undefined)g.websites=asList(g.websites).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
  if(g.videos!==undefined)g.videos=asList(g.videos).map(x=>typeof x==="string"?{name:x,url:x}:x).filter(x=>x&&typeof x==="object");
+ if(g.screenshots!==undefined)g.screenshots=normalizeScreenshotList(g.screenshots);
+
  if(g.objectives!==undefined)g.objectives=asList(g.objectives).map(x=>typeof x==="string"?{id:crypto.randomUUID(),title:x,done:false}:x).filter(x=>x&&typeof x==="object"&&typeof x.title==="string");
  if(g.annexes!==undefined||g.resources!==undefined){
   g.annexes=asList(g.annexes||g.resources).filter(x=>x&&typeof x==="object"&&!Array.isArray(x));
