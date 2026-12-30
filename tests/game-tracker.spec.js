@@ -3381,11 +3381,15 @@ test("los rankings externos ordenan y muestran como nota principal su propio cri
       const store = tx.objectStore("games");
       store.put({
         id: "ranking-critic-leader", title: "Líder crítica", status: "completed",
-        genres: ["Ranking Test"], rating: 6, igdbRating: 75, aggregatedRating: 95
+        genres: ["Ranking Test"], rating: 6, igdbRating: 75, igdbRatingCount: 80, aggregatedRating: 95, aggregatedRatingCount: 40
       });
       store.put({
         id: "ranking-igdb-leader", title: "Líder IGDB", status: "completed",
-        genres: ["Ranking Test"], rating: 10, igdbRating: 99, aggregatedRating: 80
+        genres: ["Ranking Test"], rating: 10, igdbRating: 99, igdbRatingCount: 50, aggregatedRating: 80, aggregatedRatingCount: 25
+      });
+      store.put({
+        id: "ranking-low-votes", title: "Nota alta con pocos votos", status: "completed",
+        genres: ["Ranking Test"], rating: 8, igdbRating: 100, igdbRatingCount: 9, aggregatedRating: 100, aggregatedRatingCount: 9
       });
       store.put({
         id: "ranking-no-external-score", title: "Sin nota externa", status: "completed",
@@ -3408,12 +3412,15 @@ test("los rankings externos ordenan y muestran como nota principal su propio cri
 
   const criticRanking = page.locator(".ranking-card", { hasText: "Ranking por crítica" });
   await expect(criticRanking.locator(".ranking-head small")).toContainText("Nota crítica");
+  await expect(page.locator("#ranking-min-votes")).toHaveValue("10");
   await expect(criticRanking.locator(".ranking-row").first()).toHaveAttribute("data-ranking-game", "ranking-critic-leader");
   await expect(criticRanking.locator(".ranking-row").first().locator(".ranking-score")).toHaveText("95.0/100");
   await expect(criticRanking.locator('[data-ranking-game="ranking-no-external-score"]')).toHaveCount(0);
   await expect(criticRanking.locator('[data-ranking-score-source="igdb"]')).toHaveCount(2);
   await expect(criticRanking.locator('[data-ranking-score-source="critica"]')).toHaveCount(0);
   await expect(criticRanking.locator('[data-ranking-score-source="personal"]')).toHaveCount(2);
+  await expect(criticRanking.locator('[data-ranking-game="ranking-low-votes"]')).toHaveCount(0);
+  await expect(criticRanking.locator('[data-ranking-votes-source="critica"]')).toHaveCount(2);
   await expect(criticRanking.locator(".ranking-row").first().locator('[data-ranking-score-source="personal"] b')).toHaveText("6.0");
 
   await page.locator("#ranking-name").fill("Ranking por IGDB");
@@ -3430,7 +3437,18 @@ test("los rankings externos ordenan y muestran como nota principal su propio cri
   await expect(igdbRanking.locator('[data-ranking-score-source="critica"]')).toHaveCount(2);
   await expect(igdbRanking.locator('[data-ranking-score-source="igdb"]')).toHaveCount(0);
   await expect(igdbRanking.locator('[data-ranking-score-source="personal"]')).toHaveCount(2);
+  await expect(igdbRanking.locator('[data-ranking-game="ranking-low-votes"]')).toHaveCount(0);
+  await expect(igdbRanking.locator('[data-ranking-votes-source="igdb"]')).toHaveCount(2);
   await expect(igdbRanking.locator(".ranking-row").first().locator('[data-ranking-score-source="personal"] b')).toHaveText("10.0");
+
+  await page.locator("#ranking-name").fill("Ranking sin mínimo");
+  await page.locator("#ranking-mode").selectOption("aggregatedRating");
+  await page.locator("#ranking-genre").selectOption("Ranking Test");
+  await page.locator("#ranking-min-votes").fill("0");
+  await page.locator("#ranking-limit").selectOption("0");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+  const noThresholdRanking = page.locator(".ranking-card", { hasText: "Ranking sin mínimo" });
+  await expect(noThresholdRanking.locator(".ranking-row").first()).toHaveAttribute("data-ranking-game", "ranking-low-votes");
 
   await page.locator("#ranking-name").fill("Ranking personal");
   await page.locator("#ranking-mode").selectOption("rating");
