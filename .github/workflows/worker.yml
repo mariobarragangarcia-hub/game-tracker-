@@ -3,28 +3,31 @@ name: IGDB Worker checks
 on:
   pull_request:
     paths:
-      - "worker/**"
+      - "cloudflare/**"
       - ".github/workflows/worker.yml"
   push:
     branches: [main]
     paths:
-      - "worker/**"
+      - "cloudflare/**"
       - ".github/workflows/worker.yml"
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: worker
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: worker/package.json
-      - run: npm install
-      - run: npm test
-      - run: node --check src/index.js
-      - run: npx wrangler deploy --dry-run --outdir /tmp/igdb-worker-dry-run
+      - name: Install Worker dependencies
+        working-directory: cloudflare
+        run: npm install --no-package-lock
+      - name: Run Worker tests
+        working-directory: cloudflare
+        run: npm test
+      - name: Check Worker syntax
+        working-directory: cloudflare
+        run: node --check src/index.js
+      - name: Validate Wrangler bundle without deploying
+        working-directory: cloudflare
+        run: npx wrangler deploy --dry-run --outdir /tmp/game-tracker-worker-dry-run
