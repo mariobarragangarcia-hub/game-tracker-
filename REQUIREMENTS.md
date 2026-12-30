@@ -553,3 +553,10 @@ Se divide la antigua tarea genérica «Integración Xbox» en dos funcionalidade
 - Cualquier importación deberá presentar una vista previa y requerir confirmación expresa; nunca modificar la biblioteca automáticamente.
 
 **Prioridad:** abordar después de completar y validar la integración pública de Xbox Game Pass.
+
+
+## 24. Criterios de ordenación de Rankings por fuente de valoración — 30-12-2026
+
+| ID | Requisito | Estado | Criterio |
+|---|---|---|---|
+| RAN-006 | Permitir rankings automáticos por Nota crítica y Nota IGDB | IMPLEMENTADO EN PR #105; pendiente de CI, merge y despliegue | Cada ranking ordena de mayor a menor por su propia fuente: valoración personal (0–10), Nota crítica (aggregatedRating, 0–100) o Nota IGDB (igdbRating, 0–100). La nota usada para ordenar será también la protagonista visual. Las otras fuentes disponibles se muestran como notas secundarias. Los juegos sin la nota elegida no entran en ese ranking. Los rankings personales y manuales existentes conservan su comportamiento. |
