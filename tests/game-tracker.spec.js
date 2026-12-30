@@ -688,6 +688,16 @@ test("la actualización masiva de Game Pass marca solo coincidencias exactas y p
  await expect(page.locator("#list .game-card")).toContainText("Hollow Knight");
 });
 
+test("un fallo del catálogo Game Pass conserva la biblioteca sin cambios",async({page})=>{
+ await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/gamepass/refresh",route=>route.fulfill({status:502,contentType:"application/json",body:JSON.stringify({error:"Catálogo temporalmente no disponible"})}));
+ await page.goto("/");
+ await page.locator('button[data-view="admin"]').click();
+ await page.locator("#gamepass-sync-run").click();
+ await expect(page.locator("#app-notice")).toContainText("Catálogo temporalmente no disponible");
+ await page.locator('button[data-view="library"]').click();
+ await expect(page.locator('.game-card[data-game-card="hollow-knight"] .gamepass-badge')).toHaveCount(0);
+});
+
 test("permite seleccionar varios géneros, añadir uno nuevo y filtrar desde estadísticas",async({page})=>{
  await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
  await page.locator("#title").fill("Juego multigénero");await page.locator('input[name="game-genre"][value="Metroidvania"]').check();await page.locator("#genre-new-name").fill("Prueba género");await page.locator("[data-genre-add]").click();await page.locator('input[name="game-genre"][value="Prueba género"]').check();
