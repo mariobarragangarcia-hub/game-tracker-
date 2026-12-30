@@ -662,13 +662,30 @@ test("permite traducir la sinopsis desde la ficha sin editar y conserva el origi
 });
 
 
-test("guarda disponibilidad Game Pass y permite filtrar la biblioteca por estado",async({page})=>{
- await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
- await page.locator("#title").fill("Juego Game Pass");await page.locator("#gamepass-status").selectOption("included");await page.locator("#gamepass-plan").fill("Ultimate");await page.locator("#gamepass-last-checked").fill("2026-12-27");
- await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
- const card=page.locator(".game-card",{hasText:"Juego Game Pass"});await expect(card).toContainText("Incluido actualmente");
- await page.locator('[data-library-gamepass="included"]').click();await expect(page.locator("#list .game-card")).toHaveCount(1);await expect(page.locator("#list .game-card")).toContainText("Juego Game Pass");
- await card.click();await page.getByRole("button",{name:"Editar ficha"}).click();await expect(page.locator("#gamepass-status")).toHaveValue("included");await expect(page.locator("#gamepass-plan")).toHaveValue("Ultimate");await expect(page.locator("#gamepass-last-checked")).toHaveValue("2026-12-27");
+test("la actualización masiva de Game Pass marca solo coincidencias exactas y permite filtrar la biblioteca",async({page})=>{
+ await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/gamepass/refresh",async route=>{
+  const request=route.request().postDataJSON();
+  const results=request.games.map(game=>({id:game.id,included:game.title==="Hollow Knight",platforms:game.title==="Hollow Knight"?["console"]:[],productIds:game.title==="Hollow Knight"?["HK-TEST"]:[]}));
+  await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({market:"ES",checkedAt:"2026-12-30T15:00:00.000Z",catalogProductCount:1,totalGames:results.length,includedGames:1,results})});
+ });
+ await page.goto("/");
+ await page.locator('button[data-view="admin"]').click();
+ await expect(page.locator("#gamepass-sync-run")).toBeVisible();
+ await page.locator("#gamepass-sync-run").click();
+ await expect(page.locator("#app-notice")).toContainText("1 de");
+ await page.locator('button[data-view="library"]').click();
+ const included=page.locator('.game-card[data-game-card="hollow-knight"]');
+ const excluded=page.locator('.game-card[data-game-card="aeterna"]');
+ await expect(included.locator(".gamepass-badge")).toHaveText("Game Pass included");
+ await expect(excluded.locator(".gamepass-badge")).toHaveCount(0);
+ await included.click();
+ await expect(page.locator(".detail-title .gamepass-badge")).toHaveText("Game Pass included");
+ await page.locator('[data-detail-tab="xbox"]').click();
+ await expect(page.locator(".gamepass-detail-section")).toContainText("Game Pass included");
+ await page.locator("#detail-close").click();
+ await page.locator('[data-library-gamepass="included"]').click();
+ await expect(page.locator("#list .game-card")).toHaveCount(1);
+ await expect(page.locator("#list .game-card")).toContainText("Hollow Knight");
 });
 
 test("permite seleccionar varios géneros, añadir uno nuevo y filtrar desde estadísticas",async({page})=>{
@@ -2509,9 +2526,12 @@ test("la búsqueda IGDB está al inicio y Game Pass tiene sección Xbox propia",
   await expect(page.locator('[data-form-section="other"]')).toHaveCount(0);
   await expect(xbox).toContainText("Xbox");
   await expect(xbox).toContainText("Xbox Game Pass");
-  await expect(xbox.locator("#gamepass-status")).toBeVisible();
-  await expect(xbox.locator("#gamepass-plan")).toBeVisible();
-  await expect(xbox.locator("#gamepass-last-checked")).toBeVisible();
+  await expect(xbox.locator("#gamepass-status")).toBeHidden();
+  await expect(xbox.locator("#gamepass-plan")).toBeHidden();
+  await expect(xbox.locator("#gamepass-last-checked")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await page.locator('button[data-view="admin"]').click();
+  await expect(page.locator("#gamepass-sync-run")).toBeVisible();
   await page.keyboard.press("Escape");
 });
 
@@ -2620,25 +2640,25 @@ test("Estadísticas usa un icono de desplegar en lugar de Mostrar u Ocultar", as
   await expect(page.locator("#stats-body-genres")).toBeHidden();
 });
 
-test("la pestaña Xbox agrupa la integración Xbox y la información de Game Pass", async ({ page }) => {
+test("los campos heredados manuales no muestran una etiqueta Game Pass sin sincronización de catálogo", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
-  await page.locator("#title").fill("Juego de prueba Game Pass");
-  await page.locator("#gamepass-status").selectOption("included");
-  await page.locator("#gamepass-plan").fill("Ultimate");
-  await page.locator("#gamepass-last-checked").fill("2026-12-29");
+  await page.locator("#title").fill("Juego de prueba Game Pass manual");
+  await page.evaluate(() => {
+    document.querySelector("#gamepass-status").value = "included";
+    document.querySelector("#gamepass-plan").value = "Ultimate";
+    document.querySelector("#gamepass-last-checked").value = "2026-12-29";
+  });
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="library"]').click();
-  await page.locator(".card", { hasText: "Juego de prueba Game Pass" }).click();
+  await page.locator(".game-card", { hasText: "Juego de prueba Game Pass manual" }).click();
+  await expect(page.locator(".detail-title .gamepass-badge")).toHaveCount(0);
   await expect(page.locator('[data-detail-tab="other"]')).toHaveCount(0);
   await page.locator('[data-detail-tab="xbox"]').click();
   const xboxPanel = page.locator('[data-detail-panel="xbox"]');
   await expect(page.locator('[data-detail-tab="xbox"]')).toHaveText("Xbox");
   await expect(xboxPanel.locator(".xbox-profile-section")).toContainText("Xbox");
-  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Xbox Game Pass");
-  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Incluido actualmente");
-  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("Ultimate");
-  await expect(xboxPanel.locator(".gamepass-detail-section")).toContainText("2026-12-29");
+  await expect(xboxPanel.locator(".gamepass-detail-section")).toHaveCount(0);
 });
 
 
