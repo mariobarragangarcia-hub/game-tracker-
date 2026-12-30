@@ -4,6 +4,24 @@ const STORE_NAME = "games";
 const SETTINGS_STORE = "settings";
 const BACKUP_STORE_NAME = "mergeBackups";
 const STORAGE_MODE_KEY = "gt-storage-mode";
+const APPEARANCE_MODE_KEY = "gt-appearance-mode";
+const APPEARANCE_MODE_VALUES = ["app", "dark", "light", "system"];
+function readAppearanceMode() {
+  try { const saved = localStorage.getItem(APPEARANCE_MODE_KEY); return APPEARANCE_MODE_VALUES.includes(saved) ? saved : "app"; }
+  catch { return "app"; }
+}
+function applyAppearanceMode(mode = readAppearanceMode()) {
+  const selected = APPEARANCE_MODE_VALUES.includes(mode) ? mode : "app";
+  const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches === true;
+  const resolved = selected === "system" ? (prefersDark ? "dark" : "light") : selected === "light" ? "light" : "dark";
+  document.documentElement.dataset.appearanceMode = selected;
+  document.documentElement.dataset.theme = resolved;
+  return selected;
+}
+applyAppearanceMode();
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
+  if (readAppearanceMode() === "system") applyAppearanceMode("system");
+});
 const IGDB_API_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev";
 let names = {
   untracked: "Sin estado",
@@ -478,7 +496,7 @@ function dashboard() {
   const average = rated.length
     ? (rated.reduce((sum, game) => sum + Number(game.rating), 0) / rated.length).toFixed(1)
     : "—";
-  return '<div class="section"><h2>Tu colección por estados</h2><span>' + games.length + ' juegos</span></div>' +
+  return '<div class="dashboard-view"><div class="section"><h2>Tu colección por estados</h2><span>' + games.length + ' juegos</span></div>' +
     '<div class="status-grid">' + Object.keys(names).map(statusStat).join("") + '</div>' +
     '<div class="quick-metrics">' +
     '<div class="quick-metric"><small>VALORACIÓN MEDIA</small><strong>★ ' + average + '</strong><span>' + rated.length + ' juegos valorados</span></div>' +
@@ -487,7 +505,7 @@ function dashboard() {
     '<div class="section"><h2>Jugando ahora</h2><span>' + playing.length + ' en curso</span></div>' +
     (playing.length ? '<div class="grid">' + playing.map(card).join("") + '</div>' :
       '<div class="empty"><b>No tienes juegos en curso</b>Cuando cambies el estado de un juego a «Jugando», aparecerá aquí.</div>') +
-    '';
+    '</div>';
 }
 
 function normalizeLibrarySearch(value) {
@@ -1569,7 +1587,7 @@ async function executeDuplicateMerge(idA,idB){
 
 const ADMIN_CATALOG_GROUPS={statuses:"Estados",platforms:"Consolas y plataformas",genres:"Géneros",difficulties:"Dificultades",tags:"Etiquetas",noteTypes:"Tipos de notas"};
 const CATALOG_DIAGNOSTIC_GROUPS={platforms:"Plataformas",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras"};
-const ADMIN_SECTION_LABELS={"catalog-diagnostics":"Diagnóstico de catálogos","bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
+const ADMIN_SECTION_LABELS={appearance:"Apariencia","catalog-diagnostics":"Diagnóstico de catálogos","bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
 function adminMoveControls(label){
  return '<span class="admin-order-controls"><button type="button" class="icon-button admin-move-button" data-admin-move="up" aria-label="Mover '+esc(label)+' hacia arriba" title="Mover hacia arriba">↑</button><button type="button" class="icon-button admin-move-button" data-admin-move="down" aria-label="Mover '+esc(label)+' hacia abajo" title="Mover hacia abajo">↓</button></span>';
 }
@@ -1581,7 +1599,7 @@ function getAdminSectionOrder(){
  }catch{}
  const legacyOrder=saved.filter(key=>Object.hasOwn(ADMIN_CATALOG_GROUPS,key));
  const hasGlobalOrder=saved.some(key=>["bulk-update","import-export","maintenance","duplicates"].includes(key));
- if(!hasGlobalOrder)return ["bulk-update","import-export","maintenance","duplicates","catalog-diagnostics",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
+ if(!hasGlobalOrder)return ["appearance","bulk-update","import-export","maintenance","duplicates","catalog-diagnostics",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
  return [...saved,...valid.filter(key=>!saved.includes(key))];
 }
 function persistAdminSectionOrder(){
@@ -1713,8 +1731,13 @@ function renderCatalogDiagnostics(){
  }).join("");
  target.innerHTML='<div class="duplicate-summary"><strong>'+report.games+'</strong><span>juegos analizados · datos procesados localmente</span></div>'+sections+'<p class="field-help">Este informe no guarda cambios. Las variantes son coincidencias por mayúsculas/minúsculas y espacios; no se consideran equivalentes automáticamente.</p>';
 }
+function appearancePanel() {
+ const selected = readAppearanceMode();
+ return '<section class="panel appearance-panel"><h2>Apariencia</h2><p class="muted-note">Elige cómo quieres ver Game Tracker. La preferencia se guarda en este dispositivo.</p><label for="appearance-mode">Modo de visualización<select id="appearance-mode" aria-label="Modo de visualización"><option value="app" '+(selected==="app"?'selected':'')+'>Vista de la app</option><option value="dark" '+(selected==="dark"?'selected':'')+'>Oscuro</option><option value="light" '+(selected==="light"?'selected':'')+'>Claro</option><option value="system" '+(selected==="system"?'selected':'')+'>Sistema</option></select></label><p class="field-help">«Vista de la app» mantiene el aspecto predeterminado de Game Tracker. «Sistema» sigue automáticamente el modo claro u oscuro de tu dispositivo.</p></section>';
+}
 function administration(){
  const sections={
+  appearance:()=>appearancePanel(),
   "catalog-diagnostics":()=>catalogDiagnosticsPanel(),
   "bulk-update":()=>igdbBulkPanel(),
   duplicates:()=>duplicateReviewPanel(),
@@ -1941,6 +1964,15 @@ async function catalogAction(action,key,id) {
  try{if(changedGames.length)await save();await saveSettings();names=Object.fromEntries(catalogItems("statuses",true).map(x=>[x.id,x.label]));render();showMessage("Catálogo actualizado.");}
  catch(e){if(previousLabel!==null&&item){changedGames.forEach(game=>game.company=previousLabel);item.label=previousLabel;if(key==="noteTypes")item.hasStatus=previousHasStatus;try{await save();await saveSettings();}catch(rollbackError){console.error("No se pudo completar la reversión del cambio de catálogo.",rollbackError);}}showMessage("No se pudo guardar: "+e.message);}
 }
+document.addEventListener("change", event => {
+ const select=event.target.closest("#appearance-mode");
+ if(!select)return;
+ const next=select.value;
+ if(!APPEARANCE_MODE_VALUES.includes(next))return;
+ try{localStorage.setItem(APPEARANCE_MODE_KEY,next);applyAppearanceMode(next);showMessage("Apariencia actualizada.");}
+ catch(error){select.value=readAppearanceMode();showMessage("No se pudo guardar la preferencia de apariencia: "+error.message);}
+});
+
 function showMessage(message) {
   let notice = $("#app-notice");
   if (!notice) {

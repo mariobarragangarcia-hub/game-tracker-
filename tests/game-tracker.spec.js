@@ -3274,3 +3274,49 @@ test("los rankings permiten combinar filtros IGDB y rangos de notas externas", a
   await expect(ranking).toBeVisible();
   await expect(ranking.locator('[data-ranking-game="igdb-ranking-target"]')).toBeVisible();
 });
+
+
+test("Administración permite elegir y conservar el modo de apariencia", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const selector = page.locator("#appearance-mode");
+  await expect(selector).toBeVisible();
+  await expect(selector.locator("option")).toHaveCount(4);
+  await selector.selectOption("light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("gt-appearance-mode"))).toBe("light");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.locator('button[data-view="admin"]').click();
+  await page.locator("#appearance-mode").selectOption("system");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.locator("#appearance-mode").selectOption("app");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.locator("#appearance-mode").selectOption("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("el resumen muestra portadas más altas y completas que la biblioteca", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Portada ampliada en resumen");
+  await page.locator("#status").selectOption("playing");
+  await page.locator("#cover").fill("https://example.test/summary-cover.jpg");
+  await page.locator('#game-form button[type="submit"]').click();
+  const summaryCard = page.locator(".dashboard-view .game-card", { hasText: "Portada ampliada en resumen" });
+  await expect(summaryCard).toBeVisible();
+  const summaryCover = await summaryCard.locator(".cover").evaluate(element => ({
+    height: element.getBoundingClientRect().height,
+    objectFit: getComputedStyle(element.querySelector("img")).objectFit
+  }));
+  expect(summaryCover.height).toBeGreaterThan(165);
+  expect(summaryCover.objectFit).toBe("contain");
+  await page.locator('button[data-view="library"]').click();
+  const libraryCard = page.locator(".game-card", { hasText: "Portada ampliada en resumen" });
+  await expect(libraryCard).toBeVisible();
+  const libraryCoverHeight = await libraryCard.locator(".cover").evaluate(element => element.getBoundingClientRect().height);
+  expect(libraryCoverHeight).toBeLessThan(summaryCover.height);
+});
