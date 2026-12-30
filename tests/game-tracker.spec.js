@@ -1917,6 +1917,7 @@ test("todas las categorías principales de estadísticas ofrecen filtros acciona
   await page.locator("#rating").fill("9.5");
   await page.locator("#hours").fill("12");
   await page.locator("#completedAt").fill("2026-12-01");
+  await page.locator("#releaseYear").fill("2026");
   await page.locator("#genre-new-name").fill("Género estadístico único");
   await page.locator("[data-genre-add]").click();
   await page.getByRole("button", { name: "Guardar juego" }).click();
@@ -1930,6 +1931,7 @@ test("todas las categorías principales de estadísticas ofrecen filtros acciona
     supportedPlatform: "Plataforma estadística única",
     difficulty: "Difícil",
     completedYear: "2026",
+    releaseYear: "2026",
     ratingBand: "9–10"
   };
   for (const [category, value] of Object.entries(targets)) {
@@ -2548,7 +2550,7 @@ test("Estadísticas conserva orden y paneles contraídos al recargar", async ({ 
   await page.goto("/");
   await page.locator('button[data-view="statistics"]').click();
   const panels = page.locator(".statistics-grid > [data-stat-panel]");
-  await expect(panels).toHaveCount(10);
+  await expect(panels).toHaveCount(11);
   const companies = page.locator('[data-stat-panel="companies"]');
   await companies.locator('[data-stat-move="up"]').click();
   await expect(panels.nth(1)).toHaveAttribute("data-stat-panel", "companies");
@@ -2856,7 +2858,7 @@ test("incluye Sin asignar en todas las distribuciones estadísticas y permite fi
   await page.getByRole("button", { name: "Guardar juego" }).click();
 
   await page.locator('button[data-view="statistics"]').click();
-  for (const key of ["genres", "companies", "developers", "publishers", "played-platforms", "supported-platforms", "difficulties", "completed-years", "ratings"]) {
+  for (const key of ["genres", "companies", "developers", "publishers", "played-platforms", "supported-platforms", "difficulties", "completed-years", "published-years", "ratings"]) {
     const panel = page.locator('[data-stat-panel="' + key + '"]');
     await expect(panel).toBeVisible();
     await expect(panel.locator('[data-stat-value="Sin asignar"]')).toBeVisible();
