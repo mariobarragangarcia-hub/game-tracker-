@@ -3026,3 +3026,76 @@ test("Administración permite crear tipos de notas y decidir si tienen estado", 
   await page.getByRole("button", { name: "Guardar nota" }).click();
   await expect(page.locator("#structured-note-list")).toContainText("Pista importante");
 });
+
+
+test("importa, muestra y conserva relaciones IGDB, metadatos completos y galería de capturas", async ({ page }) => {
+  const fixture = {
+    results: [{
+      igdbId: "igdb-structured-1",
+      title: "Juego con metadatos estructurados - prueba",
+      cover: "https://images.igdb.com/igdb/image/upload/t_cover_big/test-cover.jpg",
+      releaseYear: 2024,
+      releaseDate: "2024-04-12",
+      genres: ["Aventura"],
+      developers: ["Estudio de prueba"],
+      company: "Estudio de prueba",
+      publisher: "Distribuidora de prueba",
+      franchises: ["Saga principal", "Universo compartido"],
+      franchise: "Saga principal",
+      collections: ["Colección uno", "Colección dos"],
+      gameSeries: "Colección uno",
+      ageRatings: [{ system: "PEGI", rating: "PEGI 12", synopsis: "Violencia fantástica", coverUrl: "https://images.igdb.com/igdb/image/upload/t_thumb/pegi-12.jpg" }],
+      websites: [{ name: "Web oficial", url: "https://example.test/game", category: "Official" }],
+      videos: [{ name: "Tráiler oficial", videoId: "abc123", url: "https://www.youtube.com/watch?v=abc123" }],
+      screenshots: [{ imageId: "shot-1", url: "https://images.igdb.com/igdb/image/upload/t_screenshot_huge/shot-1.jpg", width: 1920, height: 1080 }]
+    }]
+  };
+  await page.route("**/search**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify(fixture)
+  }));
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#igdb-query").fill("Juego con metadatos estructurados");
+  await page.locator("#igdb-search").click();
+  await expect(page.locator(".igdb-result")).toBeVisible();
+  await page.locator('[data-igdb-index="0"]').click();
+  await expect(page.locator("#igdb-franchises")).toHaveValue(JSON.stringify(fixture.results[0].franchises));
+  await expect(page.locator("#igdb-collections")).toHaveValue(JSON.stringify(fixture.results[0].collections));
+  await expect(page.locator("#igdb-screenshots")).toHaveValue(/shot-1/);
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await page.locator('button[data-view="library"]').click();
+  const gameCard = page.locator(".card", { hasText: fixture.results[0].title });
+  await expect(gameCard).toBeVisible();
+  await gameCard.click();
+  await page.locator('[data-detail-tab="info"]').click();
+  await expect(page.locator(".igdb-screenshot-gallery img")).toHaveCount(1);
+  await expect(page.locator(".igdb-screenshot-gallery img")).toHaveAttribute("src", /t_screenshot_med\/shot-1\.jpg/);
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Saga principal");
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Universo compartido");
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Colección dos");
+  await page.locator("details.detail-extra summary").click();
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Violencia fantástica");
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Web oficial");
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Official");
+  await expect(page.locator("[data-detail-panel=info] a[href='https://www.youtube.com/watch?v=abc123']")).toContainText("Tráiler oficial");
+
+  await page.getByRole("button", { name: "Editar ficha" }).click();
+  await page.locator("details.metadata-details summary").click();
+  await expect(page.locator("#igdb-age-ratings")).toHaveValue(JSON.stringify(fixture.results[0].ageRatings));
+  await expect(page.locator("#igdb-websites")).toHaveValue(JSON.stringify(fixture.results[0].websites));
+  await expect(page.locator("#igdb-videos")).toHaveValue(JSON.stringify(fixture.results[0].videos));
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.reload();
+
+  await page.locator('button[data-view="library"]').click();
+  await page.locator(".card", { hasText: fixture.results[0].title }).click();
+  await page.locator('[data-detail-tab="info"]').click();
+  await expect(page.locator(".igdb-screenshot-gallery img")).toHaveCount(1);
+  await page.locator("details.detail-extra summary").click();
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Violencia fantástica");
+  await expect(page.locator("[data-detail-panel=info]")).toContainText("Web oficial");
+});
