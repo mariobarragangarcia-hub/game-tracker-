@@ -577,7 +577,7 @@ Se divide la antigua tarea genérica «Integración Xbox» en dos funcionalidade
 - Se reutiliza el Worker Cloudflare existente; no se añade otro servicio ni una suscripción.
 - Endpoint POST /gamepass/refresh. El cliente envía únicamente identificadores locales y títulos para emparejarlos; el Worker no escribe en la biblioteca.
 - Fuentes: listas SIGL públicas catalog.gamepass.com/sigls/v2 para consola y PC y displaycatalog.mp.microsoft.com/v7.0/products para obtener los títulos de producto. Las listas SIGL no tienen contrato público oficial estable; se incluyen pruebas de integración reales para el mercado ES y se debe vigilar su disponibilidad.
-- El catálogo enriquecido se almacena en la caché de borde del Worker durante 6 horas. La actualización forzada desde Administración evita la caché y aplica un bloqueo breve para evitar pulsaciones repetidas.
+- Las respuestas de las listas SIGL y Microsoft Display Catalog se cachean en la caché de Cloudflare durante 6 horas. El botón de Administración vuelve a emparejar toda la biblioteca con la copia más reciente disponible, sin permitir que un endpoint público fuerce peticiones repetidas al origen.
 - Se empareja por título exacto tras normalizar mayúsculas, acentos y puntuación. No se eliminan subtítulos ni sufijos de edición; por tanto, algunos juegos con nombres comerciales distintos pueden quedar sin marcar, preferible a un falso positivo.
 - No se infieren planes, fechas de entrada/salida ni disponibilidad en la nube. La etiqueta significa que el juego aparece en al menos una de las listas consultadas de consola o PC.
 - Los campos heredados gamePassStatus, gamePassPlan y gamePassLastChecked se conservan para compatibilidad, pero ya no gobiernan la etiqueta automática.
