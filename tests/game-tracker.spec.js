@@ -2182,6 +2182,7 @@ test("detecta variantes de numeración romana y fusiona solo con confirmación p
 test("detecta duplicados por ID IGDB aunque el título esté escrito de forma distinta", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("gt-data-cleared", "true"));
   await page.goto("/");
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
@@ -3368,6 +3369,7 @@ test("el resumen muestra portadas más altas y completas que la biblioteca", asy
 
 test("los rankings externos ordenan y muestran como nota principal su propio criterio", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
