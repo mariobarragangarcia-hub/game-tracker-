@@ -1085,6 +1085,9 @@ test("incluye compañías y plataformas múltiples en las estadísticas", async 
 test("la actualización masiva IGDB actualiza solo los juegos seleccionados y conserva los datos personales", async ({ page }) => {
   test.setTimeout(60000);
   await page.goto("/");
+  // Espera a que termine la carga inicial y el sembrado de datos antes de sustituir IndexedDB.
+  await page.locator('button[data-view="admin"]').click();
+  await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).not.toHaveCount(0);
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     await new Promise((resolve, reject) => {
