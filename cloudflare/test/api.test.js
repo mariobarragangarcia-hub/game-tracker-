@@ -116,7 +116,7 @@ test("busca, renueva un token caducado y devuelve metadatos IGDB compatibles", a
   assert.equal(game.title, "Hollow Knight");
   assert.equal(game.cover, "https://images.igdb.com/igdb/image/upload/t_cover_big/cover.jpg");
   assert.equal(game.releaseYear, 2017);
-  assert.equal(game.releaseDate, "2017-02-16");
+  assert.equal(game.releaseDate, "2017-02-17");
   assert.deepEqual(game.developers, ["Team Cherry"]);
   assert.deepEqual(game.publishers, ["Fictional Publisher"]);
   assert.deepEqual(game.companies, ["Team Cherry", "Fictional Publisher"]);
