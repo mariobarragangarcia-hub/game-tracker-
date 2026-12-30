@@ -457,7 +457,7 @@ const statusIcons = { untracked:"🎮", backlog:"📋", wishlist:"⭐", queued:"
 const gamePassLabels = { included:"Incluido actualmente", "not-included":"No incluido", "coming-soon":"Próximamente", removed:"Retirado", unchecked:"Sin comprobar" };
 function gamePassStatus(game){
  if(typeof game?.gamePassCatalogIncluded==="boolean")return game.gamePassCatalogIncluded?"included":"not-included";
- return game?.gamePassStatus||"unchecked";
+ return "unchecked";
 }
 function gamePassBadge(game){
  if(game?.gamePassCatalogIncluded!==true)return "";
@@ -846,7 +846,6 @@ function showGameDetails(id,tab){
  dlg.dataset.gameId=id;dlg.dataset.activeTab=active;
  const companyValues=asList(game.companies).length?asList(game.companies):[game.company].filter(Boolean);
  const igdbFields=[detailValue("Desarrolladora",game.developer,"developer"),detailValue("Compañía",game.company,"company"),detailValue("Compañías relacionadas",companyValues),detailValue("Distribuidora",game.publisher,"publisher"),detailValue("Lanzamiento",game.releaseDate||game.releaseYear,"releaseDate"),detailValue("Géneros",game.genres,"genres"),detailValue("Modos de juego",game.gameModes),detailValue("Temas",game.themes),detailValue("Perspectiva",game.playerPerspectives),detailValue("Plataformas compatibles",game.platforms),detailValue("Franquicias",asList(game.franchises).length?asList(game.franchises):game.franchise),detailValue("Colecciones",asList(game.collections).length?asList(game.collections):game.gameSeries),detailValue("Nota IGDB",game.igdbRating==null?"":Number(game.igdbRating).toFixed(1)+"/100"),detailValue("Votos IGDB",game.igdbRatingCount),detailValue("ID IGDB",game.igdbId)].filter(Boolean).join("");
- const xboxFields=game.gamePassCatalogIncluded===true?gamePassBadge(game):"";
  const extendedFields=[renderStorylineTranslation(game),detailValue("Nota de crítica",game.aggregatedRating==null?"":Number(game.aggregatedRating).toFixed(1)+"/100"),detailValue("Votos de crítica",game.aggregatedRatingCount),detailValue("Nota total",game.totalRating==null?"":Number(game.totalRating).toFixed(1)+"/100"),detailValue("Votos totales",game.totalRatingCount),renderAgeRatings(game.ageRatings),detailValue("Motores",game.gameEngines),detailValue("Palabras clave",game.keywords),detailValue("Tipo IGDB",game.gameType),detailValue("Estado de publicación",game.gameStatus),detailLinks("Sitios web",game.websites),detailLinks("Vídeos",game.videos)].filter(Boolean).join("");
  const types=["Guía","Mapa","Secretos","Coleccionables","Vídeo","Wiki","Trucos","Otro"];
  const tabs=[["play","Partida","tab-personal"],["info","IGDB","tab-igdb"],["annexes","Anexos","tab-other"],["notes","Notas","tab-personal"],["xbox","Xbox","tab-xbox"]];
