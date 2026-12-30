@@ -1,29 +1,24 @@
-# Game Tracker — IGDB Worker v2
+# Game Tracker — IGDB Worker (preparación de consolidación)
 
-Servicio independiente que consulta IGDB y normaliza metadatos para Game Tracker.
+Esta implementación contiene la normalización ampliada de metadatos IGDB. Su configuración Wrangler apunta al Worker de producción existente: `game-tracker-api`. No crea un servicio nuevo ni cambia la URL que utiliza el frontend.
 
 ## Endpoints
 
 - `GET /health`: estado del servicio y presencia (no valores) de credenciales.
 - `GET /search?q=Hollow%20Knight`: devuelve `{ "results": [...] }`.
 
-Cada resultado incluye título, portada, fecha y año, géneros, plataformas, todas las compañías relacionadas (`companies`), desarrolladoras (`developers`) y distribuidoras (`publishers`). El campo escalar `company` se conserva temporalmente por compatibilidad con versiones anteriores del frontend. También incluye sinopsis, argumento, nota IGDB y votos, nota agregada de crítica y votos, nota total combinada y número de valoraciones, estado de publicación, franquicia, colección, modos, temas, perspectiva, clasificación por edades, webs, vídeos, motores y palabras clave.
+Cada resultado incluye título, portada, fecha y año, géneros, plataformas, compañías relacionadas, desarrolladoras, distribuidoras, sinopsis, argumento, valoraciones, franquicias, colección, modos, temas, perspectiva, clasificación por edades, webs, vídeos, motores y palabras clave. Se conservan los campos escalares `company` y `publisher` por compatibilidad con el frontend actual.
 
 ## Credenciales
 
-Configurar como secretos del Worker, nunca en el frontend ni en Git:
+Los secretos existentes de Cloudflare deben conservarse:
 
 - `TWITCH_CLIENT_ID`
 - `TWITCH_CLIENT_SECRET`
 
-Para desarrollo local, usar `.dev.vars` (archivo ignorado por Git):
+No se incluyen en el repositorio, en `wrangler.toml`, ni en el frontend. Cambiar el código o ejecutar las pruebas no requiere volver a introducirlos. El despliegue de producción no forma parte de esta PR.
 
-```dotenv
-TWITCH_CLIENT_ID=...
-TWITCH_CLIENT_SECRET=...
-```
-
-En Cloudflare se configuran con Wrangler o desde el panel como Worker Secrets. No se deben incluir en `wrangler.toml`, variables públicas ni commits.
+Para desarrollo local, usar `.dev.vars` (archivo ignorado por Git).
 
 ## Desarrollo y pruebas
 
@@ -35,8 +30,8 @@ npm test
 npm run dev
 ```
 
-## Despliegue seguro
+La CI ejecuta pruebas tanto de la implementación actualmente documentada en `cloudflare/` como de esta implementación ampliada. También realiza un dry-run de Wrangler. No despliega ni modifica Cloudflare.
 
-Este Worker se ha preparado como servicio nuevo. No sustituye al endpoint actual de Game Tracker hasta completar las pruebas y configurar los secretos en Cloudflare. El directorio raíz de compilación de Cloudflare debe apuntar a `worker/`; comando de producción `npx wrangler deploy`; comando de vista previa `npx wrangler dev`.
+## Estado de migración
 
-El Worker actual debe permanecer operativo durante toda la validación.
+Esta configuración apunta al nombre del Worker existente, pero la sustitución del código de producción requiere revisión de compatibilidad, pruebas de integración y aprobación explícita. Hasta entonces, el código activo de Cloudflare permanece intacto.
