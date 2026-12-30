@@ -749,7 +749,7 @@ function renderAgeRatings(items){
  const entries=asList(items).map(item=>typeof item==="string"?{label:item}:item).filter(item=>item&&(item.label||item.system||item.rating||item.synopsis));
  if(!entries.length)return "";
  return '<div class="detail-field detail-age-ratings"><small>Clasificación por edades</small><div class="detail-age-rating-list">'+entries.map(item=>{
-  const title=item.label||[item.system,item.rating].filter(Boolean).join(" · ")||"Clasificación";
+  const title=item.label||[item.system,item.rating].filter(Boolean).join(": ")||"Clasificación";
   const cover=isSafeExternalUrl(item.coverUrl||"")?'<img src="'+esc(item.coverUrl)+'" alt="" loading="lazy">':"";
   return '<article class="detail-age-rating">'+cover+'<div><b>'+esc(title)+'</b>'+(item.synopsis?'<p>'+esc(item.synopsis)+'</p>':"")+'</div></article>';
  }).join("")+'</div></div>';
