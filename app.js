@@ -1155,10 +1155,25 @@ async function applyIGDBGame(index) {
    $("#igdb-results").innerHTML = '<p class="search-status success">Ficha cargada. Los metadatos IGDB quedan en solo lectura; tus datos personales y los géneros siguen siendo editables. Pulsa «Guardar juego» para asociar la ficha.</p>';
 }
 
+function rankingNumericValue(value) {
+  if (value == null || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+function rankingHasScore(game, mode) {
+  if (mode === "hours") return Number(game.hours) > 0;
+  if (mode === "releaseYear") return Number(game.releaseYear) > 0;
+  if (mode === "rating") return rankingNumericValue(game.rating) !== null;
+  if (mode === "igdbRating") return rankingNumericValue(game.igdbRating) !== null;
+  if (mode === "aggregatedRating") return rankingNumericValue(game.aggregatedRating) !== null;
+  return true;
+}
 function rankingScore(game, mode) {
   if (mode === "hours") return Number(game.hours) || 0;
   if (mode === "releaseYear") return Number(game.releaseYear) || 0;
-  return game.rating == null ? null : Number(game.rating);
+  if (mode === "igdbRating") return rankingNumericValue(game.igdbRating);
+  if (mode === "aggregatedRating") return rankingNumericValue(game.aggregatedRating);
+  return rankingNumericValue(game.rating);
 }
 function rankingIGDBValues(game,key) {
   const values = {
@@ -1207,12 +1222,9 @@ function rankingEntries(ranking) {
   const matches = game => rankingMatchesFilters(game, ranking.filters || {});
   let entries = ranking.mode === "manual"
     ? (ranking.gameIds || []).map(id => games.find(game => game.id === id)).filter(Boolean).filter(matches)
-    : games.filter(game => matches(game) &&
-      (ranking.mode !== "rating" || game.rating != null) &&
-      (ranking.mode !== "hours" || Number(game.hours) > 0) &&
-      (ranking.mode !== "releaseYear" || Number(game.releaseYear) > 0)
-    ).sort((a,b) => {
-      const diff = (rankingScore(b,ranking.mode) ?? -1) - (rankingScore(a,ranking.mode) ?? -1);
+    : games.filter(game => matches(game) && rankingHasScore(game, ranking.mode))
+    .sort((a,b) => {
+      const diff = rankingScore(b,ranking.mode) - rankingScore(a,ranking.mode);
       return diff || a.title.localeCompare(b.title,"es");
     });
   const limit = Number(ranking.limit) || 0;
@@ -1221,7 +1233,12 @@ function rankingEntries(ranking) {
 function rankingValue(game, mode) {
   if (mode === "hours") return (Number(game.hours)||0).toFixed(1) + " h";
   if (mode === "releaseYear") return game.releaseYear || "—";
-  return game.rating == null ? "—" : Number(game.rating).toFixed(1) + "/10";
+  if (mode === "igdbRating" || mode === "aggregatedRating") {
+    const score = rankingScore(game, mode);
+    return score === null ? "—" : score.toFixed(1) + "/100";
+  }
+  const score = rankingScore(game, mode);
+  return score === null ? "—" : score.toFixed(1) + "/10";
 }
 function rankingsView() {
   const valuesFor = (key, getter) => [...new Set(games.flatMap(game => asList(getter(game))).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"es",{sensitivity:"base",numeric:true}));
@@ -1261,11 +1278,11 @@ function rankingsView() {
     const entries = rankingEntries(ranking);
     const collapsed = ranking.collapsed === true;
     const rankingBodyId = "ranking-body-" + ranking.id;
-    const modeLabel = {rating:"Valoración",hours:"Horas jugadas",releaseYear:"Año de lanzamiento",manual:"Orden manual"}[ranking.mode] || "Valoración";
+    const modeLabel = {rating:"Valoración personal",igdbRating:"Nota IGDB",aggregatedRating:"Nota crítica",hours:"Horas jugadas",releaseYear:"Año de lanzamiento",manual:"Orden manual"}[ranking.mode] || "Valoración personal";
     const rows = entries.length ? entries.map((game,index) => {
       const secondaryScores = [
-        game.igdbRating == null || game.igdbRating === "" ? "" : '<span class="ranking-secondary-score" data-ranking-score-source="igdb"><small>IGDB</small><b>'+esc(Number(game.igdbRating).toFixed(1))+'</b></span>',
-        game.aggregatedRating == null || game.aggregatedRating === "" ? "" : '<span class="ranking-secondary-score" data-ranking-score-source="critica"><small>Crítica</small><b>'+esc(Number(game.aggregatedRating).toFixed(1))+'</b></span>'
+        ranking.mode === "igdbRating" || rankingNumericValue(game.igdbRating) === null ? "" : '<span class="ranking-secondary-score" data-ranking-score-source="igdb"><small>IGDB</small><b>'+esc(Number(game.igdbRating).toFixed(1))+'</b></span>',
+        ranking.mode === "aggregatedRating" || rankingNumericValue(game.aggregatedRating) === null ? "" : '<span class="ranking-secondary-score" data-ranking-score-source="critica"><small>Crítica</small><b>'+esc(Number(game.aggregatedRating).toFixed(1))+'</b></span>'
       ].filter(Boolean).join("");
       return '<div class="ranking-row" data-ranking-game="'+esc(game.id)+'" tabindex="0" role="link" aria-label="Abrir ficha de '+esc(game.title)+'"><span class="ranking-position">'+String(index+1).padStart(2,"0")+'</span>'+
       '<div class="ranking-game"><b>'+esc(game.title)+'</b><small>'+esc((game.genres||[]).join(" · ") || "Sin género")+'</small></div>'+
@@ -1282,7 +1299,7 @@ function rankingsView() {
   return '<p class="admin-intro">Crea clasificaciones automáticas que se actualizan con tu colección o rankings manuales cuyo orden decides tú. Puedes tener tantos como quieras.</p>'+
     '<section class="panel ranking-builder"><h2>Crear un ranking</h2><form id="ranking-form" class="ranking-form">'+
     '<label>Nombre<input id="ranking-name" required maxlength="60" placeholder="Ej. Mis mejores metroidvania"></label>'+
-    '<div class="ranking-form-grid ranking-basic-fields"><label>Tipo<select id="ranking-mode"><option value="rating">Mejor valoración</option><option value="hours">Más horas jugadas</option><option value="releaseYear">Año de lanzamiento</option><option value="manual">Orden manual</option></select></label>'+
+    '<div class="ranking-form-grid ranking-basic-fields"><label>Tipo<select id="ranking-mode"><option value="rating">Mejor valoración personal</option><option value="aggregatedRating">Mejor nota de crítica</option><option value="igdbRating">Mejor nota IGDB</option><option value="hours">Más horas jugadas</option><option value="releaseYear">Año de lanzamiento</option><option value="manual">Orden manual</option></select></label>'+
     '<label>Puestos<select id="ranking-limit"><option value="5">Top 5</option><option value="10">Top 10</option><option value="20">Top 20</option><option value="0">Todos</option></select></label></div>'+
     '<section class="ranking-filter-box"><button type="button" class="ranking-filter-toggle" data-ranking-filters-toggle aria-expanded="'+(!filtersCollapsed)+'" aria-controls="ranking-filters-body"><span><b>Filtros avanzados</b><small>Combina criterios para afinar tu clasificación</small></span><span class="ranking-filter-chevron" aria-hidden="true">'+(filtersCollapsed?'⌄':'⌃')+'</span></button>'+
     '<div id="ranking-filters-body" '+(filtersCollapsed?'hidden':'')+'><div class="ranking-filter-tabs" role="tablist" aria-label="Tipos de filtros">'+tab("general","General")+tab("catalog","Catálogo")+tab("rating","Valoración y horas")+tab("igdb","IGDB")+tab("other","Otros")+'</div>'+
