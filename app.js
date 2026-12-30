@@ -133,7 +133,7 @@ function setStatsFilter(type,value) {
 }
 function statFilterLabel(filter) {
  if(!filter)return "";
- const labels={status:"Estado",genre:"Género",company:"Compañía",developer:"Desarrolladora",publisher:"Distribuidora",platform:"Plataforma",playedPlatform:"Plataforma jugada",supportedPlatform:"Plataforma compatible",difficulty:"Dificultad",completedYear:"Año de finalización",ratingBand:"Valoración",rated:"Juegos valorados",hasHours:"Juegos con horas",collection:"Colección"};
+ const labels={status:"Estado",genre:"Género",company:"Compañía",developer:"Desarrolladora",publisher:"Distribuidora",platform:"Plataforma",playedPlatform:"Plataforma jugada",supportedPlatform:"Plataforma compatible",difficulty:"Dificultad",completedYear:"Año de finalización",releaseYear:"Año de publicación",ratingBand:"Valoración",rated:"Juegos valorados",hasHours:"Juegos con horas",collection:"Colección"};
  const catalogKeys={difficulty:"difficulties",company:"companies",developer:"developers",publisher:"publishers",platform:"platforms"};const value=filter.type==="status"?(names[filter.value]||catalogLabel("statuses",filter.value)||filter.value):catalogKeys[filter.type]?catalogLabel(catalogKeys[filter.type],filter.value):filter.value;return (labels[filter.type]||"Filtro")+": "+value;
 }
 function statValues(game,type) {
@@ -147,6 +147,7 @@ function statValues(game,type) {
  if(type==="supportedPlatform"){const values=[...new Set(asList(game.platforms).map(normalizePlatform).filter(value=>value&&value!=="Sin especificar"))];return values.length?values:["Sin asignar"];}
  if(type==="difficulty")return game.difficulty?[catalogLabel("difficulties",game.difficulty)]:["Sin asignar"];
  if(type==="completedYear")return game.status!=="completed"?[]:game.completedAt?[game.completedAt.slice(0,4)]:["Sin asignar"];
+ if(type==="releaseYear"){const year=Number(game.releaseYear)||Number(String(game.releaseDate||"").slice(0,4));return Number.isInteger(year)&&year>=1950&&year<=2100?[String(year)]:["Sin asignar"];}
  if(type==="ratingBand"){if(game.rating==null||game.rating==="")return ["Sin asignar"];const rating=Number(game.rating);return [rating>=9?"9–10":rating>=7?"7–8,9":rating>=5?"5–6,9":"0–4,9"];}
  if(type==="rated")return game.rating==null||game.rating===""?[]:["Valorados"];
  if(type==="hasHours")return Number(game.hours)>0?["Con horas registradas"]:[];
@@ -570,6 +571,7 @@ function statistics() {
  const supportedPlatforms=countBy(game=>statValues(game,"supportedPlatform"));
  const difficulties=countBy(game=>statValues(game,"difficulty"));
  const completedYears=countBy(game=>statValues(game,"completedYear"));
+ const publishedYears=countBy(game=>statValues(game,"releaseYear")).sort((a,b)=>a[0]==="Sin asignar"?1:b[0]==="Sin asignar"?-1:Number(b[0])-Number(a[0]));
  const rated=collectionGames.filter(game=>game.rating!=null&&game.rating!==""&&Number.isFinite(Number(game.rating)));
  const average=rated.length?(rated.reduce((sum,game)=>sum+Number(game.rating),0)/rated.length).toFixed(1):"—";
  const totalHours=collectionGames.reduce((sum,game)=>sum+(Number(game.hours)||0),0);
@@ -589,6 +591,7 @@ function statistics() {
  panel("supported-platforms","Plataformas compatibles",supportedPlatforms,"IGDB todavía no aporta plataformas compatibles para tus juegos.","supportedPlatform")+
  panel("difficulties","Dificultad",difficulties,"No hay dificultades registradas.","difficulty")+
  panel("completed-years","Completados por año",completedYears,"Añade fechas de finalización.","completedYear")+
+ panel("published-years","Año de publicación",publishedYears,"No hay años de publicación registrados.","releaseYear")+
  panel("ratings","Tus valoraciones",ratedBands,"Todavía no has valorado juegos.","ratingBand",5)+'</div>';
 }
 function render() {
