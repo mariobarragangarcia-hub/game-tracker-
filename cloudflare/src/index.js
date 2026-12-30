@@ -248,7 +248,7 @@ async function fetchGamePassProducts(productPlatforms) {
     url.searchParams.set("market", GAMEPASS_MARKET);
     url.searchParams.set("languages", GAMEPASS_LANGUAGE);
     let response;
-    try { response = await fetch(url, { cf: { cacheTtl: forceRefresh ? 0 : GAMEPASS_CACHE_TTL_SECONDS } }); }
+    try { response = await fetch(url, { cf: { cacheTtl: GAMEPASS_CACHE_TTL_SECONDS } }); }
     catch { throw new GamePassUpstreamError("displaycatalog_network"); }
     if (!response.ok) throw new GamePassUpstreamError("displaycatalog_http", response.status);
     let data;
@@ -316,7 +316,7 @@ async function handleGamePassRefresh(request, origin) {
       console.error("Game Pass catalog request failed", { stage: error.stage, status: error.status });
       const status = error.status === 429 ? 429 : 502;
       return json({ error: status === 429
-        ? "La actualización se ha solicitado hace unos instantes. Espera un minuto e inténtalo de nuevo."
+        ? "El catálogo de Xbox Game Pass ha limitado temporalmente las consultas. Inténtalo más tarde."
         : "No se pudo consultar el catálogo de Xbox Game Pass. No se ha modificado la biblioteca." }, status, origin);
     }
     console.error("Game Pass catalog request failed", { stage: "internal" });
