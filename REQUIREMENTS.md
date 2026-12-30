@@ -67,6 +67,7 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | STA-010 | Incluir juegos sin plataforma jugada asignada en estadísticas | IMPLEMENTADO — validar en uso | Categoría «Sin asignar» para valores vacíos y «Sin especificar», con filtro a la biblioteca. |
 | RAN-001 | Mantener rankings personalizables | IMPLEMENTADO — validar en uso | Revisar referencias al fusionar o modificar juegos. |
 | RAN-002 | Reordenar rankings completos y contraer/desplegar cada uno | IMPLEMENTADO Y PUBLICADO — PR #76 | El orden y el estado plegado se conservan; controles accesibles de subir/bajar y expandir/contraer. |
+| RAN-003 | Exigir un mínimo configurable de valoraciones en rankings automáticos de Nota crítica y Nota comunidad (IGDB) | EN CURSO | Campo independiente por ranking, 10 por defecto y 0 para desactivar. Usa `aggregatedRatingCount` para crítica e `igdbRatingCount` para comunidad; excluye juegos por debajo del umbral y muestra el recuento en la fila. |
 
 # 3. Catálogos y relaciones de datos
 
