@@ -187,6 +187,176 @@ export function rankResults(results, query) {
   return [...results].sort((a, b) => score(b) - score(a));
 }
 
+
+export function normalizeGamePassTitle(value) {
+  return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+export function matchGamePassGames(games, products) {
+  const byTitle = new Map();
+  for (const product of asArray(products)) {
+    if (product?.ProductType !== "Game") continue;
+    const title = product?.LocalizedProperties?.find(item => item?.ProductTitle)?.ProductTitle || product?.ProductTitle || "";
+    const normalized = normalizeGamePassTitle(title);
+    if (!normalized) continue;
+    const entry = byTitle.get(normalized) || { platforms: new Set(), productIds: new Set() };
+    asArray(product.platforms).forEach(platform => entry.platforms.add(platform));
+    if (product.ProductId) entry.productIds.add(String(product.ProductId));
+    byTitle.set(normalized, entry);
+  }
+  return asArray(games).map(game => {
+    const match = byTitle.get(normalizeGamePassTitle(game?.title));
+    return {
+      id: String(game?.id ?? ""),
+      included: Boolean(match),
+      platforms: match ? [...match.platforms].sort() : [],
+      productIds: match ? [...match.productIds].sort() : []
+    };
+  });
+}
+
+class GamePassUpstreamError extends Error {
+  constructor(stage, status = null) {
+    super("Game Pass catalog request failed.");
+    this.name = "GamePassUpstreamError";
+    this.stage = stage;
+    this.status = Number.isInteger(status) ? status : null;
+  }
+}
+
+async function fetchGamePassIds(siglId) {
+  const url = new URL("https://catalog.gamepass.com/sigls/v2");
+  url.searchParams.set("id", siglId);
+  url.searchParams.set("market", GAMEPASS_MARKET);
+  url.searchParams.set("language", GAMEPASS_LANGUAGE);
+  let response;
+  try { response = await fetch(url); }
+  catch { throw new GamePassUpstreamError("sigl_network"); }
+  if (response.status === 404) return [];
+  if (!response.ok) throw new GamePassUpstreamError("sigl_http", response.status);
+  let data;
+  try { data = await response.json(); }
+  catch { throw new GamePassUpstreamError("sigl_invalid_json", response.status); }
+  if (!Array.isArray(data)) throw new GamePassUpstreamError("sigl_invalid_shape", response.status);
+  return [...new Set(data.filter(item => typeof item?.id === "string" && item.id.trim()).map(item => item.id.trim()))];
+}
+
+async function fetchGamePassProducts(productPlatforms) {
+  const ids = [...productPlatforms.keys()];
+  const batches = [];
+  for (let index = 0; index < ids.length; index += 200) batches.push(ids.slice(index, index + 200));
+  const responses = await Promise.all(batches.map(async batch => {
+    const url = new URL("https://displaycatalog.mp.microsoft.com/v7.0/products");
+    url.searchParams.set("bigIds", batch.join(","));
+    url.searchParams.set("market", GAMEPASS_MARKET);
+    url.searchParams.set("languages", GAMEPASS_LANGUAGE);
+    let response;
+    try { response = await fetch(url); }
+    catch { throw new GamePassUpstreamError("displaycatalog_network"); }
+    if (!response.ok) throw new GamePassUpstreamError("displaycatalog_http", response.status);
+    let data;
+    try { data = await response.json(); }
+    catch { throw new GamePassUpstreamError("displaycatalog_invalid_json", response.status); }
+    if (!Array.isArray(data?.Products)) throw new GamePassUpstreamError("displaycatalog_invalid_shape", response.status);
+    return data.Products;
+  }));
+  return responses.flat().map(product => ({
+    ...product,
+    platforms: [...(productPlatforms.get(String(product?.ProductId || "")) || [])]
+  }));
+}
+
+async function loadGamePassCatalog() {
+  const groups = await Promise.all(Object.entries(GAMEPASS_SIGL_IDS).map(async ([platform, siglId]) => ({
+    platform,
+    ids: await fetchGamePassIds(siglId)
+  })));
+  const productPlatforms = new Map();
+  for (const group of groups) for (const id of group.ids) {
+    if (!productPlatforms.has(id)) productPlatforms.set(id, new Set());
+    productPlatforms.get(id).add(group.platform);
+  }
+  if (!productPlatforms.size) throw new GamePassUpstreamError("empty_catalog");
+  const products = await fetchGamePassProducts(productPlatforms);
+  const games = products.filter(product =>
+    product?.ProductType === "Game" &&
+    (product?.LocalizedProperties?.some(item => typeof item?.ProductTitle === "string" && item.ProductTitle.trim())
+      || typeof product?.ProductTitle === "string")
+  );
+  if (!games.length) throw new GamePassUpstreamError("empty_products");
+  return { market: GAMEPASS_MARKET, language: GAMEPASS_LANGUAGE, checkedAt: new Date().toISOString(), productCount: games.length, products: games };
+}
+
+async function getGamePassCatalog(forceRefresh = false) {
+  let cache = null;
+  try { cache = globalThis.caches?.default || null; } catch {}
+  const cacheKey = new Request(GAMEPASS_CACHE_URL);
+  if (cache && !forceRefresh) {
+    try {
+      const cached = await cache.match(cacheKey);
+      if (cached) return await cached.json();
+    } catch { console.warn("Game Pass cache read failed", { stage: "cache_read" }); }
+  }
+  if (cache && forceRefresh) {
+    const lockKey = new Request(GAMEPASS_REFRESH_LOCK_URL);
+    try {
+      if (await cache.match(lockKey)) throw new GamePassUpstreamError("refresh_rate_limited", 429);
+      await cache.put(lockKey, new Response("locked"), { expirationTtl: GAMEPASS_REFRESH_LOCK_SECONDS });
+    } catch (error) {
+      if (error instanceof GamePassUpstreamError) throw error;
+      console.warn("Game Pass refresh lock unavailable", { stage: "cache_lock" });
+    }
+  }
+  const catalog = await loadGamePassCatalog();
+  if (cache) {
+    try {
+      await cache.put(cacheKey, new Response(JSON.stringify(catalog), {
+        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + GAMEPASS_CACHE_TTL_SECONDS }
+      }), { expirationTtl: GAMEPASS_CACHE_TTL_SECONDS });
+    } catch { console.warn("Game Pass cache write failed", { stage: "cache_write" }); }
+  }
+  return catalog;
+}
+
+async function handleGamePassRefresh(request, origin) {
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 262144) return json({ error: "La biblioteca enviada supera el tamaño permitido." }, 413, origin);
+  let body;
+  try { body = await request.json(); }
+  catch { return json({ error: "El cuerpo de la solicitud no es JSON válido." }, 400, origin); }
+  if (!Array.isArray(body?.games) || body.games.length < 1 || body.games.length > 1000) {
+    return json({ error: "La solicitud debe incluir entre 1 y 1000 juegos." }, 400, origin);
+  }
+  const games = body.games;
+  if (games.some(game =>
+    (typeof game?.id !== "string" && typeof game?.id !== "number") ||
+    typeof game?.title !== "string" || !game.title.trim() || game.title.length > 160
+  )) return json({ error: "Cada juego debe incluir un identificador y un título válido." }, 400, origin);
+
+  try {
+    const catalog = await getGamePassCatalog(body.forceRefresh === true);
+    const results = matchGamePassGames(games, catalog.products);
+    return json({
+      market: catalog.market,
+      checkedAt: catalog.checkedAt,
+      catalogProductCount: catalog.productCount,
+      totalGames: results.length,
+      includedGames: results.filter(result => result.included).length,
+      results
+    }, 200, origin);
+  } catch (error) {
+    if (error instanceof GamePassUpstreamError) {
+      console.error("Game Pass catalog request failed", { stage: error.stage, status: error.status });
+      const status = error.status === 429 ? 429 : 502;
+      return json({ error: status === 429
+        ? "La actualización se ha solicitado hace unos instantes. Espera un minuto e inténtalo de nuevo."
+        : "No se pudo consultar el catálogo de Xbox Game Pass. No se ha modificado la biblioteca." }, status, origin);
+    }
+    console.error("Game Pass catalog request failed", { stage: "internal" });
+    return json({ error: "No se pudo actualizar Game Pass. No se ha modificado la biblioteca." }, 502, origin);
+  }
+}
+
 class IGDBUpstreamError extends Error {
   constructor(stage, status = null) {
     super("IGDB upstream request failed.");
