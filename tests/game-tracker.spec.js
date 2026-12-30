@@ -3175,7 +3175,7 @@ test("las tarjetas muestran solo género y compañía; argumento IGDB se traduce
       tx.objectStore("games").put({
         id: "igdb-card-translation", title: "Juego de prueba IGDB", status: "completed",
         genres: ["Metroidvania"], platform: "Xbox Series S", company: "Estudio de prueba",
-        companies: ["Estudio de prueba"], developer: "Desarrolladora que no debe aparecer",
+        companies: ["Compañía relacionada A", "Compañía relacionada B"], developer: "Desarrolladora que no debe aparecer",
         publisher: "Distribuidora que no debe aparecer", rating: 9.5, hours: 10,
         igdbId: 999001, storyline: "An original storyline for translation."
       });
@@ -3189,6 +3189,8 @@ test("las tarjetas muestran solo género y compañía; argumento IGDB se traduce
   const card = page.locator('[data-game-card="igdb-card-translation"]');
   const cardMeta = card.locator(".meta:not(.hours-value)");
   await expect(cardMeta).toHaveText("Metroidvania · Estudio de prueba");
+  await expect(cardMeta).not.toContainText("Compañía relacionada A");
+  await expect(cardMeta).not.toContainText("Compañía relacionada B");
   await expect(cardMeta).not.toContainText("Xbox Series S");
   await expect(cardMeta).not.toContainText("Distribuidora");
 
