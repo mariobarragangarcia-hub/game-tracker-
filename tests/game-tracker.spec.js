@@ -3051,7 +3051,9 @@ test("permite crear, finalizar y reabrir notas con estado y migrar objetivos ant
     db.close();
   });
   await page.reload();
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.locator('button[data-view="library"]').click();
+  await expect(page.locator(".card", { hasText: "Juego con nota antigua" })).toBeVisible();
   await page.locator(".card", { hasText: "Juego con nota antigua" }).click();
   await page.locator('[data-detail-tab="notes"]').click();
   await expect(page.locator("#structured-note-list")).toContainText("Objetivo migrado");
