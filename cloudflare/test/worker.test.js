@@ -1,0 +1,176 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker, { normalizeGame, normalizeGameType, rankResults } from "../src/index.js";
+
+const env = { TWITCH_CLIENT_ID: "test-client-id", TWITCH_CLIENT_SECRET: "test-client-secret" };
+const request = (path, options = {}) => new Request(`https://worker.test${path}`, options);
+
+test("normaliza los metadatos IGDB ampliados y conserva los campos del frontend", () => {
+  const result = normalizeGame({
+    id: 14593,
+    name: "Hollow Knight",
+    cover: { url: "//images.igdb.com/igdb/image/upload/t_thumb/cobfzp.jpg" },
+    first_release_date: 1487289600,
+    genres: [{ name: "Platform" }, { name: "Adventure" }],
+    platforms: [{ name: "Xbox Series X|S" }],
+    involved_companies: [
+      { developer: true, publisher: false, company: { name: "Team Cherry" } },
+      { developer: false, publisher: true, company: { name: "Fictional Publisher" } },
+      { developer: false, publisher: false, company: { name: "Porting Partner" } }
+    ],
+    summary: "A short summary.",
+    storyline: "A longer story.",
+    rating: 87.5,
+    rating_count: 1200,
+    aggregated_rating: 90,
+    aggregated_rating_count: 30,
+    total_rating: 88.2,
+    total_rating_count: 1230,
+    franchises: [{ name: "Hollow Knight" }],
+    collections: [{ name: "Hollow Knight Collection" }],
+    game_modes: [{ name: "Single player" }],
+    themes: [{ name: "Fantasy" }],
+    player_perspectives: [{ name: "Side view" }],
+    age_ratings: [{ organization: { name: "PEGI" }, rating_category: { name: "PEGI 12" }, synopsis: "Fantasy violence", rating_cover_url: "https://example.test/pegi.png" }],
+    game_status: { id: 0, name: "Released" },
+    websites: [{ url: "https://example.test", type: { id: 1, name: "Official" } }],
+    videos: [{ name: "Trailer", video_id: "abc123" }],
+    game_engines: [{ name: "Unity" }],
+    keywords: [{ name: "metroidvania" }],
+    game_type: { id: 0, name: "Main Game" }
+  });
+
+  assert.equal(result.igdbId, 14593);
+  assert.equal(result.title, "Hollow Knight");
+  assert.equal(result.gameType, "main_game");
+  assert.equal(result.cover, "https://images.igdb.com/igdb/image/upload/t_cover_big/cobfzp.jpg");
+  assert.match(result.releaseDate, /^2017-/);
+  assert.equal(result.releaseYear, 2017);
+  assert.deepEqual(result.genres, ["Platform", "Adventure"]);
+  assert.deepEqual(result.platforms, ["Xbox Series X|S"]);
+  assert.deepEqual(result.companies, ["Team Cherry", "Fictional Publisher", "Porting Partner"]);
+  assert.deepEqual(result.developers, ["Team Cherry"]);
+  assert.deepEqual(result.publishers, ["Fictional Publisher"]);
+  assert.equal(result.company, "Team Cherry");
+  assert.equal(result.publisher, "Fictional Publisher");
+  assert.equal(result.igdbRating, 87.5);
+  assert.equal(result.igdbRatingCount, 1200);
+  assert.equal(result.aggregatedRating, 90);
+  assert.equal(result.aggregatedRatingCount, 30);
+  assert.equal(result.totalRating, 88.2);
+  assert.equal(result.totalRatingCount, 1230);
+  assert.equal(result.gameStatus, "Released");
+  assert.equal(result.storyline, "A longer story.");
+  assert.equal(result.ageRatings[0].system, "PEGI");
+  assert.equal(result.ageRatings[0].rating, "PEGI 12");
+  assert.equal(result.ageRatings[0].synopsis, "Fantasy violence");
+  assert.equal(result.ageRatings[0].coverUrl, "https://example.test/pegi.png");
+  assert.equal(result.websites[0].category, "Official");
+  assert.equal(result.gameSeries, "Hollow Knight Collection");
+  assert.equal(result.videos[0].url, "https://www.youtube.com/watch?v=abc123");
+  assert.deepEqual(result.gameEngines, ["Unity"]);
+});
+
+test("normaliza tipos de juego y prioriza coincidencias exactas y juegos principales", () => {
+  assert.equal(normalizeGameType({ id: 0, name: "Main Game" }), "main_game");
+  assert.equal(normalizeGameType({ id: 5, name: "Mod" }), "mod");
+  assert.equal(normalizeGameType(null), "");
+  const results = rankResults([
+    { id: 1, name: "Hollow Knight: Godmaster", game_type: { name: "DLC Add-On" } },
+    { id: 2, name: "Hollow Knight", game_type: { name: "Main Game" } },
+    { id: 3, name: "Hollow Knight", game_type: { name: "DLC Add-On" } }
+  ], "Hollow Knight");
+  assert.equal(results[0].id, 2);
+});
+
+test("el endpoint health solo informa de la presencia de credenciales, nunca de sus valores", async () => {
+  const response = await worker.fetch(request("/health"), env);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.service, "game-tracker-api");
+  assert.equal(body.credentialsConfigured, true);
+  assert.equal(JSON.stringify(body).includes(env.TWITCH_CLIENT_SECRET), false);
+});
+
+test("valida rutas, métodos y longitud de búsqueda antes de llamar a IGDB", async () => {
+  assert.equal((await worker.fetch(request("/missing"), env)).status, 404);
+  assert.equal((await worker.fetch(request("/health", { method: "POST" }), env)).status, 405);
+  assert.equal((await worker.fetch(request("/search?q=a"), env)).status, 400);
+  assert.equal((await worker.fetch(request(`/search?q=${"a".repeat(101)}`), env)).status, 400);
+  const missing = await worker.fetch(request("/search?q=zelda"), {});
+  assert.equal(missing.status, 503);
+});
+
+test("responde a preflight con CORS restringido a la aplicación y localhost", async () => {
+  const allowed = await worker.fetch(request("/search", {
+    method: "OPTIONS",
+    headers: { Origin: "https://mariobarragangarcia-hub.github.io" }
+  }), env);
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), "https://mariobarragangarcia-hub.github.io");
+  assert.equal(allowed.headers.get("Vary"), "Origin");
+
+  const denied = await worker.fetch(request("/search", {
+    method: "OPTIONS",
+    headers: { Origin: "https://untrusted.example" }
+  }), env);
+  assert.equal(denied.headers.get("Access-Control-Allow-Origin"), "https://mariobarragangarcia-hub.github.io");
+});
+
+test("consulta IGDB, reintenta una respuesta 401 y devuelve el contrato completo", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  let igdbCalls = 0;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.includes("oauth2/token")) {
+      return new Response(JSON.stringify({ access_token: `test-token-${calls.length}`, expires_in: 3600 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    igdbCalls += 1;
+    if (igdbCalls === 1) return new Response("unauthorized", { status: 401 });
+    return new Response(JSON.stringify([{
+      id: 42,
+      name: "Test Game",
+      cover: { url: "//images.igdb.com/igdb/image/upload/t_thumb/test.jpg" },
+      involved_companies: [{ developer: true, company: { name: "Studio" } }],
+      genres: [{ name: "Adventure" }],
+      platforms: [{ name: "Xbox Series X|S" }]
+    }]), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const response = await worker.fetch(request("/search?q=Test%20Game", {
+      headers: { Origin: "https://mariobarragangarcia-hub.github.io" }
+    }), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.results.length, 1);
+    assert.equal(body.results[0].igdbId, 42);
+    assert.equal(body.results[0].title, "Test Game");
+    assert.equal(body.results[0].company, "Studio");
+    assert.equal(body.results[0].cover, "https://images.igdb.com/igdb/image/upload/t_cover_big/test.jpg");
+    assert.equal(calls.filter(call => call.url.includes("oauth2/token")).length, 2);
+    assert.equal(igdbCalls, 2);
+    assert.match(calls.find(call => call.url.includes("/v4/games")).init.body, /summary,storyline/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("oculta detalles internos cuando Twitch o IGDB devuelve un error", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("private upstream detail", { status: 500 });
+  try {
+    const response = await worker.fetch(request("/search?q=Test%20Game"), env);
+    const body = await response.json();
+    assert.equal(response.status, 502);
+    assert.equal(body.error, "No se pudo consultar IGDB. Inténtalo de nuevo más tarde.");
+    assert.equal(JSON.stringify(body).includes("private upstream detail"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
