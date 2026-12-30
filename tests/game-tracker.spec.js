@@ -3399,6 +3399,7 @@ test("los rankings externos ordenan y muestran como nota principal su propio cri
 
   await page.locator("#ranking-name").fill("Ranking por crítica");
   await page.locator("#ranking-mode").selectOption("aggregatedRating");
+  await page.getByRole("tab", { name: "Catálogo" }).click();
   await page.locator("#ranking-genre").selectOption("Ranking Test");
   await page.locator("#ranking-limit").selectOption("0");
   await page.getByRole("button", { name: "Crear ranking" }).click();
