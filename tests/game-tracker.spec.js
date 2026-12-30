@@ -3411,6 +3411,8 @@ test("los rankings externos ordenan y muestran como nota principal su propio cri
   await expect(criticRanking.locator('[data-ranking-game="ranking-no-external-score"]')).toHaveCount(0);
   await expect(criticRanking.locator('[data-ranking-score-source="igdb"]')).toHaveCount(2);
   await expect(criticRanking.locator('[data-ranking-score-source="critica"]')).toHaveCount(0);
+  await expect(criticRanking.locator('[data-ranking-score-source="personal"]')).toHaveCount(2);
+  await expect(criticRanking.locator(".ranking-row").first().locator('[data-ranking-score-source="personal"] b')).toHaveText("6.0");
 
   await page.locator("#ranking-name").fill("Ranking por IGDB");
   await page.locator("#ranking-mode").selectOption("igdbRating");
@@ -3425,6 +3427,8 @@ test("los rankings externos ordenan y muestran como nota principal su propio cri
   await expect(igdbRanking.locator('[data-ranking-game="ranking-no-external-score"]')).toHaveCount(0);
   await expect(igdbRanking.locator('[data-ranking-score-source="critica"]')).toHaveCount(2);
   await expect(igdbRanking.locator('[data-ranking-score-source="igdb"]')).toHaveCount(0);
+  await expect(igdbRanking.locator('[data-ranking-score-source="personal"]')).toHaveCount(2);
+  await expect(igdbRanking.locator(".ranking-row").first().locator('[data-ranking-score-source="personal"] b')).toHaveText("10.0");
 
   await page.locator("#ranking-name").fill("Ranking personal");
   await page.locator("#ranking-mode").selectOption("rating");
@@ -3435,4 +3439,5 @@ test("los rankings externos ordenan y muestran como nota principal su propio cri
   const personalRanking = page.locator(".ranking-card", { hasText: "Ranking personal" });
   await expect(personalRanking.locator(".ranking-row").first()).toHaveAttribute("data-ranking-game", "ranking-igdb-leader");
   await expect(personalRanking.locator(".ranking-row").first().locator(".ranking-score")).toHaveText("10.0/10");
+  await expect(personalRanking.locator('[data-ranking-score-source="personal"]')).toHaveCount(0);
 });
