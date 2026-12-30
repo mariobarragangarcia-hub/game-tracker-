@@ -2767,6 +2767,7 @@ test("los metadatos IGDB quedan en solo lectura en juegos asociados y los person
     db.close();
   });
   await page.reload();
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.locator('button[data-view="library"]').click();
   await page.locator(".game-card", { hasText: "Juego vinculado" }).click();
   await expect(page.locator("#detail-hours-slider")).toHaveValue("12.5");
