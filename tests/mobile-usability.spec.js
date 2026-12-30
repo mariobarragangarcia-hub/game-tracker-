@@ -250,6 +250,7 @@ test("los paneles estadísticos se adaptan y no desbordan con etiquetas largas",
     db.close();
   });
   await page.reload();
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.locator('button[data-view="statistics"]').click();
   await page.setViewportSize({ width: 320, height: 800 });
   const metrics = await page.evaluate(() => {
