@@ -88,7 +88,7 @@ function normalizeAgeRatings(ageRatings) {
 }
 
 export function normalizeGameType(value) {
-  const name = typeof value === "string" ? value : value?.name;
+  const name = typeof value === "string" ? value : value?.type || value?.name;
   return name ? name.trim().toLocaleLowerCase().replace(/[\s-]+/g, "_") : "";
 }
 
@@ -114,7 +114,7 @@ export function normalizeGame(game) {
   const websites = asArray(game?.websites).filter(item => item?.url).map(item => ({
     name: item.name || item.url,
     url: item.url,
-    category: item.type?.name || item.type || item.category || null
+    category: item.type?.type || item.type?.name || item.type || item.category || null
   }));
   const videos = asArray(game?.videos).filter(item => item?.video_id).map(item => ({
     name: item.name || "Vídeo",
@@ -159,7 +159,7 @@ export function normalizeGame(game) {
     keywords: relationNames(game?.keywords),
     gameType: normalizeGameType(game?.game_type),
     gameStatus: typeof game?.game_status === "object"
-      ? game.game_status?.name || ""
+      ? game.game_status?.status || game.game_status?.name || ""
       : String(game?.game_status || "")
   };
 }
@@ -232,7 +232,7 @@ function buildIGDBQuery(query) {
     "franchises.name,collections.name,game_modes.name,themes.name,player_perspectives.name,",
     "screenshots.url,screenshots.image_id,screenshots.width,screenshots.height,",
     "age_ratings.organization.name,age_ratings.rating_category.name,age_ratings.synopsis,age_ratings.rating_cover_url,",
-    "websites.url,websites.type.name,game_status.name,videos.name,videos.video_id,game_engines.name,keywords.name,game_type.name;",
+    "websites.url,websites.type.type,game_status.status,videos.name,videos.video_id,game_engines.name,keywords.name,game_type.type;",
     `search "${safeQuery}";`,
     "where version_parent = null;",
     "limit 20;"
