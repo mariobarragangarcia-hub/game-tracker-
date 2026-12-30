@@ -60,3 +60,32 @@ jobs:
           }
           console.log("Production IGDB smoke test passed.");
           NODE
+
+      - name: Smoke test production Game Pass Spain catalog
+        if: github.event_name == 'push'
+        env:
+          WORKER_URL: https://game-tracker-api.mario-barragan-garcia.workers.dev
+        run: |
+          response_file="$(mktemp)"
+          http_status=""
+          for attempt in $(seq 1 10); do
+            http_status="$(curl --silent --output "$response_file" --write-out "%{http_code}" --max-time 30 -X POST "$WORKER_URL/gamepass/refresh" -H "Content-Type: application/json" --data '{"games":[{"id":"smoke","title":"__game_tracker_smoke_test__"}]}' || true)"
+            if [[ "$http_status" == "200" ]]; then
+              break
+            fi
+            sleep 5
+          done
+          if [[ "$http_status" != "200" ]]; then
+            echo "Production Game Pass smoke test failed (HTTP ${http_status:-no response})."
+            exit 1
+          fi
+          node - "$response_file" <<'NODE'
+          const fs = require("node:fs");
+          const payload = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          if (payload.market !== "ES" || !Number.isInteger(payload.catalogProductCount) || payload.catalogProductCount < 1 ||
+              !Array.isArray(payload.results) || payload.results.length !== 1 || payload.results[0].id !== "smoke") {
+            console.error("Production Game Pass smoke test returned an invalid Spain catalog response.");
+            process.exit(1);
+          }
+          console.log("Production Game Pass Spain catalog smoke test passed.");
+          NODE

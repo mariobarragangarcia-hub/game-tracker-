@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { normalizeGame, normalizeGameType, rankResults } from "../src/index.js";
+import worker, { matchGamePassGames, normalizeGamePassTitle, normalizeGame, normalizeGameType, rankResults } from "../src/index.js";
 
 const env = { TWITCH_CLIENT_ID: "test-client-id", TWITCH_CLIENT_SECRET: "test-client-secret" };
 const request = (path, options = {}) => new Request(`https://worker.test${path}`, options);
@@ -250,4 +250,94 @@ test("clasifica los fallos de red de IGDB sin registrar mensajes de excepción",
     globalThis.fetch = originalFetch;
     console.error = originalConsoleError;
   }
+});
+
+
+test("normaliza títulos de Game Pass sin eliminar subtítulos ni ediciones", () => {
+  assert.equal(normalizeGamePassTitle("Café: Acción & Aventura"), "cafe accion aventura");
+  assert.notEqual(normalizeGamePassTitle("Halo Infinite"), normalizeGamePassTitle("Halo Infinite: Campaign Evolved"));
+});
+
+test("el emparejamiento de Game Pass exige título exacto y excluye DLC y ediciones distintas", () => {
+  const products = [
+    { ProductId: "HK01", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }], platforms: ["console"] },
+    { ProductId: "HK02", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }], platforms: ["pc"] },
+    { ProductId: "PC01", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Another Game" }], platforms: ["pc"] },
+    { ProductId: "HKDLC", ProductType: "Durable", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Silksong" }], platforms: ["console"] },
+    { ProductId: "HALO", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Halo Infinite: Campaign Evolved" }], platforms: ["console"] }
+  ];
+  const results = matchGamePassGames([
+    { id: "a", title: "Hollow Knight" },
+    { id: "b", title: "Hollow Knight: Silksong" },
+    { id: "c", title: "Halo Infinite" },
+    { id: "d", title: "Another Game" }
+  ], products);
+  assert.deepEqual(results, [
+    { id: "a", included: true, platforms: ["console", "pc"], productIds: ["HK01", "HK02"] },
+    { id: "b", included: false, platforms: [], productIds: [] },
+    { id: "c", included: false, platforms: [], productIds: [] },
+    { id: "d", included: false, platforms: ["pc"], productIds: ["PC01"] }
+  ]);
+});
+
+test("el endpoint Game Pass actualiza solo el resultado de catálogo y admite CORS de la aplicación", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async input => {
+    const url = new URL(String(input));
+    calls.push(url);
+    if (url.hostname === "catalog.gamepass.com") {
+      const isConsole = url.searchParams.get("id") === "f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e";
+      return new Response(JSON.stringify([{ id: isConsole ? "HK-CONSOLE" : "PC-GAME" }]), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    if (url.hostname === "displaycatalog.mp.microsoft.com") {
+      return new Response(JSON.stringify({ Products: [
+        { ProductId: "HK-CONSOLE", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] },
+        { ProductId: "PC-GAME", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Another Game" }] }
+      ] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    throw new Error("Unexpected upstream URL");
+  };
+  try {
+    const response = await worker.fetch(request("/gamepass/refresh", {
+      method: "POST",
+      headers: {
+        Origin: "https://mariobarragangarcia-hub.github.io",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ games: [
+        { id: "game-1", title: "Hollow Knight" },
+        { id: "game-2", title: "Missing Game" },
+        { id: "game-3", title: "Another Game" }
+      ] })
+    }), {});
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://mariobarragangarcia-hub.github.io");
+    assert.equal(body.market, "ES");
+    assert.equal(body.totalGames, 3);
+    assert.equal(body.includedGames, 1);
+    assert.equal(body.results[0].included, true);
+    assert.deepEqual(body.results[0].platforms, ["console"]);
+    assert.equal(body.results[1].included, false);
+    assert.equal(body.results[2].included, false);
+    assert.deepEqual(body.results[2].platforms, ["pc"]);
+    assert.equal(calls.filter(url => url.hostname === "catalog.gamepass.com").length, 2);
+    assert.equal(calls.filter(url => url.hostname === "displaycatalog.mp.microsoft.com").length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("el endpoint Game Pass rechaza bibliotecas vacías o solicitudes GET", async () => {
+  const empty = await worker.fetch(request("/gamepass/refresh", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ games: [] })
+  }), {});
+  assert.equal(empty.status, 400);
+  const get = await worker.fetch(request("/gamepass/refresh"), {});
+  assert.equal(get.status, 405);
 });

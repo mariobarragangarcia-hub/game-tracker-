@@ -561,3 +561,29 @@ Se divide la antigua tarea genérica «Integración Xbox» en dos funcionalidade
 | ID | Requisito | Estado | Criterio |
 |---|---|---|---|
 | RAN-006 | Permitir rankings automáticos por Nota crítica y Nota IGDB | IMPLEMENTADO Y PUBLICADO — PR #105; CI 128/128 superada (run #52753164030) | Cada ranking ordena de mayor a menor por su propia fuente: valoración personal (0–10), Nota crítica (aggregatedRating, 0–100) o Nota IGDB (igdbRating, 0–100). La nota usada para ordenar será también la protagonista visual. Las otras fuentes disponibles y la valoración personal (si existe) se muestran como notas secundarias; la fuente protagonista no se repite. Los juegos sin la nota elegida no entran en ese ranking. Los rankings personales y manuales existentes conservan su comportamiento. |
+
+
+## 25. Catálogo automático de Xbox Game Pass — PR en preparación
+
+| ID | Requisito | Estado | Criterio |
+|---|---|---|---|
+| XGP-001 | Consultar catálogo público de España sin autenticación | IMPLEMENTADO; pendiente de CI y despliegue | El Worker consulta las listas públicas de consola y PC para el mercado ES y enriquece los identificadores con Microsoft Display Catalog. |
+| XGP-002 | Mostrar «Game Pass included» solo cuando el juego esté incluido | IMPLEMENTADO; pendiente de CI y despliegue | La etiqueta aparece en la tarjeta y cabecera de ficha únicamente cuando hay coincidencia exacta del título normalizado con un producto de tipo Game presente en el catálogo de consola Xbox. Un juego que solo esté disponible en PC no se marca. |
+| XGP-003 | Actualizar la biblioteca a demanda desde Administración | IMPLEMENTADO; pendiente de CI y despliegue | Nuevo bloque Xbox Game Pass con botón de actualización masiva, última sincronización y resumen de coincidencias. |
+| XGP-004 | Proteger los datos personales y los resultados válidos ante fallos | IMPLEMENTADO; pendiente de CI y despliegue | La sincronización solo añade/actualiza campos gamePassCatalog; no modifica título, plataforma jugada, estado, progreso, horas, valoración, notas ni campos heredados. La biblioteca solo se guarda cuando la respuesta es completa y válida. |
+| XGP-005 | Evitar falsos positivos y comprobar la fuente real de España | IMPLEMENTADO; pendiente de CI y despliegue | Coincidencia exacta sin fuzzy matching; se excluyen DLC y productos que no sean juegos. Prueba de integración contra los endpoints públicos ES de consola, PC y Microsoft Display Catalog. |
+
+**Decisiones técnicas**
+- Se reutiliza el Worker Cloudflare existente; no se añade otro servicio ni una suscripción.
+- Endpoint POST /gamepass/refresh. El cliente envía únicamente identificadores locales y títulos para emparejarlos; el Worker no escribe en la biblioteca.
+- Fuentes: listas SIGL públicas catalog.gamepass.com/sigls/v2 para consola y PC y displaycatalog.mp.microsoft.com/v7.0/products para obtener los títulos de producto. Las listas SIGL no tienen contrato público oficial estable; se incluyen pruebas de integración reales para el mercado ES y se debe vigilar su disponibilidad.
+- Las respuestas de las listas SIGL y Microsoft Display Catalog se cachean en la caché de Cloudflare durante 6 horas. El botón de Administración vuelve a emparejar toda la biblioteca con la copia más reciente disponible, sin permitir que un endpoint público fuerce peticiones repetidas al origen.
+- Se empareja por título exacto tras normalizar mayúsculas, acentos y puntuación. No se eliminan subtítulos ni sufijos de edición; por tanto, algunos juegos con nombres comerciales distintos pueden quedar sin marcar, preferible a un falso positivo.
+- No se infieren planes, fechas de entrada/salida ni disponibilidad en la nube. La etiqueta significa que el juego aparece en la lista de consola Xbox; la lista de PC se conserva para identificar y diferenciar disponibilidad PC-only, pero no activa la etiqueta para el uso actual del usuario en Xbox Series S.
+- Los campos heredados gamePassStatus, gamePassPlan y gamePassLastChecked se conservan para compatibilidad, pero ya no gobiernan la etiqueta automática.
+- No se ejecuta sincronización automática al abrir la aplicación: la primera y las siguientes actualizaciones se lanzan desde Administración.
+
+**Referencias técnicas investigadas**
+- [Game Pass API — implementación comunitaria de las listas SIGL y Display Catalog](https://github.com/NikkelM/Game-Pass-API).
+- [Xbox Live Protocol — rutas públicas de catálogo y advertencia sobre IDs SIGL opacos](https://github.com/KlugesBuch1/xbox-live-protocol/blob/main/docs/store.md).
+- [Catálogo oficial de juegos Xbox Game Pass para España](https://www.xbox.com/es-ES/xbox-game-pass/games).
