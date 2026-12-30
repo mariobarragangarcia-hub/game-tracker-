@@ -3300,6 +3300,7 @@ test("Administración permite elegir y conservar el modo de apariencia", async (
 });
 
 test("el resumen muestra portadas más altas y completas que la biblioteca", async ({ page }) => {
+  await page.route("https://example.test/summary-cover.jpg", route => route.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="300" height="420" fill="#6554a4"/></svg>' }));
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Portada ampliada en resumen");
