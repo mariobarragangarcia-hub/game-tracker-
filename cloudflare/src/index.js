@@ -81,7 +81,7 @@ function dateString(timestamp) {
 function normalizeAgeRatings(ageRatings) {
   return asArray(ageRatings).map(item => ({
     system: item?.organization?.name || String(item?.organization ?? ""),
-    rating: item?.rating_category?.name || item?.rating_category || null,
+    rating: item?.rating_category?.rating || item?.rating_category?.name || item?.rating_category || null,
     synopsis: item?.synopsis || "",
     coverUrl: absoluteIGDBUrl(item?.rating_cover_url || "")
   })).filter(item => item.system || item.rating !== null);
@@ -231,7 +231,7 @@ function buildIGDBQuery(query) {
     "summary,storyline,rating,rating_count,aggregated_rating,aggregated_rating_count,total_rating,total_rating_count,",
     "franchises.name,collections.name,game_modes.name,themes.name,player_perspectives.name,",
     "screenshots.url,screenshots.image_id,screenshots.width,screenshots.height,",
-    "age_ratings.organization.name,age_ratings.rating_category.name,age_ratings.synopsis,age_ratings.rating_cover_url,",
+    "age_ratings.organization.name,age_ratings.rating_category.rating,age_ratings.synopsis,age_ratings.rating_cover_url,",
     "websites.url,websites.type.type,game_status.status,videos.name,videos.video_id,game_engines.name,keywords.name,game_type.type;",
     `search "${safeQuery}";`,
     "where version_parent = null;",
