@@ -221,13 +221,13 @@ class GamePassUpstreamError extends Error {
   }
 }
 
-async function fetchGamePassIds(siglId, forceRefresh = false) {
+async function fetchGamePassIds(siglId) {
   const url = new URL("https://catalog.gamepass.com/sigls/v2");
   url.searchParams.set("id", siglId);
   url.searchParams.set("market", GAMEPASS_MARKET);
   url.searchParams.set("language", GAMEPASS_LANGUAGE);
   let response;
-  try { response = await fetch(url, { cf: { cacheTtl: forceRefresh ? 0 : GAMEPASS_CACHE_TTL_SECONDS } }); }
+  try { response = await fetch(url, { cf: { cacheTtl: GAMEPASS_CACHE_TTL_SECONDS } }); }
   catch { throw new GamePassUpstreamError("sigl_network"); }
   if (response.status === 404) return [];
   if (!response.ok) throw new GamePassUpstreamError("sigl_http", response.status);
@@ -238,7 +238,7 @@ async function fetchGamePassIds(siglId, forceRefresh = false) {
   return [...new Set(data.filter(item => typeof item?.id === "string" && item.id.trim()).map(item => item.id.trim()))];
 }
 
-async function fetchGamePassProducts(productPlatforms, forceRefresh = false) {
+async function fetchGamePassProducts(productPlatforms) {
   const ids = [...productPlatforms.keys()];
   const batches = [];
   for (let index = 0; index < ids.length; index += 200) batches.push(ids.slice(index, index + 200));
@@ -263,10 +263,10 @@ async function fetchGamePassProducts(productPlatforms, forceRefresh = false) {
   }));
 }
 
-async function loadGamePassCatalog(forceRefresh = false) {
+async function loadGamePassCatalog() {
   const groups = await Promise.all(Object.entries(GAMEPASS_SIGL_IDS).map(async ([platform, siglId]) => ({
     platform,
-    ids: await fetchGamePassIds(siglId, forceRefresh)
+    ids: await fetchGamePassIds(siglId)
   })));
   const productPlatforms = new Map();
   for (const group of groups) for (const id of group.ids) {
@@ -274,7 +274,7 @@ async function loadGamePassCatalog(forceRefresh = false) {
     productPlatforms.get(id).add(group.platform);
   }
   if (!productPlatforms.size) throw new GamePassUpstreamError("empty_catalog");
-  const products = await fetchGamePassProducts(productPlatforms, forceRefresh);
+  const products = await fetchGamePassProducts(productPlatforms);
   const games = products.filter(product =>
     product?.ProductType === "Game" &&
     (product?.LocalizedProperties?.some(item => typeof item?.ProductTitle === "string" && item.ProductTitle.trim())
@@ -301,7 +301,7 @@ async function handleGamePassRefresh(request, origin) {
   )) return json({ error: "Cada juego debe incluir un identificador y un título válido." }, 400, origin);
 
   try {
-    const catalog = await loadGamePassCatalog(body.forceRefresh === true);
+    const catalog = await loadGamePassCatalog();
     const results = matchGamePassGames(games, catalog.products);
     return json({
       market: catalog.market,
