@@ -681,7 +681,8 @@ test("la actualización masiva de Game Pass marca solo coincidencias exactas y p
  await included.click();
  await expect(page.locator(".detail-title .gamepass-badge")).toHaveText("Game Pass included");
  await page.locator('[data-detail-tab="xbox"]').click();
- await expect(page.locator(".gamepass-detail-section")).toContainText("Game Pass included");
+ await expect(page.locator(".detail-title .gamepass-badge")).toHaveText("Game Pass included");
+ await expect(page.locator(".gamepass-detail-section")).toHaveCount(0);
  await page.locator("#detail-close").click();
  await page.locator('[data-library-gamepass="included"]').click();
  await expect(page.locator("#list .game-card")).toHaveCount(1);
