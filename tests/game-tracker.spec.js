@@ -1099,7 +1099,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   });
   await page.reload();
   let requests = 0;
-  await page.route("**/search**", route => { requests++; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [{ igdbId: "12345", title: "Hollow Knight", cover: "https://images.example.test/hollow-knight.jpg", releaseYear: 2017, releaseDate: "2017-02-24", genres: ["Metroidvania", "Acción"], developers: ["Team Cherry"], company: "Team Cherry", publisher: "Team Cherry", summary: "Sinopsis actualizada desde IGDB", igdbRating: 90, igdbRatingCount: 1000, platforms: ["PC", "Xbox Series S"], gameModes: ["Single player"] }] }) }); });
+  await page.route("**/search**", route => { requests++; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [{ igdbId: "12345", title: "Hollow Knight", cover: "https://images.example.test/hollow-knight.jpg", releaseYear: 2017, releaseDate: "2017-02-24", genres: ["Metroidvania", "Acción"], developers: ["Team Cherry"], company: "Team Cherry", publisher: "Team Cherry", summary: "Sinopsis actualizada desde IGDB", igdbRating: 90, igdbRatingCount: 1000, platforms: ["PC", "Xbox Series S"], gameModes: ["Single player"], franchises: ["Hollow Knight Universe", "Hallownest"], franchise: "Hollow Knight Universe", collections: ["Hollow Knight Collection", "Team Cherry Collection"], gameSeries: "Hollow Knight Collection", ageRatings: [{ system: "PEGI", rating: "PEGI 12", synopsis: "Violencia fantástica", coverUrl: "https://images.igdb.com/igdb/image/upload/t_thumb/pegi-12.jpg" }], websites: [{ name: "Web oficial", url: "https://example.test/hk", category: "Official" }], videos: [{ name: "Tráiler oficial", videoId: "hk-trailer", url: "https://www.youtube.com/watch?v=hk-trailer" }], screenshots: [{ imageId: "hk-bulk-shot", url: "https://images.igdb.com/igdb/image/upload/t_screenshot_huge/hk-bulk-shot.jpg", width: 1920, height: 1080 }] }] }) }); });
   await page.locator('button[data-view="admin"]').click();
   await expect(page.locator("#igdb-bulk-selection-count")).toHaveText(/^0 seleccionados · \d+ visibles$/);
   await expect(page.locator("#igdb-bulk-start")).toBeDisabled();
@@ -1115,6 +1115,9 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await expect(page.locator("#igdb-bulk-preview")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Desarrolladora");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Sinopsis original");
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Franquicias");
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Colecciones");
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Capturas de pantalla");
   await expect(page.locator("#igdb-bulk-preview")).not.toContainText("Mi análisis personal");
   await expect(page.locator("#igdb-bulk-preview")).not.toContainText("Traducción local");
   expect(requests).toBe(1);
@@ -1169,6 +1172,12 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   expect(updatedGame.summaryTranslatedFrom).toBe("Sinopsis antigua");
   expect(updatedGame.genres).toEqual(["Acción"]);
   expect(updatedGame.genresCustomized).toBe(true);
+  expect(updatedGame.franchises).toEqual(["Hollow Knight Universe", "Hallownest"]);
+  expect(updatedGame.collections).toEqual(["Hollow Knight Collection", "Team Cherry Collection"]);
+  expect(updatedGame.screenshots).toEqual([{ imageId: "hk-bulk-shot", url: "https://images.igdb.com/igdb/image/upload/t_screenshot_huge/hk-bulk-shot.jpg", width: 1920, height: 1080 }]);
+  expect(updatedGame.ageRatings[0].synopsis).toBe("Violencia fantástica");
+  expect(updatedGame.websites[0]).toMatchObject({ name: "Web oficial", category: "Official" });
+  expect(updatedGame.videos[0]).toMatchObject({ name: "Tráiler oficial", videoId: "hk-trailer" });
 });
 
 
