@@ -5,10 +5,7 @@ const IGDB_GAMES_URL = "https://api.igdb.com/v4/games";
 const GAMEPASS_SIGL_IDS = Object.freeze({ console: "f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e", pc: "fdd9e2a7-0fee-49f6-ad69-4354098401ff" });
 const GAMEPASS_MARKET = "ES";
 const GAMEPASS_LANGUAGE = "es-es";
-const GAMEPASS_CACHE_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev/__cache/gamepass-catalog-es-v1";
-const GAMEPASS_REFRESH_LOCK_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev/__cache/gamepass-refresh-lock";
 const GAMEPASS_CACHE_TTL_SECONDS = 21600;
-const GAMEPASS_REFRESH_LOCK_SECONDS = 60;
 
 let cachedToken = null;
 let tokenExpiresAt = 0;
@@ -224,13 +221,13 @@ class GamePassUpstreamError extends Error {
   }
 }
 
-async function fetchGamePassIds(siglId) {
+async function fetchGamePassIds(siglId, forceRefresh = false) {
   const url = new URL("https://catalog.gamepass.com/sigls/v2");
   url.searchParams.set("id", siglId);
   url.searchParams.set("market", GAMEPASS_MARKET);
   url.searchParams.set("language", GAMEPASS_LANGUAGE);
   let response;
-  try { response = await fetch(url); }
+  try { response = await fetch(url, { cf: { cacheTtl: forceRefresh ? 0 : GAMEPASS_CACHE_TTL_SECONDS } }); }
   catch { throw new GamePassUpstreamError("sigl_network"); }
   if (response.status === 404) return [];
   if (!response.ok) throw new GamePassUpstreamError("sigl_http", response.status);
@@ -241,7 +238,7 @@ async function fetchGamePassIds(siglId) {
   return [...new Set(data.filter(item => typeof item?.id === "string" && item.id.trim()).map(item => item.id.trim()))];
 }
 
-async function fetchGamePassProducts(productPlatforms) {
+async function fetchGamePassProducts(productPlatforms, forceRefresh = false) {
   const ids = [...productPlatforms.keys()];
   const batches = [];
   for (let index = 0; index < ids.length; index += 200) batches.push(ids.slice(index, index + 200));
@@ -251,7 +248,7 @@ async function fetchGamePassProducts(productPlatforms) {
     url.searchParams.set("market", GAMEPASS_MARKET);
     url.searchParams.set("languages", GAMEPASS_LANGUAGE);
     let response;
-    try { response = await fetch(url); }
+    try { response = await fetch(url, { cf: { cacheTtl: forceRefresh ? 0 : GAMEPASS_CACHE_TTL_SECONDS } }); }
     catch { throw new GamePassUpstreamError("displaycatalog_network"); }
     if (!response.ok) throw new GamePassUpstreamError("displaycatalog_http", response.status);
     let data;
@@ -266,10 +263,10 @@ async function fetchGamePassProducts(productPlatforms) {
   }));
 }
 
-async function loadGamePassCatalog() {
+async function loadGamePassCatalog(forceRefresh = false) {
   const groups = await Promise.all(Object.entries(GAMEPASS_SIGL_IDS).map(async ([platform, siglId]) => ({
     platform,
-    ids: await fetchGamePassIds(siglId)
+    ids: await fetchGamePassIds(siglId, forceRefresh)
   })));
   const productPlatforms = new Map();
   for (const group of groups) for (const id of group.ids) {
@@ -277,7 +274,7 @@ async function loadGamePassCatalog() {
     productPlatforms.get(id).add(group.platform);
   }
   if (!productPlatforms.size) throw new GamePassUpstreamError("empty_catalog");
-  const products = await fetchGamePassProducts(productPlatforms);
+  const products = await fetchGamePassProducts(productPlatforms, forceRefresh);
   const games = products.filter(product =>
     product?.ProductType === "Game" &&
     (product?.LocalizedProperties?.some(item => typeof item?.ProductTitle === "string" && item.ProductTitle.trim())
@@ -287,36 +284,6 @@ async function loadGamePassCatalog() {
   return { market: GAMEPASS_MARKET, language: GAMEPASS_LANGUAGE, checkedAt: new Date().toISOString(), productCount: games.length, products: games };
 }
 
-async function getGamePassCatalog(forceRefresh = false) {
-  let cache = null;
-  try { cache = globalThis.caches?.default || null; } catch {}
-  const cacheKey = new Request(GAMEPASS_CACHE_URL);
-  if (cache && !forceRefresh) {
-    try {
-      const cached = await cache.match(cacheKey);
-      if (cached) return await cached.json();
-    } catch { console.warn("Game Pass cache read failed", { stage: "cache_read" }); }
-  }
-  if (cache && forceRefresh) {
-    const lockKey = new Request(GAMEPASS_REFRESH_LOCK_URL);
-    try {
-      if (await cache.match(lockKey)) throw new GamePassUpstreamError("refresh_rate_limited", 429);
-      await cache.put(lockKey, new Response("locked"), { expirationTtl: GAMEPASS_REFRESH_LOCK_SECONDS });
-    } catch (error) {
-      if (error instanceof GamePassUpstreamError) throw error;
-      console.warn("Game Pass refresh lock unavailable", { stage: "cache_lock" });
-    }
-  }
-  const catalog = await loadGamePassCatalog();
-  if (cache) {
-    try {
-      await cache.put(cacheKey, new Response(JSON.stringify(catalog), {
-        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + GAMEPASS_CACHE_TTL_SECONDS }
-      }), { expirationTtl: GAMEPASS_CACHE_TTL_SECONDS });
-    } catch { console.warn("Game Pass cache write failed", { stage: "cache_write" }); }
-  }
-  return catalog;
-}
 
 async function handleGamePassRefresh(request, origin) {
   const contentLength = Number(request.headers.get("Content-Length") || 0);
@@ -334,7 +301,7 @@ async function handleGamePassRefresh(request, origin) {
   )) return json({ error: "Cada juego debe incluir un identificador y un título válido." }, 400, origin);
 
   try {
-    const catalog = await getGamePassCatalog(body.forceRefresh === true);
+    const catalog = await loadGamePassCatalog(body.forceRefresh === true);
     const results = matchGamePassGames(games, catalog.products);
     return json({
       market: catalog.market,
