@@ -4,6 +4,24 @@ const STORE_NAME = "games";
 const SETTINGS_STORE = "settings";
 const BACKUP_STORE_NAME = "mergeBackups";
 const STORAGE_MODE_KEY = "gt-storage-mode";
+const APPEARANCE_MODE_KEY = "gt-appearance-mode";
+const APPEARANCE_MODE_VALUES = ["app", "dark", "light", "system"];
+function readAppearanceMode() {
+  try { const saved = localStorage.getItem(APPEARANCE_MODE_KEY); return APPEARANCE_MODE_VALUES.includes(saved) ? saved : "app"; }
+  catch { return "app"; }
+}
+function applyAppearanceMode(mode = readAppearanceMode()) {
+  const selected = APPEARANCE_MODE_VALUES.includes(mode) ? mode : "app";
+  const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches === true;
+  const resolved = selected === "system" ? (prefersDark ? "dark" : "light") : selected === "light" ? "light" : "dark";
+  document.documentElement.dataset.appearanceMode = selected;
+  document.documentElement.dataset.theme = resolved;
+  return selected;
+}
+applyAppearanceMode();
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
+  if (readAppearanceMode() === "system") applyAppearanceMode("system");
+});
 const IGDB_API_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev";
 let names = {
   untracked: "Sin estado",
@@ -478,7 +496,7 @@ function dashboard() {
   const average = rated.length
     ? (rated.reduce((sum, game) => sum + Number(game.rating), 0) / rated.length).toFixed(1)
     : "—";
-  return '<div class="section"><h2>Tu colección por estados</h2><span>' + games.length + ' juegos</span></div>' +
+  return '<div class="dashboard-view"><div class="section"><h2>Tu colección por estados</h2><span>' + games.length + ' juegos</span></div>' +
     '<div class="status-grid">' + Object.keys(names).map(statusStat).join("") + '</div>' +
     '<div class="quick-metrics">' +
     '<div class="quick-metric"><small>VALORACIÓN MEDIA</small><strong>★ ' + average + '</strong><span>' + rated.length + ' juegos valorados</span></div>' +
@@ -487,7 +505,7 @@ function dashboard() {
     '<div class="section"><h2>Jugando ahora</h2><span>' + playing.length + ' en curso</span></div>' +
     (playing.length ? '<div class="grid">' + playing.map(card).join("") + '</div>' :
       '<div class="empty"><b>No tienes juegos en curso</b>Cuando cambies el estado de un juego a «Jugando», aparecerá aquí.</div>') +
-    '';
+    '</div>';
 }
 
 function normalizeLibrarySearch(value) {
@@ -1713,6 +1731,10 @@ function renderCatalogDiagnostics(){
  }).join("");
  target.innerHTML='<div class="duplicate-summary"><strong>'+report.games+'</strong><span>juegos analizados · datos procesados localmente</span></div>'+sections+'<p class="field-help">Este informe no guarda cambios. Las variantes son coincidencias por mayúsculas/minúsculas y espacios; no se consideran equivalentes automáticamente.</p>';
 }
+function appearancePanel() {
+ const selected = readAppearanceMode();
+ return '<section class="panel appearance-panel"><h2>Apariencia</h2><p class="muted-note">Elige cómo quieres ver Game Tracker. La preferencia se guarda en este dispositivo.</p><label for="appearance-mode">Modo de visualización<select id="appearance-mode" aria-label="Modo de visualización"><option value="app" '+(selected==="app"?'selected':'')+'>Vista de la app</option><option value="dark" '+(selected==="dark"?'selected':'')+'>Oscuro</option><option value="light" '+(selected==="light"?'selected':'')+'>Claro</option><option value="system" '+(selected==="system"?'selected':'')+'>Sistema</option></select></label><p class="field-help">«Vista de la app» mantiene el aspecto predeterminado de Game Tracker. «Sistema» sigue automáticamente el modo claro u oscuro de tu dispositivo.</p></section>';
+}
 function administration(){
  const sections={
   "catalog-diagnostics":()=>catalogDiagnosticsPanel(),
@@ -1724,7 +1746,7 @@ function administration(){
  Object.keys(ADMIN_CATALOG_GROUPS).forEach(key=>sections[key]=()=>catalogAdminBlock(key));
  const order=getAdminSectionOrder();
  const content=order.map(key=>adminSortableBlock(key,sections[key]())).join("");
- return '<p class="admin-intro">Administra tus datos y catálogos personales. Los metadatos de desarrolladoras, compañías y distribuidoras proceden de IGDB: se consultan y diagnostican, pero no se administran manualmente. Puedes reorganizar los bloques arrastrándolos o usando las flechas; el orden se conserva en este dispositivo.</p><div class="admin-sections" id="admin-sections">'+content+'</div>';
+ return '<p class="admin-intro">Administra tus datos y catálogos personales. Los metadatos de desarrolladoras, compañías y distribuidoras proceden de IGDB: se consultan y diagnostican, pero no se administran manualmente. Puedes reorganizar los bloques arrastrándolos o usando las flechas; el orden se conserva en este dispositivo.</p><div class="admin-sections" id="admin-appearance">'+appearancePanel()+'</div><div class="admin-sections" id="admin-sections">'+content+'</div>';
 }
 let bulkIGDBCancelled = false;
 let bulkIGDBSelectedIds = new Set();
@@ -1941,6 +1963,15 @@ async function catalogAction(action,key,id) {
  try{if(changedGames.length)await save();await saveSettings();names=Object.fromEntries(catalogItems("statuses",true).map(x=>[x.id,x.label]));render();showMessage("Catálogo actualizado.");}
  catch(e){if(previousLabel!==null&&item){changedGames.forEach(game=>game.company=previousLabel);item.label=previousLabel;if(key==="noteTypes")item.hasStatus=previousHasStatus;try{await save();await saveSettings();}catch(rollbackError){console.error("No se pudo completar la reversión del cambio de catálogo.",rollbackError);}}showMessage("No se pudo guardar: "+e.message);}
 }
+document.addEventListener("change", event => {
+ const select=event.target.closest("#appearance-mode");
+ if(!select)return;
+ const next=select.value;
+ if(!APPEARANCE_MODE_VALUES.includes(next))return;
+ try{localStorage.setItem(APPEARANCE_MODE_KEY,next);applyAppearanceMode(next);showMessage("Apariencia actualizada.");}
+ catch(error){select.value=readAppearanceMode();showMessage("No se pudo guardar la preferencia de apariencia: "+error.message);}
+});
+
 function showMessage(message) {
   let notice = $("#app-notice");
   if (!notice) {

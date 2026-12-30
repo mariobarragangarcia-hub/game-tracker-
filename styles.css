@@ -776,3 +776,57 @@
   .stats-panel-actions{margin-left:0}
   .stats-panel-action{min-width:38px;height:38px}
 }
+
+/* Tema claro */
+:root[data-theme="light"]{color-scheme:light;--bg:#f3f5fa;--panel:#fff;--line:#dce1eb;--text:#202437;--muted:#667085;--accent:#7057c8;--cyan:#087f76}
+:root[data-theme="light"] body{background:var(--bg);color:var(--text)}
+:root[data-theme="light"] .sidebar{background:#fff;border-color:var(--line)}
+:root[data-theme="light"] .sidebar nav button.active,:root[data-theme="light"] .sidebar nav button:hover{background:#eee9ff;color:#493b75}
+:root[data-theme="light"] .secondary{background:#f0f1f6;color:var(--text);border-color:var(--line)}
+:root[data-theme="light"] .primary{color:#fff}
+:root[data-theme="light"] label,:root[data-theme="light"] .ranking-range>span{color:#475467}
+:root[data-theme="light"] .toolbar input,:root[data-theme="light"] .toolbar select,:root[data-theme="light"] dialog input,:root[data-theme="light"] dialog select,:root[data-theme="light"] textarea,:root[data-theme="light"] .ranking-form input,:root[data-theme="light"] .ranking-form select,:root[data-theme="light"] .ranking-add select,:root[data-theme="light"] .ranking-range input,:root[data-theme="light"] .igdb-search input,:root[data-theme="light"] .genre-add-row input{background:#fff;color:var(--text);border-color:var(--line)}
+:root[data-theme="light"] .igdb-search,:root[data-theme="light"] .genre-picker-field,:root[data-theme="light"] .form-section{background:#f8f9fc}
+:root[data-theme="light"] .genre-choice,:root[data-theme="light"] .objective-item,:root[data-theme="light"] .resource-item,:root[data-theme="light"] .duplicate-records>div,:root[data-theme="light"] .structured-note,:root[data-theme="light"] .structured-note-form,:root[data-theme="light"] .duplicate-candidate,:root[data-theme="light"] .ranking-filter-box{background:#f7f8fc;color:var(--text)}
+:root[data-theme="light"] .form-section-personal,:root[data-theme="light"] .form-section-igdb,:root[data-theme="light"] .form-section-other,:root[data-theme="light"] .form-section-xbox{background:#f8f9fc;border-color:var(--line)}
+:root[data-theme="light"] .form-section-heading{border-color:var(--line)}
+:root[data-theme="light"] .form-section-kicker,:root[data-theme="light"] .form-source-tag,:root[data-theme="light"] .form-section .metadata-details>summary{color:#596579}
+:root[data-theme="light"] .form-source-tag{background:#eef0f6;border-color:var(--line)}
+:root[data-theme="light"] .form-date-group,:root[data-theme="light"] .form-section .metadata-details{background:#eef1f7;border-color:var(--line)}
+:root[data-theme="light"] .text-action{background:#eceffc;color:#44516c;border-color:#cbd3e3}
+:root[data-theme="light"] #game-form>.actions{background:#fff;border-color:var(--line)}
+:root[data-theme="light"] .detail-tab.active{background:#eee9ff;color:#493b75;border-color:#c9bdf1}
+:root[data-theme="light"] .detail-notes,:root[data-theme="light"] .detail-summary{color:#344054}
+:root[data-theme="light"] .igdb-result img,:root[data-theme="light"] .igdb-no-cover{background:#e8eaf1}
+:root[data-theme="light"] .pill,:root[data-theme="light"] .gamepass-badge{background:#eef0f6;color:#475467}
+:root[data-theme="light"] .game-card .info{background:var(--panel)}
+:root[data-theme="light"] .card-status-icon{background:#f3f4f8}
+:root[data-theme="light"] .progress-track,:root[data-theme="light"] .bar{background:#e6e8ef}
+:root[data-theme="light"] .status-playing{background:linear-gradient(110deg,#e7f0fb,var(--panel) 65%)}
+:root[data-theme="light"] .status-dropped{background:linear-gradient(110deg,#fbe9ec,var(--panel) 65%)}
+:root[data-theme="light"] .game-card.status-playing{background:linear-gradient(105deg,rgba(96,165,250,.10),var(--panel) 38%)}
+:root[data-theme="light"] .game-card.status-paused{background:linear-gradient(105deg,rgba(251,191,36,.12),var(--panel) 38%)}
+:root[data-theme="light"] .game-card.status-completed{background:linear-gradient(105deg,rgba(74,222,128,.10),var(--panel) 38%)}
+:root[data-theme="light"] .game-card.status-dropped{background:linear-gradient(105deg,rgba(248,113,113,.10),var(--panel) 38%)}
+:root[data-theme="light"] .status-queued{background:linear-gradient(110deg,#e0f6f3,var(--panel) 65%)}
+:root[data-theme="light"] .status-stat{background:linear-gradient(145deg,#fff,var(--panel) 72%);box-shadow:0 3px 12px #25304a12}
+:root[data-theme="light"] .quick-metric{background:linear-gradient(145deg,#f0effb,var(--panel))}
+:root[data-theme="light"] .active-stat-filter{background:#f2effb}
+:root[data-theme="light"] .filter-chip[aria-pressed="true"],:root[data-theme="light"] .ranking-filter-tab.active{background:#eee9ff;color:#493b75;border-color:#b9a9e8;box-shadow:none}
+:root[data-theme="light"] .icon-button:hover,:root[data-theme="light"] .catalog-accordion[open] .accordion-chevron{background:#eee9ff;color:#493b75}
+:root[data-theme="light"] .ranking-delete-button:hover{background:#fae9ec;color:#a33d4b}
+:root[data-theme="light"] .duplicate-detail{background:#f7f5fc}
+:root[data-theme="light"] .duplicate-primary-choice select,:root[data-theme="light"] .duplicate-conflict select{background:#fff;color:var(--text)}
+:root[data-theme="light"] .duplicate-no-conflicts{background:#e5f5ec;color:#216342}
+:root[data-theme="light"] .note-status.pending{background:#fff4df;color:#805b16}
+:root[data-theme="light"] .note-status.completed{background:#e7f5ec;color:#216342}
+:root[data-theme="light"] .gp-included{background:#e4f5eb;color:#216342;border-color:#a6d8ba}
+:root[data-theme="light"] .gp-coming-soon{background:#fff4df;color:#805b16;border-color:#e8d39a}
+:root[data-theme="light"] .gp-removed{background:#fae9ec;color:#a33d4b;border-color:#e5b3bb}
+:root[data-theme="light"] dialog::backdrop{background:#34405466}
+:root[data-theme="light"] .cover{background:linear-gradient(135deg,#e8e6f4,#dce2ed);color:#594b82}
+:root[data-theme="light"] .dashboard-view .game-card .cover img{background:#f1f2f6}
+:root[data-theme="light"] .admin-section-summary .accordion-chevron{color:var(--muted)}
+.dashboard-view .game-card .cover{height:190px;flex-basis:190px}
+.dashboard-view .game-card .cover img{object-fit:contain;background:#11131d}
+@media(max-width:700px){.dashboard-view .game-card .cover{height:170px;flex-basis:170px}}
