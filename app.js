@@ -1746,7 +1746,7 @@ function administration(){
  Object.keys(ADMIN_CATALOG_GROUPS).forEach(key=>sections[key]=()=>catalogAdminBlock(key));
  const order=getAdminSectionOrder();
  const content=order.map(key=>adminSortableBlock(key,sections[key]())).join("");
- return '<p class="admin-intro">Administra tus datos y catálogos personales. Los metadatos de desarrolladoras, compañías y distribuidoras proceden de IGDB: se consultan y diagnostican, pero no se administran manualmente. Puedes reorganizar los bloques arrastrándolos o usando las flechas; el orden se conserva en este dispositivo.</p><div class="admin-sections" id="admin-appearance">appearancePanel()</div><div class="admin-sections" id="admin-sections">'+content+'</div>';
+ return '<p class="admin-intro">Administra tus datos y catálogos personales. Los metadatos de desarrolladoras, compañías y distribuidoras proceden de IGDB: se consultan y diagnostican, pero no se administran manualmente. Puedes reorganizar los bloques arrastrándolos o usando las flechas; el orden se conserva en este dispositivo.</p><div class="admin-sections" id="admin-appearance">'+appearancePanel()+'</div><div class="admin-sections" id="admin-sections">'+content+'</div>';
 }
 let bulkIGDBCancelled = false;
 let bulkIGDBSelectedIds = new Set();
