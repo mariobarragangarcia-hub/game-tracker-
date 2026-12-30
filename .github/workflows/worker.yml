@@ -31,3 +31,32 @@ jobs:
       - name: Validate Wrangler bundle without deploying
         working-directory: cloudflare
         run: npx wrangler deploy --dry-run --outdir /tmp/game-tracker-worker-dry-run
+      - name: Smoke test production IGDB search
+        if: github.event_name == 'push'
+        env:
+          WORKER_URL: https://game-tracker-api.mario-barragan-garcia.workers.dev
+        run: |
+          response_file="$(mktemp)"
+          http_status=""
+          for attempt in $(seq 1 10); do
+            http_status="$(curl --silent --output "$response_file" --write-out "%{http_code}" --get --data-urlencode "q=Hollow Knight" "$WORKER_URL/search" || true)"
+            if [[ "$http_status" == "200" ]]; then
+              break
+            fi
+            sleep 5
+          done
+          if [[ "$http_status" != "200" ]]; then
+            echo "Production IGDB smoke test failed (HTTP ${http_status:-no response})."
+            exit 1
+          fi
+          node - "$response_file" <<'NODE'
+          const fs = require("node:fs");
+          const payload = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const results = Array.isArray(payload.results) ? payload.results : [];
+          const found = results.some(game => String(game.title || "").trim().toLowerCase() === "hollow knight");
+          if (!found) {
+            console.error("Production IGDB smoke test returned no exact Hollow Knight result.");
+            process.exit(1);
+          }
+          console.log("Production IGDB smoke test passed.");
+          NODE
