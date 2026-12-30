@@ -447,9 +447,7 @@ function card(game) {
     : '<div class="cover">' + esc(game.title.slice(0, 2).toUpperCase()) + "</div>";
   const meta = [
     asList(game.genres).join(" · "),
-    game.platform && game.platform !== "Sin especificar" ? game.platform : "",
-    (asList(game.companies).length ? asList(game.companies).join(", ") : game.company) || game.developer || "",
-    game.publisher || ""
+    (asList(game.companies).length ? asList(game.companies).join(", ") : game.company) || ""
   ].filter(Boolean).join(" · ");
   const progressValue = Math.max(0,Math.min(100,Number(game.progress)||0));
   const progress = '<div class="game-progress"><div class="progress-label"><span>Avance</span><b>' + progressValue + '%</b></div><div class="progress-track"><span style="width:' + progressValue + '%"></span></div></div>';
@@ -821,7 +819,7 @@ function showGameDetails(id,tab){
  const companyValues=asList(game.companies).length?asList(game.companies):[game.company].filter(Boolean);
  const igdbFields=[detailValue("Desarrolladora",game.developer,"developer"),detailValue("Compañía",game.company,"company"),detailValue("Compañías relacionadas",companyValues),detailValue("Distribuidora",game.publisher,"publisher"),detailValue("Lanzamiento",game.releaseDate||game.releaseYear,"releaseDate"),detailValue("Géneros",game.genres,"genres"),detailValue("Modos de juego",game.gameModes),detailValue("Temas",game.themes),detailValue("Perspectiva",game.playerPerspectives),detailValue("Plataformas compatibles",game.platforms),detailValue("Franquicias",asList(game.franchises).length?asList(game.franchises):game.franchise),detailValue("Colecciones",asList(game.collections).length?asList(game.collections):game.gameSeries),detailValue("Nota IGDB",game.igdbRating==null?"":Number(game.igdbRating).toFixed(1)+"/100"),detailValue("Votos IGDB",game.igdbRatingCount),detailValue("ID IGDB",game.igdbId)].filter(Boolean).join("");
  const xboxFields=[detailValue("Disponibilidad Game Pass",gamePassLabels[gamePassStatus(game)]),detailValue("Modalidad necesaria",game.gamePassPlan),detailValue("Última comprobación",game.gamePassLastChecked)].filter(Boolean).join("");
- const extendedFields=[detailValue("Argumento",game.storyline),detailValue("Nota de crítica",game.aggregatedRating==null?"":Number(game.aggregatedRating).toFixed(1)+"/100"),detailValue("Votos de crítica",game.aggregatedRatingCount),detailValue("Nota total",game.totalRating==null?"":Number(game.totalRating).toFixed(1)+"/100"),detailValue("Votos totales",game.totalRatingCount),renderAgeRatings(game.ageRatings),detailValue("Motores",game.gameEngines),detailValue("Palabras clave",game.keywords),detailValue("Tipo IGDB",game.gameType),detailValue("Estado de publicación",game.gameStatus),detailLinks("Sitios web",game.websites),detailLinks("Vídeos",game.videos)].filter(Boolean).join("");
+ const extendedFields=[renderStorylineTranslation(game),detailValue("Nota de crítica",game.aggregatedRating==null?"":Number(game.aggregatedRating).toFixed(1)+"/100"),detailValue("Votos de crítica",game.aggregatedRatingCount),detailValue("Nota total",game.totalRating==null?"":Number(game.totalRating).toFixed(1)+"/100"),detailValue("Votos totales",game.totalRatingCount),renderAgeRatings(game.ageRatings),detailValue("Motores",game.gameEngines),detailValue("Palabras clave",game.keywords),detailValue("Tipo IGDB",game.gameType),detailValue("Estado de publicación",game.gameStatus),detailLinks("Sitios web",game.websites),detailLinks("Vídeos",game.videos)].filter(Boolean).join("");
  const types=["Guía","Mapa","Secretos","Coleccionables","Vídeo","Wiki","Trucos","Otro"];
  const tabs=[["play","Partida","tab-personal"],["info","IGDB","tab-igdb"],["annexes","Anexos","tab-other"],["notes","Notas","tab-personal"],["xbox","Xbox","tab-xbox"]];
  $("#detail-content").innerHTML=
@@ -1141,6 +1139,22 @@ function rankingScore(game, mode) {
   if (mode === "releaseYear") return Number(game.releaseYear) || 0;
   return game.rating == null ? null : Number(game.rating);
 }
+function rankingIGDBValues(game,key) {
+  const values = {
+    franchise: asList(game.franchises).length ? game.franchises : [game.franchise],
+    collection: asList(game.collections).length ? game.collections : [game.gameSeries],
+    gameMode: game.gameModes,
+    theme: game.themes,
+    perspective: game.playerPerspectives,
+    supportedPlatform: game.platforms,
+    gameEngine: game.gameEngines,
+    keyword: game.keywords,
+    gameType: game.gameType,
+    gameStatus: game.gameStatus,
+    ageRating: asList(game.ageRatings).flatMap(item => typeof item === "string" ? [item] : [item?.label,item?.rating,item?.system].filter(Boolean))
+  };
+  return asList(values[key]).filter(Boolean);
+}
 function rankingMatchesFilters(game, filters = {}) {
   if (game.status === "wishlist") return false;
   if (filters.status && game.status !== filters.status) return false;
@@ -1151,10 +1165,15 @@ function rankingMatchesFilters(game, filters = {}) {
   if (filters.developer && normalizeCatalogText(game.developer) !== normalizeCatalogText(filters.developer)) return false;
   if (filters.publisher && normalizeCatalogText(game.publisher) !== normalizeCatalogText(filters.publisher)) return false;
   if (filters.difficulty && normalizeCatalogText(game.difficulty) !== normalizeCatalogText(filters.difficulty)) return false;
+  for (const key of ["franchise","collection","gameMode","theme","perspective","supportedPlatform","gameEngine","keyword","gameType","gameStatus","ageRating"]) {
+    if (filters[key] && !rankingIGDBValues(game,key).some(value => normalizeCatalogText(value) === normalizeCatalogText(filters[key]))) return false;
+  }
   const ranges = [
     [filters.ratingMin, filters.ratingMax, game.rating],
     [filters.hoursMin, filters.hoursMax, game.hours],
-    [filters.yearMin, filters.yearMax, game.releaseYear]
+    [filters.yearMin, filters.yearMax, game.releaseYear],
+    [filters.igdbRatingMin, filters.igdbRatingMax, game.igdbRating],
+    [filters.aggregatedRatingMin, filters.aggregatedRatingMax, game.aggregatedRating]
   ];
   for (const [minimum, maximum, raw] of ranges) {
     if (minimum === "" || minimum == null) { /* no lower bound */ }
@@ -1191,6 +1210,19 @@ function rankingsView() {
   const developerValues = valuesFor("developers", game => game.developer);
   const publisherValues = valuesFor("publishers", game => game.publisher);
   const difficultyValues = valuesFor("difficulties", game => game.difficulty);
+  const igdbFilterOptions = {
+    franchise: valuesFor("franchises", game => asList(game.franchises).length ? game.franchises : [game.franchise]),
+    collection: valuesFor("collections", game => asList(game.collections).length ? game.collections : [game.gameSeries]),
+    gameMode: valuesFor("gameModes", game => game.gameModes),
+    theme: valuesFor("themes", game => game.themes),
+    perspective: valuesFor("playerPerspectives", game => game.playerPerspectives),
+    supportedPlatform: valuesFor("supportedPlatforms", game => game.platforms),
+    gameEngine: valuesFor("gameEngines", game => game.gameEngines),
+    keyword: valuesFor("keywords", game => game.keywords),
+    gameType: valuesFor("gameTypes", game => game.gameType),
+    gameStatus: valuesFor("gameStatuses", game => game.gameStatus),
+    ageRating: valuesFor("ageRatings", game => asList(game.ageRatings).flatMap(item => typeof item === "string" ? [item] : [item?.label,item?.rating,item?.system].filter(Boolean)))
+  };
   const options = (values, selected = "") => values.map(value=>'<option value="'+esc(value)+'" '+(normalizeCatalogText(value)===normalizeCatalogText(selected)?"selected":"")+'>'+esc(value)+'</option>').join("");
   const statusOptions = catalogItems("statuses",true).map(item=>'<option value="'+esc(item.id)+'">'+esc(item.label)+'</option>').join("");
   const genreOptions = options(genreValues);
@@ -1203,7 +1235,7 @@ function rankingsView() {
   try { filtersCollapsed = localStorage.getItem("gt-ranking-filters-collapsed") === "true"; } catch {}
   let activeFilterTab = "general";
   try { activeFilterTab = localStorage.getItem("gt-ranking-filter-tab") || "general"; } catch {}
-  if (!["general","catalog","rating","other"].includes(activeFilterTab)) activeFilterTab = "general";
+  if (!["general","catalog","rating","other","igdb"].includes(activeFilterTab)) activeFilterTab = "general";
   const cards = rankings.map((ranking, rankingIndex) => {
     const entries = rankingEntries(ranking);
     const collapsed = ranking.collapsed === true;
@@ -1227,10 +1259,11 @@ function rankingsView() {
     '<div class="ranking-form-grid ranking-basic-fields"><label>Tipo<select id="ranking-mode"><option value="rating">Mejor valoración</option><option value="hours">Más horas jugadas</option><option value="releaseYear">Año de lanzamiento</option><option value="manual">Orden manual</option></select></label>'+
     '<label>Puestos<select id="ranking-limit"><option value="5">Top 5</option><option value="10">Top 10</option><option value="20">Top 20</option><option value="0">Todos</option></select></label></div>'+
     '<section class="ranking-filter-box"><button type="button" class="ranking-filter-toggle" data-ranking-filters-toggle aria-expanded="'+(!filtersCollapsed)+'" aria-controls="ranking-filters-body"><span><b>Filtros avanzados</b><small>Combina criterios para afinar tu clasificación</small></span><span class="ranking-filter-chevron" aria-hidden="true">'+(filtersCollapsed?'⌄':'⌃')+'</span></button>'+
-    '<div id="ranking-filters-body" '+(filtersCollapsed?'hidden':'')+'><div class="ranking-filter-tabs" role="tablist" aria-label="Tipos de filtros">'+tab("general","General")+tab("catalog","Catálogo")+tab("rating","Valoración y horas")+tab("other","Otros")+'</div>'+
+    '<div id="ranking-filters-body" '+(filtersCollapsed?'hidden':'')+'><div class="ranking-filter-tabs" role="tablist" aria-label="Tipos de filtros">'+tab("general","General")+tab("catalog","Catálogo")+tab("rating","Valoración y horas")+tab("igdb","IGDB")+tab("other","Otros")+'</div>'+
     panel("general",'<div class="ranking-form-grid"><label>Estado<select id="ranking-status"><option value="">Todos los estados</option>'+statusOptions+'</select></label><label>Plataforma jugada<select id="ranking-platform"><option value="">Todas las plataformas</option>'+platformOptions+'</select></label></div>')+
     panel("catalog",'<div class="ranking-form-grid"><label>Género<select id="ranking-genre"><option value="">Todos los géneros</option>'+genreOptions+'</select></label><label>Compañía<select id="ranking-company"><option value="">Todas</option>'+companyOptions+'</select></label><label>Desarrolladora<select id="ranking-developer"><option value="">Todas</option>'+developerOptions+'</select></label><label>Distribuidora<select id="ranking-publisher"><option value="">Todas</option>'+publisherOptions+'</select></label></div>')+
     panel("rating",'<div class="ranking-range-grid">'+range("rating","Valoración personal (0–10)",0,10,0.1)+range("hours","Horas jugadas",0,99999,0.5)+'</div>')+
+    panel("igdb",'<div class="ranking-form-grid">'+Object.entries({franchise:"Franquicia",collection:"Colección / serie",gameMode:"Modo de juego",theme:"Tema",perspective:"Perspectiva",supportedPlatform:"Plataforma compatible",gameEngine:"Motor",keyword:"Palabra clave",gameType:"Tipo de juego",gameStatus:"Estado IGDB",ageRating:"Clasificación por edades"}).map(([key,label])=>'<label>'+label+'<select id="ranking-'+key+'"><option value="">Todos</option>'+options(igdbFilterOptions[key])+'</select></label>').join("")+'</div><div class="ranking-range-grid">'+range("igdbRating","Nota IGDB (0–100)",0,100,0.1)+range("aggregatedRating","Nota crítica (0–100)",0,100,0.1)+'</div>')+
     panel("other",'<div class="ranking-form-grid"><label>Dificultad<select id="ranking-difficulty"><option value="">Cualquier dificultad</option>'+difficultyOptions+'</select></label></div>'+range("year","Año de lanzamiento",1970,2100,1))+
     '</div></section><button class="primary" type="submit">＋ Crear ranking</button></form></section>'+
     (cards ? '<div class="ranking-grid">'+cards+'</div>' : '<div class="empty"><b>Aún no tienes rankings</b>Crea uno arriba. Puedes empezar con uno automático o construir tu propio top manual.</div>');
@@ -2176,9 +2209,9 @@ document.addEventListener("click", async (event) => {
     const mode = $("#ranking-mode").value;
     if (!name) return showMessage("Escribe un nombre para el ranking.");
     const readRange = id => ({min:$("#ranking-"+id+"-min").value,max:$("#ranking-"+id+"-max").value});
-    const rating=readRange("rating"),hours=readRange("hours"),year=readRange("year");
-    for (const [label,range] of [["valoración",rating],["horas",hours],["año",year]]) if(range.min!==""&&range.max!==""&&Number(range.min)>Number(range.max)) return showMessage("El mínimo de "+label+" no puede superar al máximo.");
-    rankings.push({id:crypto.randomUUID(),name,mode,limit:Number($("#ranking-limit").value)||0,filters:{genre:$("#ranking-genre").value,platform:$("#ranking-platform").value,status:$("#ranking-status").value,company:$("#ranking-company").value,developer:$("#ranking-developer").value,publisher:$("#ranking-publisher").value,difficulty:$("#ranking-difficulty").value,ratingMin:rating.min,ratingMax:rating.max,hoursMin:hours.min,hoursMax:hours.max,yearMin:year.min,yearMax:year.max},gameIds:[]});
+    const rating=readRange("rating"),hours=readRange("hours"),year=readRange("year"),igdbRating=readRange("igdbRating"),aggregatedRating=readRange("aggregatedRating");
+    for (const [label,range] of [["valoración",rating],["horas",hours],["año",year],["nota IGDB",igdbRating],["nota crítica",aggregatedRating]]) if(range.min!==""&&range.max!==""&&Number(range.min)>Number(range.max)) return showMessage("El mínimo de "+label+" no puede superar al máximo.");
+    rankings.push({id:crypto.randomUUID(),name,mode,limit:Number($("#ranking-limit").value)||0,filters:{genre:$("#ranking-genre").value,platform:$("#ranking-platform").value,status:$("#ranking-status").value,company:$("#ranking-company").value,developer:$("#ranking-developer").value,publisher:$("#ranking-publisher").value,difficulty:$("#ranking-difficulty").value,franchise:$("#ranking-franchise").value,collection:$("#ranking-collection").value,gameMode:$("#ranking-gameMode").value,theme:$("#ranking-theme").value,perspective:$("#ranking-perspective").value,supportedPlatform:$("#ranking-supportedPlatform").value,gameEngine:$("#ranking-gameEngine").value,keyword:$("#ranking-keyword").value,gameType:$("#ranking-gameType").value,gameStatus:$("#ranking-gameStatus").value,ageRating:$("#ranking-ageRating").value,ratingMin:rating.min,ratingMax:rating.max,hoursMin:hours.min,hoursMax:hours.max,yearMin:year.min,yearMax:year.max,igdbRatingMin:igdbRating.min,igdbRatingMax:igdbRating.max,aggregatedRatingMin:aggregatedRating.min,aggregatedRatingMax:aggregatedRating.max},gameIds:[]});
     try { await saveSettings(); render(); showMessage("Ranking creado."); } catch(error) { rankings.pop(); showMessage("No se pudo guardar: "+error.message); }
     return;
   }
@@ -2386,6 +2419,33 @@ async function translateSummary(){
 }
 document.addEventListener("click",event=>{if(event.target.closest("#summary-translate"))translateSummary();});
 
+function renderStorylineTranslation(game){
+ const original=String(game.storyline||"").trim();if(!original)return detailValue("Argumento","");
+ const translated=game.storylineEs&&game.storylineTranslatedFrom===original?'<p class="detail-summary">'+esc(game.storylineEs)+'</p>':"";
+ return '<div class="detail-field detail-summary-block"><small>Argumento</small><p class="detail-summary">'+esc(original)+'</p><button type="button" class="secondary" id="detail-storyline-translate">'+(translated?"Mostrar traducción":"Traducir al español")+'</button><div id="detail-storyline-translation" hidden>'+translated+'</div></div>';
+}
+async function translateIGDBTextToSpanish(original){
+ const chunks=[];let remaining=original;
+ while(remaining.length){if(remaining.length<=400){chunks.push(remaining);break;}let cut=remaining.lastIndexOf(". ",400);if(cut<180)cut=remaining.lastIndexOf(" ",400);if(cut<1)cut=400;else if(remaining[cut]===".")cut+=1;chunks.push(remaining.slice(0,cut).trim());remaining=remaining.slice(cut).trim();}
+ const translated=[];
+ for(const chunk of chunks){const url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(chunk)+"&langpair=autodetect|es";const response=await fetch(url,{headers:{Accept:"application/json"}});if(!response.ok)throw new Error("Servicio no disponible ("+response.status+").");const data=await response.json();if(data.responseStatus!==200||!data.responseData?.translatedText)throw new Error(data.responseDetails||"No se pudo traducir.");translated.push(data.responseData.translatedText);}
+ return translated.join(" ");
+}
+async function translateDetailStoryline(){
+ const id=$("#detail-dialog").dataset.gameId,game=games.find(item=>item.id===id),button=$("#detail-storyline-translate"),output=$("#detail-storyline-translation");
+ if(!game||!button||!output)return;
+ const original=String(game.storyline||"").trim();
+ if(game.storylineEs&&game.storylineTranslatedFrom===original){output.hidden=false;button.textContent="Traducción disponible";return;}
+ if(!original)return showMessage("Este juego no tiene argumento para traducir.");
+ if(original.length>4500)return showMessage("El argumento supera el límite gratuito recomendado de 4.500 caracteres.");
+ const label=button.textContent;button.disabled=true;button.textContent="Traduciendo…";
+ try{
+  game.storylineEs=await translateIGDBTextToSpanish(original);game.storylineTranslatedFrom=original;
+  await save();
+  const translatedNode=document.createElement("p");translatedNode.className="detail-summary";translatedNode.textContent=game.storylineEs;output.replaceChildren(translatedNode);output.hidden=false;button.textContent="Traducción disponible";showMessage("Traducción del argumento guardada. El original se mantiene intacto.");
+ }catch(error){showMessage("No se pudo traducir el argumento: "+error.message+". El original se conserva.");button.textContent=label;}
+ finally{button.disabled=false;}
+}
 async function translateDetailSummary(){
  const id=$("#detail-dialog").dataset.gameId,game=games.find(item=>item.id===id),button=$("#detail-summary-translate"),output=$("#detail-summary-translation");
  if(!game||!button||!output)return;
@@ -2404,7 +2464,7 @@ async function translateDetailSummary(){
  }catch(error){showMessage("No se pudo traducir: "+error.message+". La sinopsis original se conserva.");button.textContent=label;}
  finally{button.disabled=false;}
 }
-$("#detail-content").addEventListener("click",event=>{if(event.target.closest("#detail-summary-translate"))translateDetailSummary();});
+$("#detail-content").addEventListener("click",event=>{if(event.target.closest("#detail-summary-translate"))translateDetailSummary();if(event.target.closest("#detail-storyline-translate"))translateDetailStoryline();});
 
 
 document.addEventListener("change", event => {
