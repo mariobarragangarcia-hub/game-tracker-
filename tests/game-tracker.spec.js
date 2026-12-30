@@ -3066,6 +3066,7 @@ test("importa, muestra y conserva relaciones IGDB, metadatos completos y galerí
   await expect(page.locator("#igdb-collections")).toHaveValue(JSON.stringify(fixture.results[0].collections));
   await expect(page.locator("#igdb-screenshots")).toHaveValue(/shot-1/);
   await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
 
   await page.locator('button[data-view="library"]').click();
   const gameCard = page.locator(".card", { hasText: fixture.results[0].title });
@@ -3089,6 +3090,7 @@ test("importa, muestra y conserva relaciones IGDB, metadatos completos y galerí
   await expect(page.locator("#igdb-websites")).toHaveValue(JSON.stringify(fixture.results[0].websites));
   await expect(page.locator("#igdb-videos")).toHaveValue(JSON.stringify(fixture.results[0].videos));
   await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
   await page.reload();
 
   await page.locator('button[data-view="library"]').click();
