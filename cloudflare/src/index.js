@@ -210,7 +210,7 @@ function buildIGDBQuery(query) {
     "involved_companies.developer,involved_companies.publisher,involved_companies.company.name,",
     "summary,storyline,rating,rating_count,aggregated_rating,aggregated_rating_count,total_rating,total_rating_count,",
     "franchises.name,collections.name,game_modes.name,themes.name,player_perspectives.name,",
-    "screenshots.url,screenshots.image_id,screenshots.width,screenshots.height,"
+    "screenshots.url,screenshots.image_id,screenshots.width,screenshots.height,",
     "age_ratings.organization.name,age_ratings.rating_category.name,age_ratings.synopsis,age_ratings.rating_cover_url,",
     "websites.url,websites.type.name,game_status.name,videos.name,videos.video_id,game_engines.name,keywords.name,game_type.name;",
     `search "${safeQuery}";`,
