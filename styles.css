@@ -662,7 +662,7 @@
 
 
 /* Cabecera de rankings en móvil: título y controles en filas independientes */
-@media(max-width:520px){
+@media(max-width:900px){
   .ranking-head{
     display:grid;
     grid-template-columns:minmax(0,1fr);
