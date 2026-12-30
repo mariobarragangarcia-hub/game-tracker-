@@ -205,7 +205,7 @@ export function matchGamePassGames(games, products) {
     const match = byTitle.get(normalizeGamePassTitle(game?.title));
     return {
       id: String(game?.id ?? ""),
-      included: Boolean(match),
+      included: Boolean(match?.platforms.has("console")),
       platforms: match ? [...match.platforms].sort() : [],
       productIds: match ? [...match.productIds].sort() : []
     };
