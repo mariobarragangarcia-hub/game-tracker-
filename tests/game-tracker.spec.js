@@ -1905,14 +1905,15 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const sections = page.locator("#admin-sections > [data-admin-section]");
-  await expect(sections).toHaveCount(11);
-  await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "bulk-update");
-  await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "import-export");
-  await expect(sections.nth(2)).toHaveAttribute("data-admin-section", "maintenance");
-  await expect(sections.nth(3)).toHaveAttribute("data-admin-section", "duplicates");
-  await expect(sections.nth(4)).toHaveAttribute("data-admin-section", "catalog-diagnostics");
-  await expect(sections.nth(5)).toHaveAttribute("data-admin-section", "platforms");
-  await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "statuses");
+  await expect(sections).toHaveCount(12);
+  await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "gamepass-sync");
+  await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "bulk-update");
+  await expect(sections.nth(2)).toHaveAttribute("data-admin-section", "import-export");
+  await expect(sections.nth(3)).toHaveAttribute("data-admin-section", "maintenance");
+  await expect(sections.nth(4)).toHaveAttribute("data-admin-section", "duplicates");
+  await expect(sections.nth(5)).toHaveAttribute("data-admin-section", "catalog-diagnostics");
+  await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "platforms");
+  await expect(sections.nth(7)).toHaveAttribute("data-admin-section", "statuses");
 
   // Los controles táctiles están integrados en la cabecera y siguen visibles con el acordeón cerrado.
   const bulkSection = page.locator('#admin-sections > [data-admin-section="bulk-update"]');
@@ -1929,22 +1930,23 @@ test("todos los bloques de Administración se pueden mover y el orden persiste",
   await expect(statusHeader.locator("[data-admin-move]")).toHaveCount(2);
   await expect(statusHeader.locator('[data-admin-move="down"]')).toBeVisible();
   await statusSection.locator('[data-admin-move="down"]').click();
-  await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "genres");
-  await expect(sections.nth(7)).toHaveAttribute("data-admin-section", "statuses");
+  await expect(sections.nth(7)).toHaveAttribute("data-admin-section", "genres");
+  await expect(sections.nth(8)).toHaveAttribute("data-admin-section", "statuses");
 
   // También se pueden mover los bloques no pertenecientes a catálogos.
-  await sections.nth(0).locator('[data-admin-move="down"]').click();
-  await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "import-export");
-  await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "bulk-update");
+  await bulkSection.locator('[data-admin-move="down"]').click();
+  await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "import-export");
+  await expect(sections.nth(2)).toHaveAttribute("data-admin-section", "bulk-update");
 
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
   const reloaded = page.locator("#admin-sections > [data-admin-section]");
-  await expect(reloaded).toHaveCount(11);
-  await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "import-export");
-  await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "bulk-update");
-  await expect(reloaded.nth(6)).toHaveAttribute("data-admin-section", "genres");
-  await expect(reloaded.nth(7)).toHaveAttribute("data-admin-section", "statuses");
+  await expect(reloaded).toHaveCount(12);
+  await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "gamepass-sync");
+  await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "import-export");
+  await expect(reloaded.nth(2)).toHaveAttribute("data-admin-section", "bulk-update");
+  await expect(reloaded.nth(7)).toHaveAttribute("data-admin-section", "genres");
+  await expect(reloaded.nth(8)).toHaveAttribute("data-admin-section", "statuses");
 });
 
 test("Partida aparece como primera pestaña y se abre por defecto", async ({ page }) => {
