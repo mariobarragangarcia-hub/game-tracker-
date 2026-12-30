@@ -3364,3 +3364,75 @@ test("el resumen muestra portadas más altas y completas que la biblioteca", asy
   const libraryCoverHeight = await libraryCard.locator(".cover").evaluate(element => element.getBoundingClientRect().height);
   expect(libraryCoverHeight).toBeLessThan(summaryCover.height);
 });
+
+
+test("los rankings externos ordenan y muestran como nota principal su propio criterio", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      const store = tx.objectStore("games");
+      store.put({
+        id: "ranking-critic-leader", title: "Líder crítica", status: "completed",
+        genres: ["Ranking Test"], rating: 6, igdbRating: 75, aggregatedRating: 95
+      });
+      store.put({
+        id: "ranking-igdb-leader", title: "Líder IGDB", status: "completed",
+        genres: ["Ranking Test"], rating: 10, igdbRating: 99, aggregatedRating: 80
+      });
+      store.put({
+        id: "ranking-no-external-score", title: "Sin nota externa", status: "completed",
+        genres: ["Ranking Test"], rating: 9.9
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="rankings"]').click();
+
+  await page.locator("#ranking-name").fill("Ranking por crítica");
+  await page.locator("#ranking-mode").selectOption("aggregatedRating");
+  await page.getByRole("tab", { name: "Catálogo" }).click();
+  await page.locator("#ranking-genre").selectOption("Ranking Test");
+  await page.locator("#ranking-limit").selectOption("0");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+
+  const criticRanking = page.locator(".ranking-card", { hasText: "Ranking por crítica" });
+  await expect(criticRanking.locator(".ranking-head small")).toContainText("Nota crítica");
+  await expect(criticRanking.locator(".ranking-row").first()).toHaveAttribute("data-ranking-game", "ranking-critic-leader");
+  await expect(criticRanking.locator(".ranking-row").first().locator(".ranking-score")).toHaveText("95.0/100");
+  await expect(criticRanking.locator('[data-ranking-game="ranking-no-external-score"]')).toHaveCount(0);
+  await expect(criticRanking.locator('[data-ranking-score-source="igdb"]')).toHaveCount(2);
+  await expect(criticRanking.locator('[data-ranking-score-source="critica"]')).toHaveCount(0);
+
+  await page.locator("#ranking-name").fill("Ranking por IGDB");
+  await page.locator("#ranking-mode").selectOption("igdbRating");
+  await page.locator("#ranking-genre").selectOption("Ranking Test");
+  await page.locator("#ranking-limit").selectOption("0");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+
+  const igdbRanking = page.locator(".ranking-card", { hasText: "Ranking por IGDB" });
+  await expect(igdbRanking.locator(".ranking-head small")).toContainText("Nota IGDB");
+  await expect(igdbRanking.locator(".ranking-row").first()).toHaveAttribute("data-ranking-game", "ranking-igdb-leader");
+  await expect(igdbRanking.locator(".ranking-row").first().locator(".ranking-score")).toHaveText("99.0/100");
+  await expect(igdbRanking.locator('[data-ranking-game="ranking-no-external-score"]')).toHaveCount(0);
+  await expect(igdbRanking.locator('[data-ranking-score-source="critica"]')).toHaveCount(2);
+  await expect(igdbRanking.locator('[data-ranking-score-source="igdb"]')).toHaveCount(0);
+
+  await page.locator("#ranking-name").fill("Ranking personal");
+  await page.locator("#ranking-mode").selectOption("rating");
+  await page.locator("#ranking-genre").selectOption("Ranking Test");
+  await page.locator("#ranking-limit").selectOption("0");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+
+  const personalRanking = page.locator(".ranking-card", { hasText: "Ranking personal" });
+  await expect(personalRanking.locator(".ranking-row").first()).toHaveAttribute("data-ranking-game", "ranking-igdb-leader");
+  await expect(personalRanking.locator(".ranking-row").first().locator(".ranking-score")).toHaveText("10.0/10");
+});
