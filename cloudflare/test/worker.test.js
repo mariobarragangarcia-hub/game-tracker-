@@ -172,16 +172,76 @@ test("consulta IGDB, reintenta una respuesta 401 y devuelve el contrato completo
   }
 });
 
-test("oculta detalles internos cuando Twitch o IGDB devuelve un error", async () => {
+test("registra fase y estado HTTP de IGDB sin filtrar respuestas internas", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response("private upstream detail", { status: 500 });
+  const originalConsoleError = console.error;
+  const logs = [];
+  globalThis.fetch = async () => new Response("private upstream detail", { status: 429 });
+  console.error = (...args) => logs.push(args);
   try {
     const response = await worker.fetch(request("/search?q=Test%20Game"), env);
     const body = await response.json();
     assert.equal(response.status, 502);
     assert.equal(body.error, "No se pudo consultar IGDB. Inténtalo de nuevo más tarde.");
     assert.equal(JSON.stringify(body).includes("private upstream detail"), false);
+    assert.equal(logs.length, 1);
+    assert.equal(logs[0][0], "IGDB upstream request failed");
+    assert.deepEqual(logs[0][1], { stage: "igdb_http", status: 429 });
+    assert.equal(JSON.stringify(logs).includes(env.TWITCH_CLIENT_SECRET), false);
+    assert.equal(JSON.stringify(logs).includes("Test Game"), false);
   } finally {
     globalThis.fetch = originalFetch;
+    console.error = originalConsoleError;
+  }
+});
+
+test("distingue un fallo HTTP de autenticación Twitch tras un 401 de IGDB", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalConsoleError = console.error;
+  const logs = [];
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url.includes("/v4/games")) return new Response("unauthorized", { status: 401 });
+    if (url.includes("oauth2/token")) return new Response("private twitch detail", { status: 503 });
+    throw new Error("Unexpected upstream request");
+  };
+  console.error = (...args) => logs.push(args);
+  try {
+    const response = await worker.fetch(request("/search?q=Diagnostic"), env);
+    const body = await response.json();
+    assert.equal(response.status, 502);
+    assert.equal(body.error, "No se pudo consultar IGDB. Inténtalo de nuevo más tarde.");
+    assert.deepEqual(logs[0], ["IGDB upstream request failed", { stage: "twitch_http", status: 503 }]);
+    assert.equal(JSON.stringify(logs).includes(env.TWITCH_CLIENT_SECRET), false);
+    assert.equal(JSON.stringify(logs).includes("private twitch detail"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalConsoleError;
+  }
+});
+
+test("clasifica los fallos de red de IGDB sin registrar mensajes de excepción", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalConsoleError = console.error;
+  const logs = [];
+  globalThis.fetch = async input => {
+    if (String(input).includes("oauth2/token")) {
+      return new Response(JSON.stringify({ access_token: "diagnostic-token", expires_in: 3600 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    throw new Error("private network detail");
+  };
+  console.error = (...args) => logs.push(args);
+  try {
+    const response = await worker.fetch(request("/search?q=Network"), env);
+    assert.equal(response.status, 502);
+    assert.deepEqual(logs[0], ["IGDB upstream request failed", { stage: "igdb_network", status: null }]);
+    assert.equal(JSON.stringify(logs).includes("private network detail"), false);
+    assert.equal(JSON.stringify(logs).includes(env.TWITCH_CLIENT_SECRET), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalConsoleError;
   }
 });
