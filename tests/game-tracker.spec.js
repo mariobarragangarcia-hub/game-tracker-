@@ -3155,3 +3155,117 @@ test("importa, muestra y conserva relaciones IGDB, metadatos completos y galerí
   await expect(page.locator("[data-detail-panel=info]")).toContainText("Violencia fantástica");
   await expect(page.locator("[data-detail-panel=info]")).toContainText("Web oficial");
 });
+
+
+test("las tarjetas muestran solo género y compañía; argumento IGDB se traduce sin perder el original", async ({ page }) => {
+  await page.route("https://api.mymemory.translated.net/**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ responseStatus: 200, responseData: { translatedText: "Una historia original traducida." } })
+  }));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").put({
+        id: "igdb-card-translation", title: "Juego de prueba IGDB", status: "completed",
+        genres: ["Metroidvania"], platform: "Xbox Series S", company: "Estudio de prueba",
+        companies: ["Estudio de prueba"], developer: "Desarrolladora que no debe aparecer",
+        publisher: "Distribuidora que no debe aparecer", rating: 9.5, hours: 10,
+        igdbId: 999001, storyline: "An original storyline for translation."
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  const card = page.locator('[data-game-card="igdb-card-translation"]');
+  await expect(card.locator(".meta")).toHaveText("Metroidvania · Estudio de prueba");
+  await expect(card.locator(".meta")).not.toContainText("Xbox Series S");
+  await expect(card.locator(".meta")).not.toContainText("Distribuidora");
+
+  await card.click();
+  await page.locator('[data-detail-tab="info"]').click();
+  await page.locator("#detail-content .detail-extra summary").click();
+  await page.getByRole("button", { name: "Traducir al español" }).last().click();
+  await expect(page.locator("#detail-storyline-translation")).toContainText("Una historia original traducida.");
+  await expect(page.locator("#detail-content")).toContainText("An original storyline for translation.");
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const game = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").get("igdb-card-translation");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return { original: game.storyline, translated: game.storylineEs, translatedFrom: game.storylineTranslatedFrom };
+  });
+  expect(saved).toEqual({
+    original: "An original storyline for translation.",
+    translated: "Una historia original traducida.",
+    translatedFrom: "An original storyline for translation."
+  });
+});
+
+test("los rankings permiten combinar filtros IGDB y rangos de notas externas", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").put({
+        id: "igdb-ranking-target", title: "Objetivo filtros IGDB", status: "completed",
+        genres: ["Metroidvania"], platform: "Xbox Series S", rating: 9.5, hours: 12,
+        releaseYear: 2024, igdbId: 999002, company: "Estudio IGDB", companies: ["Estudio IGDB"],
+        developer: "Dev IGDB", publisher: "Publisher IGDB", franchise: "Saga de prueba",
+        franchises: ["Saga de prueba"], collections: ["Colección de prueba"],
+        gameModes: ["Un jugador"], themes: ["Fantasía"], playerPerspectives: ["Lateral"],
+        platforms: ["PC"], gameEngines: ["Unity"], keywords: ["metroidvania"],
+        gameType: "Main Game", gameStatus: "Released",
+        ageRatings: [{ label: "PEGI: 12", system: "PEGI", rating: "12" }],
+        igdbRating: 85, aggregatedRating: 90
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="rankings"]').click();
+  await page.locator("#ranking-name").fill("Ranking filtrado por IGDB");
+  await page.getByRole("tab", { name: "IGDB" }).click();
+  await page.locator("#ranking-franchise").selectOption("Saga de prueba");
+  await page.locator("#ranking-collection").selectOption("Colección de prueba");
+  await page.locator("#ranking-gameMode").selectOption("Un jugador");
+  await page.locator("#ranking-theme").selectOption("Fantasía");
+  await page.locator("#ranking-perspective").selectOption("Lateral");
+  await page.locator("#ranking-supportedPlatform").selectOption("PC");
+  await page.locator("#ranking-gameEngine").selectOption("Unity");
+  await page.locator("#ranking-keyword").selectOption("metroidvania");
+  await page.locator("#ranking-gameType").selectOption("Main Game");
+  await page.locator("#ranking-gameStatus").selectOption("Released");
+  await page.locator("#ranking-ageRating").selectOption("PEGI: 12");
+  await page.locator("#ranking-igdbRating-min").fill("80");
+  await page.locator("#ranking-igdbRating-max").fill("90");
+  await page.locator("#ranking-aggregatedRating-min").fill("85");
+  await page.locator("#ranking-aggregatedRating-max").fill("95");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+  const ranking = page.locator(".ranking-card", { hasText: "Ranking filtrado por IGDB" });
+  await expect(ranking).toBeVisible();
+  await expect(ranking.locator('[data-ranking-game="igdb-ranking-target"]')).toBeVisible();
+});
