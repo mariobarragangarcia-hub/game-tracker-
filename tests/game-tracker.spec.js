@@ -686,7 +686,7 @@ test("la actualización masiva de Game Pass marca solo coincidencias exactas y p
  await page.locator("#detail-close").click();
  await page.locator('[data-library-gamepass="included"]').click();
  await expect(page.locator("#list .game-card")).toHaveCount(1);
- await expect(page.locator("#list .game-card")).toContainText("Hollow Knight");
+ await expect(page.locator('#list .game-card[data-game-card="hollow-knight"]')).toBeVisible();
 });
 
 test("un fallo del catálogo Game Pass conserva la biblioteca sin cambios",async({page})=>{
