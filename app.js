@@ -133,16 +133,15 @@ const LIBRARY_FILTERS_KEY = "gt-library-filters";
 function readLibraryFilters() {
   try {
     const saved = JSON.parse(localStorage.getItem(LIBRARY_FILTERS_KEY) || "{}");
-    return {
-      status: typeof saved.status === "string" ? saved.status : "",
-      gamePass: typeof saved.gamePass === "string" ? saved.gamePass : "",
-      stats: saved.stats && typeof saved.stats.type === "string" && typeof saved.stats.value === "string" ? saved.stats : null
-    };
-  } catch { return { status: "", gamePass: "" }; }
+    return { status: typeof saved.status === "string" ? saved.status : "", gamePass: saved.gamePass === "included" ? "included" : "", stats: saved.stats && typeof saved.stats.type === "string" && typeof saved.stats.value === "string" ? saved.stats : null, advanced: saved.advanced && typeof saved.advanced === "object" ? saved.advanced : {}, collapsed: saved.collapsed === true, activeTab: typeof saved.activeTab === "string" ? saved.activeTab : "general" };
+  } catch { return { status: "", gamePass: "", stats: null, advanced: {}, collapsed: false, activeTab: "general" }; }
 }
 let libraryFilters = readLibraryFilters();
 function saveLibraryFilters() {
-  libraryFilters = { ...libraryFilters, status: $("#filter")?.value || "", gamePass: $("#gamepass-filter")?.value || "" };
+  const advanced = {};
+  document.querySelectorAll("[data-library-advanced-filter]").forEach(field => { if (field.value !== "") advanced[field.dataset.libraryAdvancedFilter] = field.value; });
+  document.querySelectorAll("[data-library-advanced-range]").forEach(field => { if (field.value !== "") advanced[field.dataset.libraryAdvancedRange] = field.value; });
+  libraryFilters = { ...libraryFilters, status: $("#filter")?.value || "", gamePass: $("#gamepass-filter")?.value === "included" ? "included" : "", advanced };
   try { localStorage.setItem(LIBRARY_FILTERS_KEY, JSON.stringify(libraryFilters)); }
   catch (error) { console.warn("No se pudieron recordar los filtros de biblioteca.", error); }
 }
@@ -454,11 +453,6 @@ function esc(value) {
 }
 
 const statusIcons = { untracked:"🎮", backlog:"📋", wishlist:"⭐", queued:"⏳", playing:"🕹️", paused:"⏸️", completed:"🏆", dropped:"🚫" };
-const gamePassLabels = { included:"Incluido actualmente", "not-included":"No incluido", "coming-soon":"Próximamente", removed:"Retirado", unchecked:"Sin comprobar" };
-function gamePassStatus(game){
- if(typeof game?.gamePassCatalogIncluded==="boolean")return game.gamePassCatalogIncluded?"included":"not-included";
- return "unchecked";
-}
 function gamePassBadge(game){
  if(game?.gamePassCatalogIncluded!==true)return "";
  return '<span class="gamepass-badge gp-included" title="Disponible actualmente en Xbox Game Pass">Game Pass included</span>';
@@ -537,21 +531,36 @@ function sortLibraryGames(items, sort) {
   return copy.sort(byTitle);
 }
 
+function libraryFilterValues(getter) { return [...new Set(games.flatMap(game=>asList(getter(game)).map(value=>String(value??"").trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,"es",{sensitivity:"base",numeric:true})); }
+function libraryAdvancedFiltersMarkup() {
+ const selected=libraryFilters.advanced||{}, defs=[
+  ["genre","Género",game=>game.genres],["platform","Plataforma jugada",game=>game.platform],["company","Compañía",game=>asList(game.companies).length?game.companies:game.company],["developer","Desarrolladora",game=>game.developer],["publisher","Distribuidora",game=>game.publisher],["difficulty","Dificultad",game=>game.difficulty],
+  ["franchise","Franquicia",game=>asList(game.franchises).length?game.franchises:game.franchise],["collection","Colección / serie",game=>asList(game.collections).length?game.collections:game.gameSeries],["gameMode","Modo de juego",game=>game.gameModes],["theme","Tema",game=>game.themes],["perspective","Perspectiva",game=>game.playerPerspectives],["supportedPlatform","Plataforma compatible",game=>game.platforms],["gameEngine","Motor",game=>game.gameEngines],["keyword","Palabra clave",game=>game.keywords],["gameType","Tipo de juego IGDB",game=>game.gameType],["gameStatus","Estado IGDB",game=>game.gameStatus],["ageRating","Clasificación por edades",game=>asList(game.ageRatings).flatMap(item=>typeof item==="string"?[item]:[item?.label,item?.rating,item?.system].filter(Boolean))]
+ ];
+ const select=(key,label)=>'<label>'+label+'<select data-library-advanced-filter="'+key+'"><option value="">Todos</option>'+libraryFilterValues(defs.find(item=>item[0]===key)[2]).map(value=>'<option value="'+esc(value)+'" '+(normalizeCatalogText(selected[key])===normalizeCatalogText(value)?"selected":"")+'>'+esc(value)+'</option>').join("")+'</select></label>';
+ const range=(key,label,min,max,step)=>'<label>'+label+'<input type="number" data-library-advanced-range="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+esc(selected[key]||"")+'" placeholder="Sin límite"></label>';
+ const tab=(id,label)=>'<button type="button" class="ranking-filter-tab '+((libraryFilters.activeTab||"general")===id?"active":"")+'" data-library-filter-tab="'+id+'" role="tab" aria-selected="'+((libraryFilters.activeTab||"general")===id)+'">'+label+'</button>';
+ const panel=(id,content)=>'<div class="ranking-filter-panel" data-library-filter-panel="'+id+'" role="tabpanel" '+((libraryFilters.activeTab||"general")===id?"":"hidden")+'>'+content+'</div>';
+ return '<section class="ranking-filter-box library-advanced-filter-box"><button type="button" class="ranking-filter-toggle" data-library-filters-toggle aria-expanded="'+(libraryFilters.collapsed!==true)+'" aria-controls="library-filters-body"><span><b>Filtros avanzados</b><small>Combina criterios como en Rankings</small></span><span class="ranking-filter-chevron" aria-hidden="true">'+(libraryFilters.collapsed===true?"⌄":"⌃")+'</span></button><div id="library-filters-body" '+(libraryFilters.collapsed===true?"hidden":"")+'><div class="ranking-filter-tabs" role="tablist" aria-label="Tipos de filtros de biblioteca">'+tab("general","General")+tab("catalog","Catálogo")+tab("rating","Valoración y horas")+tab("igdb","IGDB")+tab("other","Otros")+'</div>'+
+ panel("general",'<div class="ranking-form-grid">'+select("platform","Plataforma jugada")+'</div>')+
+ panel("catalog",'<div class="ranking-form-grid">'+["genre","company","developer","publisher","difficulty"].map(key=>select(key,defs.find(item=>item[0]===key)[1])).join("")+'</div>')+
+ panel("rating",'<div class="ranking-range-grid">'+range("ratingMin","Valoración mínima",0,10,0.1)+range("ratingMax","Valoración máxima",0,10,0.1)+range("hoursMin","Horas mínimas",0,99999,0.5)+range("hoursMax","Horas máximas",0,99999,0.5)+'</div>')+
+ panel("igdb",'<div class="ranking-form-grid">'+["franchise","collection","gameMode","theme","perspective","supportedPlatform","gameEngine","keyword","gameType","gameStatus","ageRating"].map(key=>select(key,defs.find(item=>item[0]===key)[1])).join("")+'</div><div class="ranking-range-grid">'+range("igdbRatingMin","Nota IGDB mínima",0,100,0.1)+range("igdbRatingMax","Nota IGDB máxima",0,100,0.1)+range("aggregatedRatingMin","Nota crítica mínima",0,100,0.1)+range("aggregatedRatingMax","Nota crítica máxima",0,100,0.1)+'</div>')+
+ panel("other",'<div class="ranking-range-grid">'+range("yearMin","Año desde",1950,2100,1)+range("yearMax","Año hasta",1950,2100,1)+'</div>')+'</div></section>';
+}
+function matchesLibraryAdvancedFilters(game,filters={}) {
+ const values={genre:game.genres,platform:[game.platform],company:asList(game.companies).length?game.companies:[game.company],developer:[game.developer],publisher:[game.publisher],difficulty:[game.difficulty],franchise:asList(game.franchises).length?game.franchises:[game.franchise],collection:asList(game.collections).length?game.collections:[game.gameSeries],gameMode:game.gameModes,theme:game.themes,perspective:game.playerPerspectives,supportedPlatform:game.platforms,gameEngine:game.gameEngines,keyword:game.keywords,gameType:[game.gameType],gameStatus:[game.gameStatus],ageRating:asList(game.ageRatings).flatMap(item=>typeof item==="string"?[item]:[item?.label,item?.rating,item?.system].filter(Boolean))};
+ for(const [key,raw] of Object.entries(values))if(filters[key]&&!asList(raw).some(value=>normalizeCatalogText(value)===normalizeCatalogText(filters[key])))return false;
+ for(const [minKey,maxKey,raw] of [["ratingMin","ratingMax",game.rating],["hoursMin","hoursMax",game.hours],["yearMin","yearMax",game.releaseYear||String(game.releaseDate||"").slice(0,4)],["igdbRatingMin","igdbRatingMax",game.igdbRating],["aggregatedRatingMin","aggregatedRatingMax",game.aggregatedRating]]){const min=filters[minKey]==null||filters[minKey]===""?null:Number(filters[minKey]),max=filters[maxKey]==null||filters[maxKey]===""?null:Number(filters[maxKey]);if(min===null&&max===null)continue;const value=raw==null||raw===""?null:Number(raw);if(value===null||!Number.isFinite(value)||(min!==null&&value<min)||(max!==null&&value>max))return false;}
+ return true;
+}
 function library() {
-  const statusValue=libraryFilters.status,gamePassValue=libraryFilters.gamePass,statsFilter=libraryFilters.stats;
-  const statusButtons='<div class="filter-group" role="group" aria-label="Filtrar por estado"><span class="filter-caption">Estado</span><div class="filter-chips">'+
-    '<button type="button" class="filter-chip" data-library-status="" aria-pressed="'+(!statusValue)+'">Todos</button>'+
-    Object.keys(names).map(key=>'<button type="button" class="filter-chip" data-library-status="'+esc(key)+'" aria-pressed="'+(statusValue===key)+'">'+esc(names[key])+'</button>').join("")+'</div></div>';
-  const gamePassButtons='<div class="filter-group" role="group" aria-label="Filtrar por Game Pass"><span class="filter-caption">Game Pass</span><div class="filter-chips">'+
-    '<button type="button" class="filter-chip" data-library-gamepass="" aria-pressed="'+(!gamePassValue)+'">Todos</button>'+
-    Object.entries(gamePassLabels).map(([key,label])=>'<button type="button" class="filter-chip" data-library-gamepass="'+key+'" aria-pressed="'+(gamePassValue===key)+'">'+esc(label)+'</button>').join("")+'</div></div>';
-  const filtered=sortLibraryGames(games.filter(game=>(!statusValue||game.status===statusValue)&&(!gamePassValue||gamePassStatus(game)===gamePassValue)&&matchesStatsFilter(game,statsFilter)),"title");
-  const activeFilter=statsFilter?'<div class="active-stat-filter"><span>Filtro estadístico: <b>'+esc(statFilterLabel(statsFilter))+'</b></span><button type="button" class="small" data-clear-stats-filter>Quitar filtro</button></div>':"";
-  return '<div class="library-tools"><div class="toolbar"><input id="search" placeholder="Buscar título, género, plataforma o estudio..." aria-label="Buscar en la biblioteca" autocomplete="off">'+
-    '<select id="filter" aria-label="Estado seleccionado" hidden><option value="">Todos los estados</option>'+Object.keys(names).map(key=>'<option value="'+esc(key)+'" '+(statusValue===key?'selected':'')+'>'+esc(names[key])+'</option>').join("")+'</select>'+
-    '<select id="gamepass-filter" aria-label="Game Pass seleccionado" hidden><option value="">Todos los estados de Game Pass</option>'+Object.entries(gamePassLabels).map(([key,label])=>'<option value="'+key+'" '+(gamePassValue===key?'selected':'')+'>'+esc(label)+'</option>').join("")+'</select>'+
-    '<select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option><option value="title-desc">Título Z–A</option><option value="rating">Mejor valoración</option><option value="hours">Más horas jugadas</option><option value="progress">Mayor progreso</option><option value="updated">Actualizados recientemente</option></select></div>'+statusButtons+gamePassButtons+'</div>'+activeFilter+
-    '<p class="muted-note" id="library-result-count">'+filtered.length+' juegos encontrados</p><div id="list" class="grid">'+filtered.map(card).join("")+'</div>';
+ const statusValue=libraryFilters.status,gamePassValue=libraryFilters.gamePass,statsFilter=libraryFilters.stats;
+ const statusButtons='<div class="filter-group" role="group" aria-label="Filtrar por estado"><span class="filter-caption">Estado</span><div class="filter-chips"><button type="button" class="filter-chip" data-library-status="" aria-pressed="'+(!statusValue)+'">Todos</button>'+Object.keys(names).map(key=>'<button type="button" class="filter-chip" data-library-status="'+esc(key)+'" aria-pressed="'+(statusValue===key)+'">'+esc(names[key])+'</button>').join("")+'</div></div>';
+ const gamePassButtons='<div class="filter-group" role="group" aria-label="Filtrar por disponibilidad en Game Pass"><span class="filter-caption">Xbox Game Pass</span><div class="filter-chips"><button type="button" class="filter-chip" data-library-gamepass="" aria-pressed="'+(!gamePassValue)+'">Todos</button><button type="button" class="filter-chip" data-library-gamepass="included" aria-pressed="'+(gamePassValue==="included")+'">Game Pass included</button></div></div>';
+ const filtered=sortLibraryGames(games.filter(game=>(!statusValue||game.status===statusValue)&&(!gamePassValue||game.gamePassCatalogIncluded===true)&&matchesStatsFilter(game,statsFilter)&&matchesLibraryAdvancedFilters(game,libraryFilters.advanced||{})),"title");
+ const activeFilter=statsFilter?'<div class="active-stat-filter"><span>Filtro estadístico: <b>'+esc(statFilterLabel(statsFilter))+'</b></span><button type="button" class="small" data-clear-stats-filter>Quitar filtro</button></div>':"";
+ return '<div class="library-tools"><div class="toolbar"><input id="search" placeholder="Buscar título, género, plataforma o estudio..." aria-label="Buscar en la biblioteca" autocomplete="off"><select id="filter" aria-label="Estado seleccionado" hidden><option value="">Todos los estados</option>'+Object.keys(names).map(key=>'<option value="'+esc(key)+'" '+(statusValue===key?'selected':'')+'>'+esc(names[key])+'</option>').join("")+'</select><select id="gamepass-filter" aria-label="Game Pass incluido" hidden><option value="">Todos</option><option value="included" '+(gamePassValue==="included"?"selected":"")+'>Game Pass included</option></select><select id="sort" aria-label="Ordenar juegos"><option value="title">Título A–Z</option><option value="title-desc">Título Z–A</option><option value="rating">Mejor valoración</option><option value="hours">Más horas jugadas</option><option value="progress">Mayor progreso</option><option value="updated">Actualizados recientemente</option></select></div>'+statusButtons+gamePassButtons+libraryAdvancedFiltersMarkup()+'</div>'+activeFilter+'<p class="muted-note" id="library-result-count">'+filtered.length+' juegos encontrados</p><div id="list" class="grid">'+filtered.map(card).join("")+'</div>';
 }
 
 const STATS_PANEL_ORDER_KEY="gt-stat-panel-order";
@@ -854,7 +863,7 @@ function showGameDetails(id,tab){
  '<nav class="detail-tabs">'+tabs.map(([k,l,c])=>'<button type="button" class="detail-tab '+c+' '+(active===k?'active':'')+'" data-detail-tab="'+k+'">'+l+'</button>').join("")+'</nav>'+
  '<section class="detail-panel '+(active==="info"?"active":"")+'" data-detail-panel="info">'+(game.cover?'<img class="detail-cover" src="'+esc(game.cover)+'" alt="Portada de '+esc(game.title)+'">':"")+renderScreenshotGallery(game.screenshots,game.title)+(game.summary?'<div class="detail-summary-block"><p class="detail-summary">'+esc(game.summary)+'</p><button type="button" class="secondary" id="detail-summary-translate">'+(game.summaryEs?"Mostrar traducción":"Traducir al español")+'</button><div id="detail-summary-translation" hidden>'+(game.summaryEs?'<p class="detail-summary">'+esc(game.summaryEs)+'</p>':'')+'</div></div>':'<p class="muted-note">Añade una sinopsis para completar la ficha.</p>')+'<div class="detail-fields">'+(igdbFields||'<p class="muted-note">Sin información IGDB disponible.</p>')+'</div>'+(extendedFields?'<details class="detail-extra"><summary>Más datos de IGDB</summary><div class="detail-fields">'+extendedFields+'</div></details>':"")+'</section>'+
  '<section class="detail-panel '+(active==="play"?"active":"")+'" data-detail-panel="play"><div class="detail-section"><div class="progress-label"><h3>Progreso de la partida</h3><b id="detail-progress-value">'+(game.progress==null?"Sin registrar":progress+"%")+'</b></div><input id="detail-progress" class="progress-slider" type="range" min="0" max="100" step="1" value="'+progress+'" aria-label="Porcentaje de progreso"><div class="progress-scale"><span>0%</span><span>100%</span></div><div class="progress-track progress-large"><span id="detail-progress-fill" style="width:'+progress+'%"></span></div></div><div class="detail-fields">'+[detailValue("Plataforma jugada",game.platform||"Sin especificar","platform"),detailValue("Estado",names[game.status],"status"),detailValue("Dificultad",game.difficulty,"difficulty"),detailRatingControl(game),detailHoursControl(game),detailValue("Inicio",game.startedAt,"startedAt"),detailValue("Finalización",game.completedAt,"completedAt")].filter(Boolean).join("")+'</div></section>'+
- '<section class="detail-panel '+(active==="xbox"?"active":"")+'" data-detail-panel="xbox"><section class="detail-section xbox-profile-section"><h3>Xbox</h3><p class="muted-note">La conexión con tu perfil Xbox todavía no está disponible. Esta sección queda preparada para mostrar datos reales de tu cuenta cuando exista una integración.</p><div class="xbox-placeholder">Todavía no hay datos de Xbox para este juego.</div></section></section>'+
+ '<section class="detail-panel '+(active==="xbox"?"active":"")+'" data-detail-panel="xbox">'+(game.gamePassCatalogIncluded===true?'<section class="detail-section gamepass-availability-section"><h3>Xbox Game Pass</h3><p><span class="gamepass-badge gp-included">Game Pass included</span></p><p class="muted-note">Incluido actualmente en el catálogo de consola de Xbox Game Pass para España.</p></section>':'<section class="detail-section gamepass-availability-section"><h3>Xbox Game Pass</h3><p class="muted-note">No hay una inclusión confirmada actualmente en el catálogo de consola de Xbox Game Pass para España.</p></section>')+'<section class="detail-section xbox-profile-section"><h3>Perfil Xbox</h3><p class="muted-note">La conexión con tu perfil Xbox todavía no está disponible. Esta sección queda preparada para mostrar datos reales de tu cuenta cuando exista una integración.</p><div class="xbox-placeholder">Todavía no hay datos de Xbox para este juego.</div></section></section>'+
  '<section class="detail-panel '+(active==="annexes"?"active":"")+'" data-detail-panel="annexes"><div class="annex-heading"><div><h3>Anexos</h3><p class="muted-note">Enlaces organizados por tipo para consultar cuando juegues.</p></div><button type="button" class="icon-button add-icon-button" id="annex-add-toggle" aria-label="Añadir anexo" title="Añadir anexo">'+actionIconMarkup("add")+'</button></div><form id="annex-form" class="annex-form" hidden><input type="hidden" id="annex-id"><div class="two"><label>Tipo<select id="annex-type">'+types.map(t=>'<option>'+t+'</option>').join("")+'</select></label><label>Título<input id="annex-title" required maxlength="100" placeholder="Ej. Guía completa"></label></div><label>URL<input id="annex-url" type="url" required placeholder="https://..."></label><label>Descripción opcional<input id="annex-description" maxlength="240"></label><div class="actions"><button type="button" class="secondary" id="annex-cancel">Cancelar</button><button type="submit" class="primary">Guardar anexo</button></div></form>'+(annexes.length?'<div class="resource-list">'+annexes.map(x=>'<article class="resource-item"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><span><b>'+esc(x.title||x.url)+'</b><small>'+esc(x.type||"Otro")+(x.description?" · "+esc(x.description):"")+'</small></span><span>↗ Abrir</span></a><span class="annex-actions"><button class="icon-button" type="button" data-annex-edit="'+esc(x.id)+'" aria-label="Editar anexo" title="Editar anexo">'+editIconMarkup("Editar anexo")+'</button><button class="small" type="button" data-annex-delete="'+esc(x.id)+'">Eliminar</button></span></article>').join("")+'</div>':'<p class="empty">Todavía no hay anexos. Añade el primero.</p>')+'</section>'+
  '<section class="detail-panel '+(active==="notes"?"active":"")+'" data-detail-panel="notes"><div class="annex-heading"><div><h3>Notas</h3><p class="muted-note">Objetivos, estrategias, notas personales y referencias.</p></div><button type="button" class="icon-button add-icon-button" data-note-add aria-label="Añadir nota" title="Añadir nota">'+actionIconMarkup("add")+'</button></div><div id="structured-note-editor"></div><div id="structured-note-list">'+renderNoteItems(game)+'</div></section>';
  if(!dlg.open)dlg.showModal();
@@ -927,9 +936,6 @@ function form(game) {
     if (game && game[key] != null) $("#" + key).value = game[key];
   });
   setGenreSelection(game?.genres || []);
-  $("#gamepass-status").value = gamePassStatus(game);
-  $("#gamepass-plan").value = game?.gamePassPlan || "";
-  $("#gamepass-last-checked").value = game?.gamePassLastChecked || "";
   ["gameModes","themes","playerPerspectives","platforms"].forEach(key=>{if($("#"+key))$("#"+key).value=asList(game?.[key]).join(", ");});
   $("#websites").value=asList(game?.websites).map(x=>typeof x==="string"?x:(x?.url||"")).join("\n");
   $("#ageRatings").value=asList(game?.ageRatings).map(x=>typeof x==="string"?x:[x.system,x.rating].filter(Boolean).join(": ")).join("\n");
@@ -966,7 +972,6 @@ async function submit(event) {
     platform: $("#platform").value,
     developer: $("#developer").value.trim(),
     company: $("#company").value.trim(), companies: (()=>{try{const values=JSON.parse($("#igdb-companies").value||"[]");return Array.isArray(values)&&values.length?values.filter(value=>typeof value==="string"&&value.trim()).map(value=>value.trim()):asList(old?.companies);}catch{return asList(old?.companies);}})(), publisher: $("#publisher").value.trim(), releaseDate: $("#releaseDate").value.trim(), summary, summaryEs: hasCurrentTranslation ? old.summaryEs : "", summaryTranslatedFrom: hasCurrentTranslation ? old.summaryTranslatedFrom : "", summaryOriginal: $("#summary-original")?.value || old?.summaryOriginal || "",
-    gamePassStatus: old?.gamePassStatus || $("#gamepass-status").value || "unchecked", gamePassPlan: old?.gamePassPlan || $("#gamepass-plan").value.trim(), gamePassLastChecked: old?.gamePassLastChecked || $("#gamepass-last-checked").value,
     gameModes: $("#gameModes").value.split(",").map(x=>x.trim()).filter(Boolean), themes: $("#themes").value.split(",").map(x=>x.trim()).filter(Boolean), playerPerspectives: $("#playerPerspectives").value.split(",").map(x=>x.trim()).filter(Boolean), platforms: $("#platforms").value.split(",").map(x=>x.trim()).filter(Boolean),
     igdbRating: $("#igdbRating").value===""?null:Number($("#igdbRating").value), igdbRatingCount: $("#igdbRatingCount").value===""?null:Number($("#igdbRatingCount").value), aggregatedRating: $("#aggregatedRating").value===""?null:Number($("#aggregatedRating").value), aggregatedRatingCount: $("#aggregatedRatingCount").value===""?null:Number($("#aggregatedRatingCount").value), totalRating: $("#totalRating").value===""?null:Number($("#totalRating").value), totalRatingCount: $("#totalRatingCount").value===""?null:Number($("#totalRatingCount").value), franchise: $("#franchise").value.trim(), gameSeries: $("#gameSeries").value.trim(), storyline: $("#storyline").value.trim(), ageRatings: $("#ageRatings").value.split("\n").map(line=>{const parts=line.split(":");return {system:(parts.shift()||"").trim(),rating:parts.join(":").trim()||null};}).filter(item=>item.system||item.rating), videos: $("#videos").value.split("\n").map(url=>url.trim()).filter(Boolean).map(url=>({name:url,url})), gameEngines: $("#gameEngines").value.split(",").map(x=>x.trim()).filter(Boolean), keywords: $("#keywords").value.split(",").map(x=>x.trim()).filter(Boolean), gameType: $("#gameType").value.trim(), gameStatus: $("#gameStatus").value.trim(), websites: $("#websites").value.split("\n").map(x=>x.trim()).filter(Boolean).map(url=>({name:url,url})),
     releaseYear: $("#releaseYear").value === "" ? null : Number($("#releaseYear").value),
@@ -1140,9 +1145,6 @@ async function applyIGDBGame(index) {
   $("#ageRatings").value=(game.ageRatings||existing?.ageRatings||[]).map(item=>typeof item==="string"?item:[item.system,item.rating].filter(Boolean).join(": ")).join("\n");
   $("#videos").value=(game.videos||existing?.videos||[]).map(item=>typeof item==="string"?item:(item.url||"")).join("\n");
   $("#websites").value=(game.websites||existing?.websites||[]).map(item=>typeof item==="string"?item:(item.url||"")).join("\n");
-  $("#gamepass-status").value=gamePassStatus(existing);
-  $("#gamepass-plan").value=existing?.gamePassPlan||"";
-  $("#gamepass-last-checked").value=existing?.gamePassLastChecked||"";
 
   if (!existing) {
     $("#status").value = "backlog";
@@ -2030,7 +2032,7 @@ function showMessage(message) {
   showMessage.timer = setTimeout(() => { notice.hidden = true; }, 3500);
 }
 
-const exportColumns=["id","title","status","platform","platforms","genres","igdbGenres","genresCustomized","companies","gamePassStatus","gamePassPlan","gamePassLastChecked","developer","company","publisher","releaseYear","releaseDate","rating","hours","progress","difficulty","startedAt","completedAt","cover","summary","summaryEs","summaryOriginal","summaryTranslatedFrom","storyline","notes","franchise","gameSeries","franchises","collections","screenshots","gameModes","themes","playerPerspectives","igdbId","igdbRating","igdbRatingCount","aggregatedRating","aggregatedRatingCount","totalRating","totalRatingCount","ageRatings","videos","gameEngines","keywords","gameType","gameStatus","objectives","noteEntries","annexes","websites","createdAt","updatedAt"];
+const exportColumns=["id","title","status","platform","platforms","genres","igdbGenres","genresCustomized","companies","developer","company","publisher","releaseYear","releaseDate","rating","hours","progress","difficulty","startedAt","completedAt","cover","summary","summaryEs","summaryOriginal","summaryTranslatedFrom","storyline","notes","franchise","gameSeries","franchises","collections","screenshots","gameModes","themes","playerPerspectives","igdbId","igdbRating","igdbRatingCount","aggregatedRating","aggregatedRatingCount","totalRating","totalRatingCount","ageRatings","videos","gameEngines","keywords","gameType","gameStatus","objectives","noteEntries","annexes","websites","createdAt","updatedAt"];
 const complexColumns=new Set(["genres","igdbGenres","platforms","companies","franchises","collections","screenshots","objectives","noteEntries","annexes","websites","ageRatings","videos","gameEngines","keywords"]);
 function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
 function toCSV(items){const cell=(v,k)=>{let x=complexColumns.has(k)&&Array.isArray(v)?(["objectives","noteEntries","annexes","ageRatings","videos","websites","screenshots"].includes(k)?JSON.stringify(v):v.join("|")):v==null?"":typeof v==="object"?JSON.stringify(v):String(v);return '"'+String(x).replace(/"/g,'""')+'"';};return [exportColumns.join(","),...items.map(g=>exportColumns.map(k=>cell(g[k],k)).join(","))].join("\r\n");}
@@ -2105,7 +2107,6 @@ function normalizeImportedGame(row){
   g.annexes=asList(g.annexes||g.resources).filter(x=>x&&typeof x==="object"&&!Array.isArray(x));
   if(!Array.isArray(g.resources)&&g.annexes.length)g.resources=g.annexes;
  }
- if(g.gamePassStatus){const raw=String(g.gamePassStatus).trim().toLocaleLowerCase("es");const aliases={"incluido actualmente":"included","incluido":"included","no incluido":"not-included","proximamente":"coming-soon","próximamente":"coming-soon","retirado":"removed","sin comprobar":"unchecked"};g.gamePassStatus=aliases[raw]||raw;if(!Object.prototype.hasOwnProperty.call(gamePassLabels,g.gamePassStatus))g.gamePassStatus="unchecked";}
  const numericRules={rating:[0,10],hours:[0,1000000],progress:[0,100],releaseYear:[1950,2100],igdbRating:[0,100],igdbRatingCount:[0,100000000],aggregatedRating:[0,100],aggregatedRatingCount:[0,100000000],totalRating:[0,100],totalRatingCount:[0,100000000]};
  for(const [key,[min,max]] of Object.entries(numericRules)){
   if(g[key]===undefined||g[key]===null)continue;
@@ -2274,6 +2275,10 @@ async function runGamePassCatalogSync(button) {
 }
 
 document.addEventListener("click", async (event) => {
+  const libraryFilterToggle=event.target.closest("[data-library-filters-toggle]");
+  if(libraryFilterToggle){const collapsed=libraryFilterToggle.getAttribute("aria-expanded")==="true";libraryFilterToggle.setAttribute("aria-expanded",String(!collapsed));$("#library-filters-body").hidden=collapsed;libraryFilterToggle.querySelector(".ranking-filter-chevron").textContent=collapsed?"⌄":"⌃";libraryFilters.collapsed=collapsed;try{localStorage.setItem(LIBRARY_FILTERS_KEY,JSON.stringify(libraryFilters));}catch{}return;}
+  const libraryFilterTab=event.target.closest("[data-library-filter-tab]");
+  if(libraryFilterTab){const selected=libraryFilterTab.dataset.libraryFilterTab;libraryFilters.activeTab=selected;document.querySelectorAll("[data-library-filter-tab]").forEach(button=>{const active=button.dataset.libraryFilterTab===selected;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});document.querySelectorAll("[data-library-filter-panel]").forEach(panel=>{panel.hidden=panel.dataset.libraryFilterPanel!==selected;});try{localStorage.setItem(LIBRARY_FILTERS_KEY,JSON.stringify(libraryFilters));}catch{}return;}
   const statusChip = event.target.closest("[data-library-status]");
   const gamePassChip = event.target.closest("[data-library-gamepass]");
   if (statusChip || gamePassChip) {
@@ -2615,10 +2620,11 @@ document.addEventListener("input", event => {
 document.addEventListener("change", (event) => {
   if (event.target.id === "import-file" && event.target.files?.[0]) importData(event.target.files[0]);
   if (event.target.id === "gamepass-filter") event.target.dispatchEvent(new Event("input", { bubbles: true }));
+  if(event.target.matches("[data-library-advanced-filter],[data-library-advanced-range]"))event.target.dispatchEvent(new Event("input",{bubbles:true}));
 });
 
 document.addEventListener("input", (event) => {
-  if (!["search", "filter", "sort","gamepass-filter"].includes(event.target.id)) return;
+  if (!["search", "filter", "sort","gamepass-filter"].includes(event.target.id) && !event.target.matches("[data-library-advanced-filter],[data-library-advanced-range]")) return;
   if (event.target.id === "filter" || event.target.id === "gamepass-filter") {
     saveLibraryFilters();
     syncLibraryFilterButtons();
@@ -2629,8 +2635,9 @@ document.addEventListener("input", (event) => {
   const sort = $("#sort")?.value || "title";
   const filtered = sortLibraryGames(games.filter((game) =>
     (!status || game.status === status) &&
-    (!passStatus || gamePassStatus(game) === passStatus) &&
+    (!passStatus || game.gamePassCatalogIncluded === true) &&
     matchesStatsFilter(game,libraryFilters.stats) &&
+    matchesLibraryAdvancedFilters(game,libraryFilters.advanced||{}) &&
     matchesLibraryQuery(game, query)
   ), sort);
   $("#list").innerHTML = filtered.map(card).join("") || '<div class="empty">No hay resultados. Prueba a cambiar la búsqueda o los filtros.</div>';
