@@ -262,18 +262,21 @@ test("el emparejamiento de Game Pass exige título exacto y excluye DLC y edicio
   const products = [
     { ProductId: "HK01", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }], platforms: ["console"] },
     { ProductId: "HK02", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }], platforms: ["pc"] },
+    { ProductId: "PC01", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Another Game" }], platforms: ["pc"] },
     { ProductId: "HKDLC", ProductType: "Durable", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Silksong" }], platforms: ["console"] },
     { ProductId: "HALO", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Halo Infinite: Campaign Evolved" }], platforms: ["console"] }
   ];
   const results = matchGamePassGames([
     { id: "a", title: "Hollow Knight" },
     { id: "b", title: "Hollow Knight: Silksong" },
-    { id: "c", title: "Halo Infinite" }
+    { id: "c", title: "Halo Infinite" },
+    { id: "d", title: "Another Game" }
   ], products);
   assert.deepEqual(results, [
     { id: "a", included: true, platforms: ["console", "pc"], productIds: ["HK01", "HK02"] },
     { id: "b", included: false, platforms: [], productIds: [] },
-    { id: "c", included: false, platforms: [], productIds: [] }
+    { id: "c", included: false, platforms: [], productIds: [] },
+    { id: "d", included: false, platforms: ["pc"], productIds: ["PC01"] }
   ]);
 });
 
@@ -306,18 +309,21 @@ test("el endpoint Game Pass actualiza solo el resultado de catálogo y admite CO
       },
       body: JSON.stringify({ games: [
         { id: "game-1", title: "Hollow Knight" },
-        { id: "game-2", title: "Missing Game" }
+        { id: "game-2", title: "Missing Game" },
+        { id: "game-3", title: "Another Game" }
       ] })
     }), {});
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://mariobarragangarcia-hub.github.io");
     assert.equal(body.market, "ES");
-    assert.equal(body.totalGames, 2);
+    assert.equal(body.totalGames, 3);
     assert.equal(body.includedGames, 1);
     assert.equal(body.results[0].included, true);
     assert.deepEqual(body.results[0].platforms, ["console"]);
     assert.equal(body.results[1].included, false);
+    assert.equal(body.results[2].included, false);
+    assert.deepEqual(body.results[2].platforms, ["pc"]);
     assert.equal(calls.filter(url => url.hostname === "catalog.gamepass.com").length, 2);
     assert.equal(calls.filter(url => url.hostname === "displaycatalog.mp.microsoft.com").length, 1);
   } finally {
