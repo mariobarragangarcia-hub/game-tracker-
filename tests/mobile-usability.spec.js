@@ -180,3 +180,30 @@ test("los controles de cabecera de los rankings quedan centrados y uniformes en 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   expect(overflow).toBe(true);
 });
+
+test("los controles de cabecera quedan debajo del título en iPad vertical y conservan la fila en horizontal", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="rankings"]').click();
+  await page.locator("#ranking-name").fill("Ranking prueba iPad");
+  await page.locator("#ranking-mode").selectOption("manual");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+
+  const card = page.locator(".ranking-card", { hasText: "Ranking prueba iPad" });
+  const title = card.locator(".ranking-head > div:first-child");
+  const controls = card.locator(".ranking-card-controls");
+  await expect(controls.locator("> button")).toHaveCount(4);
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const portraitTitle = await title.boundingBox();
+  const portraitControls = await controls.boundingBox();
+  expect(portraitTitle).not.toBeNull();
+  expect(portraitControls).not.toBeNull();
+  expect(portraitControls.y).toBeGreaterThanOrEqual(portraitTitle.y + portraitTitle.height - 1);
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const landscapeTitle = await title.boundingBox();
+  const landscapeControls = await controls.boundingBox();
+  expect(landscapeTitle).not.toBeNull();
+  expect(landscapeControls).not.toBeNull();
+  expect(landscapeControls.y).toBeLessThan(landscapeTitle.y + landscapeTitle.height);
+});
