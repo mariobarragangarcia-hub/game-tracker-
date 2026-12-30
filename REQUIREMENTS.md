@@ -32,7 +32,7 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | Importación, exportación y copias de seguridad | IMPLEMENTADO; quedan pruebas de robustez y uso real |
 | Integración IGDB actual | Implementada; revisar fiabilidad y credenciales en el entorno real |
 | Agente de IA | PENDIENTE de decisión final de fallback y desarrollo |
-| Integración Xbox | PENDIENTE de validar viabilidad técnica y de datos |
+| Catálogo público Xbox Game Pass | EN CURSO — issue #101; primera integración prioritaria, sin cuenta personal |\n| Histórico personal Xbox | APLAZADO — issue #102; integración independiente, pendiente de investigar APIs y permisos |
 | Sincronización entre dispositivos y usuarios | APLAZADO |
 | Documentación de requisitos | Actualizada en PR #60; mantenerla sincronizada con entregas y validaciones |
 
@@ -493,3 +493,63 @@ La PR #31 (`feature/bulk-edit-games`) sigue abierta, pero su `base_sha` es anter
 
 
 **Validación final de tipos de notas configurables (PR #79 y #81):** 113 pruebas de navegador, móvil y Service Worker superadas; comprobación de metadatos IGDB del Worker y validación JavaScript superadas. Despliegue de GitHub Pages completado correctamente en la ejecución [#52605128169](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52605128169), sobre `main` (`0489d246cf4d917596ea93fc17d79d6b8e93da49`).
+
+
+---
+
+# 23. Integraciones Xbox separadas — 30-12-2026
+
+Se divide la antigua tarea genérica «Integración Xbox» en dos funcionalidades independientes, con distinto origen de datos, permisos y prioridad.
+
+## 23.1 Catálogo público de Xbox Game Pass — EN CURSO (issue #101)
+
+**Prioridad:** primera integración a desarrollar.
+
+**Objetivo:** consultar la disponibilidad pública del catálogo de Xbox Game Pass para España, sin iniciar sesión ni conectar la cuenta personal Microsoft/Xbox.
+
+**Alcance previsto**
+- Disponibilidad por plataforma, como mínimo consola y PC; incluir juego en la nube solo si la fuente lo distingue de forma fiable.
+- Mostrar modalidad/plataforma disponible en la pestaña Xbox Game Pass ya existente y en la ficha del juego.
+- Registrar fecha de última sincronización y procedencia de los datos.
+- Incorporaciones y salidas del catálogo únicamente cuando la fuente aporte fechas fiables; no inferir fechas.
+- Relacionar resultados con juegos existentes usando IDs de producto y/o identificadores IGDB cuando haya una correspondencia verificable. Si se recurre a títulos, exigir coincidencia conservadora y evitar falsos positivos por ediciones, bundles o DLC.
+- No crear, borrar ni modificar juegos de la biblioteca automáticamente. No sobrescribir estado, plataforma jugada, progreso, horas, valoración ni notas personales.
+
+**Compatibilidad**
+- La aplicación ya contiene la pestaña/sección Xbox Game Pass y los campos locales `gamePassStatus`, `gamePassPlan` y `gamePassLastChecked` (PR #68).
+- La interfaz actual representa datos guardados manualmente; no debe confundirse con una consulta en vivo.
+- Mantener esos campos y exportaciones compatibles. Cualquier ampliación debe ser aditiva y no destructiva.
+
+**Investigación técnica inicial**
+- Se han identificado endpoints públicos de catálogo sin autenticación descritos por documentación comunitaria: `catalog.gamepass.com/sigls/v2` para obtener identificadores de producto de grupos del catálogo y Microsoft Store Display Catalog para enriquecer productos.
+- Los identificadores SIGL son opacos y pueden cambiar; no se deben hardcodear como constantes sin un mecanismo de descubrimiento/validación y pruebas de regresión.
+- La documentación oficial consultada de Microsoft Store describe APIs de derechos y suscripciones de usuarios, que no son equivalentes al catálogo público y no se necesitan para esta integración.
+- La disponibilidad por mercado y dispositivo debe verificarse específicamente para España (`ES`) y para consola/PC.
+- Estas rutas de catálogo no se han confirmado como una API pública estable con contrato oficial de Microsoft. Antes de programar, probar respuesta real, CORS, límites, cambios de esquema y posibilidad de cachear los datos.
+- La solución debe priorizar infraestructura ya disponible y coste recurrente cero.
+
+**Fases**
+1. Auditar endpoints y validar catálogo ES real, modalidades, región, CORS y estabilidad.
+2. Definir modelo normalizado y estrategia de correspondencia segura con IGDB/biblioteca.
+3. Implementar consulta/cache/sincronización en la capa backend apropiada.
+4. Integrar UI, filtros y estado de última sincronización.
+5. Añadir pruebas automáticas de mapeo, falsos positivos, errores, persistencia y compatibilidad; validar CI y despliegue.
+
+## 23.2 Histórico personal de Xbox — APLAZADO (issue #102)
+
+**Objetivo:** investigar una importación voluntaria de datos asociados al perfil personal de Xbox.
+
+**Datos potenciales, sujetos a disponibilidad real**
+- Juegos asociados al perfil.
+- Logros y progreso.
+- Actividad y fechas, si se exponen.
+- Tiempo de juego, solo si la fuente lo proporciona.
+
+**Reglas**
+- Integración independiente del catálogo Game Pass; no debe bloquearla.
+- Investigar primero APIs oficiales, permisos, autenticación y limitaciones.
+- No solicitar ni almacenar contraseñas o cookies de sesión.
+- No asumir que existe acceso completo al historial ni a horas jugadas.
+- Cualquier importación deberá presentar una vista previa y requerir confirmación expresa; nunca modificar la biblioteca automáticamente.
+
+**Prioridad:** abordar después de completar y validar la integración pública de Xbox Game Pass.
