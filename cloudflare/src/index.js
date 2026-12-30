@@ -2,6 +2,13 @@ const APP_ORIGIN = "https://mariobarragangarcia-hub.github.io";
 const LOCAL_ORIGIN = "http://localhost:8788";
 const IGDB_TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const IGDB_GAMES_URL = "https://api.igdb.com/v4/games";
+const GAMEPASS_SIGL_IDS = Object.freeze({ console: "f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e", pc: "fdd9e2a7-0fee-49f6-ad69-4354098401ff" });
+const GAMEPASS_MARKET = "ES";
+const GAMEPASS_LANGUAGE = "es-es";
+const GAMEPASS_CACHE_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev/__cache/gamepass-catalog-es-v1";
+const GAMEPASS_REFRESH_LOCK_URL = "https://game-tracker-api.mario-barragan-garcia.workers.dev/__cache/gamepass-refresh-lock";
+const GAMEPASS_CACHE_TTL_SECONDS = 21600;
+const GAMEPASS_REFRESH_LOCK_SECONDS = 60;
 
 let cachedToken = null;
 let tokenExpiresAt = 0;
@@ -13,7 +20,7 @@ function corsHeaders(origin = "") {
     : APP_ORIGIN;
   return {
     "Access-Control-Allow-Origin": allowedOrigin,
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
