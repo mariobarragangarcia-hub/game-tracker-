@@ -2625,7 +2625,7 @@ document.addEventListener("change", (event) => {
 
 document.addEventListener("input", (event) => {
   if (!["search", "filter", "sort","gamepass-filter"].includes(event.target.id) && !event.target.matches("[data-library-advanced-filter],[data-library-advanced-range]")) return;
-  if (event.target.id === "filter" || event.target.id === "gamepass-filter") {
+  if (event.target.id === "filter" || event.target.id === "gamepass-filter" || event.target.matches("[data-library-advanced-filter],[data-library-advanced-range]")) {
     saveLibraryFilters();
     syncLibraryFilterButtons();
   }

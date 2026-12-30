@@ -2657,8 +2657,7 @@ test("la biblioteca dispone de filtros avanzados combinables y persistentes", as
   await page.locator('button[data-view="library"]').click();
   await expect(page.locator('[data-library-advanced-filter="genre"]')).toHaveValue("Metroidvania");
 });
-
-test("Game Pass se presenta como indicador automático y no como campo editable", async ({ page }) => {
+\ntest("Game Pass se presenta como indicador automático y no como campo editable", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego sin Game Pass confirmado");
