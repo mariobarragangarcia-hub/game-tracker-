@@ -36,12 +36,12 @@ test("normaliza los metadatos IGDB ampliados y conserva los campos del frontend"
     themes: [{ name: "Fantasy" }],
     player_perspectives: [{ name: "Side view" }],
     age_ratings: [{ organization: { name: "PEGI" }, rating_category: { name: "PEGI 12" }, synopsis: "Fantasy violence", rating_cover_url: "https://example.test/pegi.png" }],
-    game_status: { id: 0, name: "Released" },
-    websites: [{ url: "https://example.test", type: { id: 1, name: "Official" } }],
+    game_status: { id: 0, status: "Released" },
+    websites: [{ url: "https://example.test", type: { id: 1, type: "official" } }],
     videos: [{ name: "Trailer", video_id: "abc123" }],
     game_engines: [{ name: "Unity" }],
     keywords: [{ name: "metroidvania" }],
-    game_type: { id: 0, name: "Main Game" }
+    game_type: { id: 0, type: "Main Game" }
   });
 
   assert.equal(result.igdbId, 14593);
@@ -69,7 +69,7 @@ test("normaliza los metadatos IGDB ampliados y conserva los campos del frontend"
   assert.equal(result.ageRatings[0].rating, "PEGI 12");
   assert.equal(result.ageRatings[0].synopsis, "Fantasy violence");
   assert.equal(result.ageRatings[0].coverUrl, "https://example.test/pegi.png");
-  assert.equal(result.websites[0].category, "Official");
+  assert.equal(result.websites[0].category, "official");
   assert.deepEqual(result.franchises, ["Hollow Knight", "Hallownest"]);
   assert.deepEqual(result.collections, ["Hollow Knight Collection", "Team Cherry Collection"]);
   assert.equal(result.gameSeries, "Hollow Knight Collection");
@@ -167,6 +167,11 @@ test("consulta IGDB, reintenta una respuesta 401 y devuelve el contrato completo
     assert.equal(igdbCalls, 2);
     assert.match(calls.find(call => call.url.includes("/v4/games")).init.body, /summary,storyline/);
     assert.match(calls.find(call => call.url.includes("/v4/games")).init.body, /screenshots\.url,screenshots\.image_id/);
+    const query = calls.find(call => call.url.includes("/v4/games")).init.body;
+    assert.match(query, /websites\.type\.type/);
+    assert.match(query, /game_status\.status/);
+    assert.match(query, /game_type\.type/);
+    assert.doesNotMatch(query, /websites\.type\.name|game_status\.name|game_type\.name/);
   } finally {
     globalThis.fetch = originalFetch;
   }
