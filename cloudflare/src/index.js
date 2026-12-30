@@ -62,7 +62,7 @@ function normalizeAgeRatings(ageRatings) {
   })).filter(item => item.system || item.rating !== null);
 }
 
-function normalizeGameType(value) {
+export function normalizeGameType(value) {
   const name = typeof value === "string" ? value : value?.name;
   return name ? name.trim().toLocaleLowerCase().replace(/[\s-]+/g, "_") : "";
 }
