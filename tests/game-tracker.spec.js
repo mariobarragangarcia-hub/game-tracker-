@@ -87,6 +87,48 @@ test("las tarjetas del resumen abren la biblioteca con el filtro correcto", asyn
   await expect(page.locator(".card")).toHaveCount(2);
 });
 
+test("el estado En cola se puede asignar, filtrar y consultar sin iniciar automáticamente el juego", async ({ page }) => {
+  await page.goto("/");
+  const queuedSummary = page.locator(".status-stat.status-queued");
+  await expect(queuedSummary).toContainText("En cola");
+  await expect(queuedSummary.locator("strong")).toHaveText("0");
+
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#title").fill("Juego en cola - prueba automática");
+  await expect(page.locator('#status option[value="queued"]')).toHaveText("En cola");
+  await page.locator("#status").selectOption("queued");
+  await expect(page.locator("#startedAt")).toHaveValue("");
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+
+  await expect(page.locator(".status-stat.status-queued strong")).toHaveText("1");
+  await page.locator(".status-stat.status-queued").click();
+  await expect(page.locator("#filter")).toHaveValue("queued");
+  await expect(page.locator(".game-card", { hasText: "Juego en cola - prueba automática" })).toBeVisible();
+
+  const stored = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const game = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").getAll();
+      request.onsuccess = () => resolve(request.result.find(item => item.id && item.title === "Juego en cola - prueba automática"));
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return game;
+  });
+  expect(stored.status).toBe("queued");
+  expect(stored.startedAt).toBeFalsy();
+  expect(stored.completedAt).toBeFalsy();
+
+  await page.locator('button[data-view="statistics"]').click();
+  await expect(page.locator(".status-legend")).toContainText("En cola");
+  await page.locator('button[data-view="rankings"]').click();
+  await expect(page.locator('#ranking-status option[value="queued"]')).toHaveText("En cola");
+});
+
 test("los filtros de biblioteca son botones y recuerdan la última selección", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="library"]').click();

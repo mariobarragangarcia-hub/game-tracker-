@@ -9,13 +9,14 @@ let names = {
   untracked: "Sin estado",
   backlog: "Pendiente",
   wishlist: "En deseados",
+  queued: "En cola",
   playing: "Jugando",
   paused: "En pausa",
   completed: "Terminado",
   dropped: "Abandonado"
 };
 const defaultCatalogs = {
- statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"wishlist",label:"En deseados",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
+ statuses: [{id:"untracked",label:"Sin estado",active:true},{id:"backlog",label:"Pendiente",active:true},{id:"wishlist",label:"En deseados",active:true},{id:"queued",label:"En cola",active:true},{id:"playing",label:"Jugando",active:true},{id:"paused",label:"En pausa",active:true},{id:"completed",label:"Terminado",active:true},{id:"dropped",label:"Abandonado",active:true}],
  platforms: ["Sin especificar","PC","macOS","Linux","Android","iOS","Xbox Series X|S","Xbox One","Xbox 360","Xbox","PlayStation 5","PlayStation 4","PlayStation 3","PlayStation 2","PlayStation","PSP","PlayStation Vita","Nintendo Switch 2","Nintendo Switch","Wii U","Wii","GameCube","Nintendo 64","Super Nintendo (SNES)","Nintendo Entertainment System (NES)","Nintendo 3DS","Nintendo DS","Game Boy Advance","Game Boy Color","Game Boy","Steam Deck","Playdate","Atari 2600","Atari 7800","Atari Lynx","Atari Jaguar","Atari ST","Commodore 64","Amiga","Sega Dreamcast","Sega Saturn","Sega Mega Drive / Genesis","Sega Master System","Game Gear","Neo Geo","Neo Geo Pocket","Arcade","MSX","WonderSwan","Virtual Boy","Oculus Quest","Meta Quest","Google Stadia","Amazon Luna","Otra"].map(label=>({id:label,label,active:true})),
  genres: ["Metroidvania","Acción","Aventura","RPG","Soulslike","Plataformas","Run and gun","Beat em up","Survival horror"].map(label=>({id:label,label,active:true})),
  developers: [], companies: [], publishers: [],
@@ -432,7 +433,7 @@ function esc(value) {
   })[char]);
 }
 
-const statusIcons = { untracked:"🎮", backlog:"📋", wishlist:"⭐", playing:"🕹️", paused:"⏸️", completed:"🏆", dropped:"🚫" };
+const statusIcons = { untracked:"🎮", backlog:"📋", wishlist:"⭐", queued:"⏳", playing:"🕹️", paused:"⏸️", completed:"🏆", dropped:"🚫" };
 const gamePassLabels = { included:"Incluido actualmente", "not-included":"No incluido", "coming-soon":"Próximamente", removed:"Retirado", unchecked:"Sin comprobar" };
 function gamePassStatus(game){return game?.gamePassStatus || "unchecked";}
 function gamePassBadge(game){const status=gamePassStatus(game);return '<span class="gamepass-badge gp-'+esc(status)+'" title="Disponibilidad de Game Pass">'+(status==="included"?"GP ✓":status==="coming-soon"?"GP ↗":status==="removed"?"GP ↓":status==="not-included"?"GP —":"GP ?")+' · '+esc(gamePassLabels[status]||gamePassLabels.unchecked)+'</span>';}
@@ -559,10 +560,10 @@ function statistics() {
   return statsPanel(key,title,content);
  };
  const statusEntries=Object.keys(names).map(key=>[key,games.filter(game=>(game.status||"untracked")===key).length]).filter(entry=>entry[1]>0).sort((a,b)=>b[1]-a[1]);
- const statusPalette=["#60a5fa","#a1a1aa","#fbbf24","#4ade80","#f87171","#a78bfa","#5eead4","#fb923c"];
+ const statusPalette={untracked:"#a78bfa",backlog:"#a1a1aa",wishlist:"#fbbf24",queued:"#2dd4bf",playing:"#60a5fa",paused:"#fbbf24",completed:"#4ade80",dropped:"#f87171"};const fallbackStatusPalette=["#fb923c","#64748b","#38bdf8","#c084fc"];const getStatusColor=(key,index)=>statusPalette[key]||fallbackStatusPalette[index%fallbackStatusPalette.length];
  let statusAngle=0;
- const statusSegments=statusEntries.map((entry,index)=>{const start=statusAngle;statusAngle+=entry[1]/Math.max(1,games.length)*360;return statusPalette[index%statusPalette.length]+" "+start.toFixed(2)+"deg "+statusAngle.toFixed(2)+"deg";});
- const statusChart=statusEntries.length?'<div class="status-chart"><div class="status-donut" role="img" aria-label="Distribución de juegos por estado" style="background:conic-gradient('+statusSegments.join(",")+')"><div><strong>'+games.length+'</strong><span>juegos</span></div></div><div class="status-legend">'+statusEntries.map((entry,index)=>'<div><i style="background:'+statusPalette[index%statusPalette.length]+'"></i>'+statLink("status",entry[0],names[entry[0]])+'<b>'+entry[1]+'</b></div>').join("")+'</div></div>':'<p class="muted-note">Todavía no hay estados registrados.</p>';
+ const statusSegments=statusEntries.map((entry,index)=>{const start=statusAngle;statusAngle+=entry[1]/Math.max(1,games.length)*360;return getStatusColor(entry[0],index)+" "+start.toFixed(2)+"deg "+statusAngle.toFixed(2)+"deg";});
+ const statusChart=statusEntries.length?'<div class="status-chart"><div class="status-donut" role="img" aria-label="Distribución de juegos por estado" style="background:conic-gradient('+statusSegments.join(",")+')"><div><strong>'+games.length+'</strong><span>juegos</span></div></div><div class="status-legend">'+statusEntries.map((entry,index)=>'<div><i style="background:'+getStatusColor(entry[0],index)+'"></i>'+statLink("status",entry[0],names[entry[0]])+'<b>'+entry[1]+'</b></div>').join("")+'</div></div>':'<p class="muted-note">Todavía no hay estados registrados.</p>';
  const genres=countBy(game=>asList(game.genres).length?asList(game.genres):["Sin asignar"]);
  const developers=countBy(game=>game.developer?[catalogLabel("developers",game.developer)]:["Sin asignar"]);
  const companies=countBy(game=>{const values=asList(game.companies).length?asList(game.companies):[game.company];return values.filter(Boolean).length?values.filter(Boolean).map(value=>catalogLabel("companies",value)):["Sin asignar"];});

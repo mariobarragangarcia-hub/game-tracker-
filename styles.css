@@ -702,3 +702,7 @@
 .detail-age-rating p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.45}
 @media(min-width:700px){.igdb-screenshot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){.igdb-screenshot-grid{gap:6px}.detail-age-rating{padding:8px}}
+
+
+/* Estado personal «En cola»: decidido para jugar, todavía sin iniciar */
+.status-queued{--status-color:#2dd4bf;background:linear-gradient(110deg,#173b3b,var(--panel) 65%)}
