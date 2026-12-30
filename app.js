@@ -1718,6 +1718,9 @@ function mergeIGDBMetadata(existing, online) {
   totalRatingCount:online.totalRatingCount,
   franchise:online.franchise,
   gameSeries:online.gameSeries,
+  franchises:asList(online.franchises),
+  collections:asList(online.collections),
+  screenshots:normalizeScreenshotList(online.screenshots),
   gameModes:asList(online.gameModes),
   themes:asList(online.themes),
   playerPerspectives:asList(online.playerPerspectives),
@@ -1757,7 +1760,7 @@ const IGDB_PREVIEW_FIELDS = [
  ["releaseYear","Año de lanzamiento"],["releaseDate","Fecha de lanzamiento"],["cover","Portada"],["summary","Sinopsis original"],["summaryOriginal","Sinopsis original (copia)"],
  ["storyline","Argumento"],["igdbRating","Valoración IGDB"],["igdbRatingCount","Votos IGDB"],
  ["aggregatedRating","Valoración agregada"],["aggregatedRatingCount","Votos de valoración agregada"],["totalRating","Valoración total"],["totalRatingCount","Votos de valoración total"],
- ["franchise","Franquicia"],["gameSeries","Saga"],["gameModes","Modos de juego"],["themes","Temas"],["playerPerspectives","Perspectivas"],["platforms","Plataformas compatibles"],
+ ["franchise","Franquicia principal"],["gameSeries","Colección principal"],["franchises","Franquicias"],["collections","Colecciones"],["screenshots","Capturas de pantalla"],["gameModes","Modos de juego"],["themes","Temas"],["playerPerspectives","Perspectivas"],["platforms","Plataformas compatibles"],
  ["ageRatings","Clasificación por edades"],["videos","Vídeos"],["websites","Sitios web"],["gameEngines","Motores gráficos"],["keywords","Palabras clave"],
  ["gameType","Tipo de juego"],["gameStatus","Estado de publicación IGDB"],["igdbGenres","Géneros originales IGDB"],["genres","Géneros de la ficha"]
 ];
