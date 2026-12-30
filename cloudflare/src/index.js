@@ -180,6 +180,15 @@ export function rankResults(results, query) {
   return [...results].sort((a, b) => score(b) - score(a));
 }
 
+class IGDBUpstreamError extends Error {
+  constructor(stage, status = null) {
+    super("IGDB upstream request failed.");
+    this.name = "IGDBUpstreamError";
+    this.stage = stage;
+    this.status = Number.isInteger(status) ? status : null;
+  }
+}
+
 async function getAccessToken(env) {
   const now = Date.now();
   if (cachedToken && now < tokenExpiresAt - 60_000) return cachedToken;
@@ -189,14 +198,25 @@ async function getAccessToken(env) {
     client_secret: env.TWITCH_CLIENT_SECRET,
     grant_type: "client_credentials"
   });
-  const response = await fetch(IGDB_TOKEN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body
-  });
-  if (!response.ok) throw new Error("No se pudo autenticar con Twitch.");
-  const data = await response.json();
-  if (!data.access_token) throw new Error("Twitch no devolvió un token de acceso.");
+  let response;
+  try {
+    response = await fetch(IGDB_TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body
+    });
+  } catch {
+    throw new IGDBUpstreamError("twitch_network");
+  }
+  if (!response.ok) throw new IGDBUpstreamError("twitch_http", response.status);
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new IGDBUpstreamError("twitch_invalid_json", response.status);
+  }
+  if (!data.access_token) throw new IGDBUpstreamError("twitch_missing_token", response.status);
 
   cachedToken = data.access_token;
   tokenExpiresAt = now + (Number(data.expires_in) || 3600) * 1000;
@@ -221,23 +241,34 @@ function buildIGDBQuery(query) {
 
 async function searchGames(query, env, retried = false) {
   const token = await getAccessToken(env);
-  const response = await fetch(IGDB_GAMES_URL, {
-    method: "POST",
-    headers: {
-      "Client-ID": env.TWITCH_CLIENT_ID,
-      "Authorization": `Bearer ${token}`,
-      "Content-Type": "text/plain"
-    },
-    body: buildIGDBQuery(query)
-  });
+  let response;
+  try {
+    response = await fetch(IGDB_GAMES_URL, {
+      method: "POST",
+      headers: {
+        "Client-ID": env.TWITCH_CLIENT_ID,
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "text/plain"
+      },
+      body: buildIGDBQuery(query)
+    });
+  } catch {
+    throw new IGDBUpstreamError("igdb_network");
+  }
 
   if (response.status === 401 && !retried) {
     cachedToken = null;
     tokenExpiresAt = 0;
     return searchGames(query, env, true);
   }
-  if (!response.ok) throw new Error("IGDB no pudo completar la búsqueda.");
-  const games = await response.json();
+  if (!response.ok) throw new IGDBUpstreamError("igdb_http", response.status);
+
+  let games;
+  try {
+    games = await response.json();
+  } catch {
+    throw new IGDBUpstreamError("igdb_invalid_json", response.status);
+  }
   return rankResults(asArray(games), query).map(normalizeGame);
 }
 
@@ -269,7 +300,15 @@ export default {
     try {
       const results = await searchGames(query, env);
       return json({ results }, 200, origin);
-    } catch {
+    } catch (error) {
+      if (error instanceof IGDBUpstreamError) {
+        console.error("IGDB upstream request failed", {
+          stage: error.stage,
+          status: error.status
+        });
+      } else {
+        console.error("IGDB search failed", { stage: "internal" });
+      }
       return json({ error: "No se pudo consultar IGDB. Inténtalo de nuevo más tarde." }, 502, origin);
     }
   }
