@@ -207,3 +207,65 @@ test("los controles de cabecera quedan debajo del título en iPad vertical y con
   expect(landscapeControls).not.toBeNull();
   expect(landscapeControls.y).toBeLessThan(landscapeTitle.y + landscapeTitle.height);
 });
+
+
+test("Estadísticas apila título y controles en iPad vertical como Rankings", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="statistics"]').click();
+  const panel = page.locator('[data-stat-panel="genres"]');
+  const title = panel.locator(".stats-panel-header > h2");
+  const controls = panel.locator(".stats-panel-actions");
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const titleBox = await title.boundingBox();
+  const controlsBox = await controls.boundingBox();
+  expect(titleBox).not.toBeNull();
+  expect(controlsBox).not.toBeNull();
+  expect(controlsBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);
+  expect(controlsBox.x).toBeGreaterThanOrEqual((await panel.boundingBox()).x);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const wideTitle = await title.boundingBox();
+  const wideControls = await controls.boundingBox();
+  expect(wideControls.y).toBeLessThan(wideTitle.y + wideTitle.height);
+});
+
+test("los paneles estadísticos se adaptan y no desbordan con etiquetas largas", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").put({
+        id: "stats-long-label", title: "Juego con metadatos largos", status: "completed",
+        releaseYear: 1987,
+        genres: ["Un género con un nombre extraordinariamente largo para comprobar que se ajusta correctamente al ancho disponible"],
+        company: "Una compañía desarrolladora con un nombre extremadamente largo que debe partirse en varias líneas"
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.locator('button[data-view="statistics"]').click();
+  await page.setViewportSize({ width: 320, height: 800 });
+  const metrics = await page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    const elements = [...document.querySelectorAll(".stats-panel, .stats-panel-body, .distribution-row, .distribution-label, .overview-card")];
+    return {
+      viewport,
+      document: document.documentElement.scrollWidth,
+      overflow: elements.filter(element => element.getBoundingClientRect().right > viewport + 1).map(element => element.className)
+    };
+  });
+  expect(metrics.document).toBeLessThanOrEqual(metrics.viewport);
+  expect(metrics.overflow).toEqual([]);
+  const years = page.locator('[data-stat-panel="published-years"]');
+  await expect(years).toContainText("1987");
+  await expect(years.locator('[data-stat-filter="releaseYear"][data-stat-value="1987"]')).toBeVisible();
+  await years.locator('[data-stat-filter="releaseYear"][data-stat-value="1987"]').click();
+  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");
+  await expect(page.locator(".game-card", { hasText: "Juego con metadatos largos" })).toBeVisible();
+});
