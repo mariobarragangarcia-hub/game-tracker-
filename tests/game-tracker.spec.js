@@ -675,7 +675,7 @@ test("la actualización masiva de Game Pass marca solo coincidencias exactas y p
  await expect(page.locator("#app-notice")).toContainText("1 de");
  await page.locator('button[data-view="library"]').click();
  const included=page.locator('.game-card[data-game-card="hollow-knight"]');
- const excluded=page.locator('.game-card[data-game-card="aeterna"]');
+ const excluded=page.locator(".game-card",{hasText:"Aeterna Noctis"});
  await expect(included.locator(".gamepass-badge")).toHaveText("Game Pass included");
  await expect(excluded.locator(".gamepass-badge")).toHaveCount(0);
  await included.click();
