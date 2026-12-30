@@ -41,10 +41,35 @@ function relationNames(value) {
     .filter(Boolean);
 }
 
+function absoluteIGDBUrl(value) {
+  if (!value) return "";
+  return value.startsWith("//") ? `https:${value}` : value;
+}
+
 function coverUrl(cover) {
   if (!cover?.url) return "";
-  const url = cover.url.startsWith("//") ? `https:${cover.url}` : cover.url;
-  return url.replace(/t_thumb\//, "t_cover_big/");
+  return absoluteIGDBUrl(cover.url).replace(/t_thumb\//, "t_cover_big/");
+}
+
+function normalizeScreenshots(value) {
+  const seen = new Set();
+  return asArray(value).slice(0, 12).map(item => {
+    const imageId = String(item?.image_id || item?.imageId || "").trim();
+    const rawUrl = item?.url || (imageId
+      ? `//images.igdb.com/igdb/image/upload/t_thumb/${imageId}.jpg`
+      : "");
+    const url = absoluteIGDBUrl(rawUrl).replace(/t_thumb\//, "t_screenshot_huge/");
+    if (!url) return null;
+    const key = imageId || url;
+    if (seen.has(key)) return null;
+    seen.add(key);
+    return {
+      imageId,
+      url,
+      width: Number.isFinite(item?.width) ? item.width : null,
+      height: Number.isFinite(item?.height) ? item.height : null
+    };
+  }).filter(Boolean);
 }
 
 function dateString(timestamp) {
@@ -58,7 +83,7 @@ function normalizeAgeRatings(ageRatings) {
     system: item?.organization?.name || String(item?.organization ?? ""),
     rating: item?.rating_category?.name || item?.rating_category || null,
     synopsis: item?.synopsis || "",
-    coverUrl: item?.rating_cover_url || ""
+    coverUrl: absoluteIGDBUrl(item?.rating_cover_url || "")
   })).filter(item => item.system || item.rating !== null);
 }
 
@@ -97,6 +122,7 @@ export function normalizeGame(game) {
     url: `https://www.youtube.com/watch?v=${encodeURIComponent(item.video_id)}`
   }));
   const franchises = relationNames(game?.franchises);
+  const collections = relationNames(game?.collections);
 
   return {
     igdbId: game?.id,
@@ -119,12 +145,14 @@ export function normalizeGame(game) {
     totalRating: Number.isFinite(game?.total_rating) ? game.total_rating : null,
     totalRatingCount: Number.isFinite(game?.total_rating_count) ? game.total_rating_count : null,
     franchises,
+    collections,
     franchise: franchises[0] || "",
-    gameSeries: relationNames(game?.collections)[0] || game?.collection?.name || "",
+    gameSeries: collections[0] || game?.collection?.name || "",
     gameModes: relationNames(game?.game_modes),
     themes: relationNames(game?.themes),
     playerPerspectives: relationNames(game?.player_perspectives),
     ageRatings: normalizeAgeRatings(game?.age_ratings),
+    screenshots: normalizeScreenshots(game?.screenshots),
     websites,
     videos,
     gameEngines: relationNames(game?.game_engines),
@@ -182,6 +210,7 @@ function buildIGDBQuery(query) {
     "involved_companies.developer,involved_companies.publisher,involved_companies.company.name,",
     "summary,storyline,rating,rating_count,aggregated_rating,aggregated_rating_count,total_rating,total_rating_count,",
     "franchises.name,collections.name,game_modes.name,themes.name,player_perspectives.name,",
+    "screenshots.url,screenshots.image_id,screenshots.width,screenshots.height,"
     "age_ratings.organization.name,age_ratings.rating_category.name,age_ratings.synopsis,age_ratings.rating_cover_url,",
     "websites.url,websites.type.name,game_status.name,videos.name,videos.video_id,game_engines.name,keywords.name,game_type.name;",
     `search "${safeQuery}";`,
