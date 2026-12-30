@@ -455,9 +455,14 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
-    if (request.method !== "GET") return json({ error: "Método no permitido." }, 405, origin);
 
     const url = new URL(request.url);
+    if (url.pathname === "/gamepass/refresh") {
+      if (request.method !== "POST") return json({ error: "Método no permitido." }, 405, origin);
+      return handleGamePassRefresh(request, origin);
+    }
+    if (request.method !== "GET") return json({ error: "Método no permitido." }, 405, origin);
+
     if (url.pathname === "/health") {
       return json({
         ok: true,
