@@ -706,3 +706,73 @@
 
 /* Estado personal «En cola»: decidido para jugar, todavía sin iniciar */
 .status-queued{--status-color:#2dd4bf;background:linear-gradient(110deg,#173b3b,var(--panel) 65%)}
+
+
+/* Estadísticas adaptables: misma jerarquía que Rankings en orientación vertical */
+@media(max-width:900px){
+  .stats-panel-header{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:start;
+    justify-content:stretch;
+    gap:9px;
+  }
+  .stats-panel-header h2{
+    grid-column:1;
+    width:100%;
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .stats-panel-actions{
+    grid-column:1;
+    width:100%;
+    margin-left:0;
+    justify-content:flex-start;
+    flex-wrap:nowrap;
+  }
+}
+
+/* Evita que etiquetas, cifras o gráficos desborden sus paneles */
+.statistics-grid,
+.stats-panel,
+.stats-panel-body,
+.stats-overview,
+.overview-card,
+.status-chart,
+.status-legend,
+.distribution-row,
+.distribution-label,
+.distribution-label>span{
+  min-width:0;
+  max-width:100%;
+}
+.distribution-row{
+  display:block;
+  width:100%;
+  overflow:hidden;
+  text-align:left;
+}
+.distribution-label{
+  width:100%;
+  align-items:flex-start;
+}
+.distribution-label>span{
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.distribution-label>b{
+  flex:0 0 auto;
+  font-variant-numeric:tabular-nums;
+}
+.stats-panel-body .bar{
+  width:100%;
+  max-width:100%;
+}
+.overview-card{
+  overflow-wrap:anywhere;
+}
+@media(max-width:700px){
+  .stats-panel-header{flex-wrap:nowrap}
+  .stats-panel-actions{margin-left:0}
+  .stats-panel-action{min-width:38px;height:38px}
+}
