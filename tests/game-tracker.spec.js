@@ -3187,9 +3187,10 @@ test("las tarjetas muestran solo género y compañía; argumento IGDB se traduce
   await page.reload();
   await page.locator('button[data-view="library"]').click();
   const card = page.locator('[data-game-card="igdb-card-translation"]');
-  await expect(card.locator(".meta")).toHaveText("Metroidvania · Estudio de prueba");
-  await expect(card.locator(".meta")).not.toContainText("Xbox Series S");
-  await expect(card.locator(".meta")).not.toContainText("Distribuidora");
+  const cardMeta = card.locator(".meta:not(.hours-value)");
+  await expect(cardMeta).toHaveText("Metroidvania · Estudio de prueba");
+  await expect(cardMeta).not.toContainText("Xbox Series S");
+  await expect(cardMeta).not.toContainText("Distribuidora");
 
   await card.click();
   await page.locator('[data-detail-tab="info"]').click();
