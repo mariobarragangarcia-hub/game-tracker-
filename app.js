@@ -447,7 +447,7 @@ function card(game) {
     : '<div class="cover">' + esc(game.title.slice(0, 2).toUpperCase()) + "</div>";
   const meta = [
     asList(game.genres).join(" · "),
-    (asList(game.companies).length ? asList(game.companies).join(", ") : game.company) || ""
+    game.company || ""
   ].filter(Boolean).join(" · ");
   const progressValue = Math.max(0,Math.min(100,Number(game.progress)||0));
   const progress = '<div class="game-progress"><div class="progress-label"><span>Avance</span><b>' + progressValue + '%</b></div><div class="progress-track"><span style="width:' + progressValue + '%"></span></div></div>';
