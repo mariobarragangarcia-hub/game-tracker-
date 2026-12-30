@@ -3035,6 +3035,7 @@ test("aplica automáticamente las reglas de progreso, estado y fechas", { tag: "
 
 test("permite crear, finalizar y reabrir notas con estado y migrar objetivos antiguos", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
