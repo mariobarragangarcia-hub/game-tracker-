@@ -563,15 +563,15 @@ Se divide la antigua tarea genérica «Integración Xbox» en dos funcionalidade
 | RAN-006 | Permitir rankings automáticos por Nota crítica y Nota IGDB | IMPLEMENTADO Y PUBLICADO — PR #105; CI 128/128 superada (run #52753164030) | Cada ranking ordena de mayor a menor por su propia fuente: valoración personal (0–10), Nota crítica (aggregatedRating, 0–100) o Nota IGDB (igdbRating, 0–100). La nota usada para ordenar será también la protagonista visual. Las otras fuentes disponibles y la valoración personal (si existe) se muestran como notas secundarias; la fuente protagonista no se repite. Los juegos sin la nota elegida no entran en ese ranking. Los rankings personales y manuales existentes conservan su comportamiento. |
 
 
-## 25. Catálogo automático de Xbox Game Pass — PR en preparación
+## 25. Catálogo automático de Xbox Game Pass — implementado
 
 | ID | Requisito | Estado | Criterio |
 |---|---|---|---|
-| XGP-001 | Consultar catálogo público de España sin autenticación | IMPLEMENTADO; pendiente de CI y despliegue | El Worker consulta las listas públicas de consola y PC para el mercado ES y enriquece los identificadores con Microsoft Display Catalog. |
-| XGP-002 | Mostrar «Game Pass included» solo cuando el juego esté incluido | IMPLEMENTADO; pendiente de CI y despliegue | La etiqueta aparece en la tarjeta y cabecera de ficha únicamente cuando hay coincidencia exacta del título normalizado con un producto de tipo Game presente en el catálogo de consola Xbox. Un juego que solo esté disponible en PC no se marca. |
-| XGP-003 | Actualizar la biblioteca a demanda desde Administración | IMPLEMENTADO; pendiente de CI y despliegue | Nuevo bloque Xbox Game Pass con botón de actualización masiva, última sincronización y resumen de coincidencias. |
-| XGP-004 | Proteger los datos personales y los resultados válidos ante fallos | IMPLEMENTADO; pendiente de CI y despliegue | La sincronización solo añade/actualiza campos gamePassCatalog; no modifica título, plataforma jugada, estado, progreso, horas, valoración, notas ni campos heredados. La biblioteca solo se guarda cuando la respuesta es completa y válida. |
-| XGP-005 | Evitar falsos positivos y comprobar la fuente real de España | IMPLEMENTADO; pendiente de CI y despliegue | Coincidencia exacta sin fuzzy matching; se excluyen DLC y productos que no sean juegos. Prueba de integración contra los endpoints públicos ES de consola, PC y Microsoft Display Catalog. |
+| XGP-001 | Consultar catálogo público de España sin autenticación | IMPLEMENTADO | El Worker consulta las listas públicas de consola y PC para el mercado ES y enriquece los identificadores con Microsoft Display Catalog. |
+| XGP-002 | Mostrar «Game Pass included» solo cuando el juego esté incluido | IMPLEMENTADO | La etiqueta aparece en la tarjeta y cabecera de ficha únicamente cuando hay coincidencia exacta del título normalizado con un producto de tipo Game presente en el catálogo de consola Xbox. Un juego que solo esté disponible en PC no se marca. |
+| XGP-003 | Actualizar la biblioteca a demanda desde Administración | IMPLEMENTADO | Nuevo bloque Xbox Game Pass con botón de actualización masiva, última sincronización y resumen de coincidencias. |
+| XGP-004 | Proteger los datos personales y los resultados válidos ante fallos | IMPLEMENTADO | La sincronización solo añade/actualiza campos gamePassCatalog; no modifica título, plataforma jugada, estado, progreso, horas, valoración, notas ni campos heredados. La biblioteca solo se guarda cuando la respuesta es completa y válida. |
+| XGP-005 | Evitar falsos positivos y comprobar la fuente real de España | IMPLEMENTADO | Coincidencia exacta sin fuzzy matching; se excluyen DLC y productos que no sean juegos. Prueba de integración contra los endpoints públicos ES de consola, PC y Microsoft Display Catalog. |
 
 **Decisiones técnicas**
 - Se reutiliza el Worker Cloudflare existente; no se añade otro servicio ni una suscripción.
@@ -582,6 +582,12 @@ Se divide la antigua tarea genérica «Integración Xbox» en dos funcionalidade
 - No se infieren planes, fechas de entrada/salida ni disponibilidad en la nube. La etiqueta significa que el juego aparece en la lista de consola Xbox; la lista de PC se conserva para identificar y diferenciar disponibilidad PC-only, pero no activa la etiqueta para el uso actual del usuario en Xbox Series S.
 - Los campos heredados gamePassStatus, gamePassPlan y gamePassLastChecked se conservan para compatibilidad, pero ya no gobiernan la etiqueta automática.
 - No se ejecuta sincronización automática al abrir la aplicación: la primera y las siguientes actualizaciones se lanzan desde Administración.
+
+
+**Despliegue y verificación**
+- PR #109 fusionada en main (commit 508fef882063b0c81743662495aadd4dcdfce0ad).
+- Cloudflare Worker desplegado; versión observada 97c8bcb5. La prueba de producción del endpoint POST /gamepass/refresh devolvió correctamente el catálogo ES con productos.
+- La publicación de GitHub Pages quedó pendiente de un problema de selección de artefactos duplicados al reintentar el job. El workflow se ajusta en PR #111 para que el nombre del artefacto incluya el número de intento, permitiendo reintentos sin colisiones.
 
 **Referencias técnicas investigadas**
 - [Game Pass API — implementación comunitaria de las listas SIGL y Display Catalog](https://github.com/NikkelM/Game-Pass-API).
