@@ -3243,6 +3243,7 @@ test("las tarjetas muestran solo género y compañía; argumento IGDB se traduce
     body: JSON.stringify({ responseStatus: 200, responseData: { translatedText: "Una historia original traducida." } })
   }));
   await page.goto("/");
+  await expect(page.locator("#content > *").first()).toBeVisible();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
