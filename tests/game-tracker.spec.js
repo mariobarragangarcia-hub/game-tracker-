@@ -317,6 +317,49 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
 });
 
 
+test("muestra la valoración personal y las notas IGDB y crítica en los rankings", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      const store = tx.objectStore("games");
+      const request = store.get("hollow-knight");
+      request.onsuccess = () => {
+        const game = request.result;
+        game.igdbRating = 87.6;
+        game.aggregatedRating = 92.3;
+        store.put(game);
+      };
+      request.onerror = () => reject(request.error);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+
+  await page.reload();
+  await page.getByRole("button", { name: /Rankings/ }).click();
+  await page.locator("#ranking-name").fill("Comparativa de notas");
+  await page.locator("#ranking-mode").selectOption("rating");
+  await page.getByRole("button", { name: "Crear ranking" }).click();
+
+  const row = page.locator(".ranking-card", { hasText: "Comparativa de notas" }).locator(".ranking-row", { hasText: "Hollow Knight" });
+  await expect(row.locator(".ranking-score")).toHaveText("10.0/10");
+  await expect(row.locator('[data-ranking-score-source="igdb"]')).toContainText("87.6");
+  await expect(row.locator('[data-ranking-score-source="critica"]')).toContainText("92.3");
+  await expect(row.locator(".ranking-secondary-score")).toHaveCount(2);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  const rowBox = await row.boundingBox();
+  expect(rowBox).not.toBeNull();
+  expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(375);
+});
+
 test("crea rankings automáticos filtrados y rankings manuales que conservan su orden", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Rankings/ }).click();

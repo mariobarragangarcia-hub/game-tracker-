@@ -131,7 +131,11 @@
 .ranking-game{display:grid;gap:3px;min-width:0;flex:1}
 .ranking-game b{font-size:12px;overflow-wrap:anywhere}
 .ranking-game small{font-size:10px;color:var(--muted)}
+.ranking-score-group{display:grid;justify-items:end;align-content:center;gap:3px;flex:0 0 auto;min-width:0}
 .ranking-score{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ranking-secondary-scores{display:grid;justify-items:end;gap:2px}
+.ranking-secondary-score{display:inline-flex;align-items:baseline;gap:4px;color:var(--muted);font-size:9px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ranking-secondary-score b{color:var(--text);font-size:9px;font-weight:700}
 .ranking-actions{white-space:nowrap}
 .ranking-delete-button{width:30px;height:30px;min-width:30px;min-height:30px;border:1px solid var(--line);border-radius:8px;color:#c5a5aa}
 .ranking-delete-button:hover{background:#40242b;border-color:#a34a58;color:#ff9aa8}
