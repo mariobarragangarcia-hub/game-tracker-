@@ -1282,7 +1282,8 @@ function rankingsView() {
     const rows = entries.length ? entries.map((game,index) => {
       const secondaryScores = [
         ranking.mode === "igdbRating" || rankingNumericValue(game.igdbRating) === null ? "" : '<span class="ranking-secondary-score" data-ranking-score-source="igdb"><small>IGDB</small><b>'+esc(Number(game.igdbRating).toFixed(1))+'</b></span>',
-        ranking.mode === "aggregatedRating" || rankingNumericValue(game.aggregatedRating) === null ? "" : '<span class="ranking-secondary-score" data-ranking-score-source="critica"><small>Crítica</small><b>'+esc(Number(game.aggregatedRating).toFixed(1))+'</b></span>'
+        ranking.mode === "aggregatedRating" || rankingNumericValue(game.aggregatedRating) === null ? "" : '<span class="ranking-secondary-score" data-ranking-score-source="critica"><small>Crítica</small><b>'+esc(Number(game.aggregatedRating).toFixed(1))+'</b></span>',
+        ranking.mode === "rating" || rankingNumericValue(game.rating) === null ? "" : '<span class="ranking-secondary-score" data-ranking-score-source="personal"><small>Mi nota</small><b>'+esc(Number(game.rating).toFixed(1))+'</b></span>'
       ].filter(Boolean).join("");
       return '<div class="ranking-row" data-ranking-game="'+esc(game.id)+'" tabindex="0" role="link" aria-label="Abrir ficha de '+esc(game.title)+'"><span class="ranking-position">'+String(index+1).padStart(2,"0")+'</span>'+
       '<div class="ranking-game"><b>'+esc(game.title)+'</b><small>'+esc((game.genres||[]).join(" · ") || "Sin género")+'</small></div>'+
