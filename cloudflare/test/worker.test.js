@@ -35,7 +35,7 @@ test("normaliza los metadatos IGDB ampliados y conserva los campos del frontend"
     game_modes: [{ name: "Single player" }],
     themes: [{ name: "Fantasy" }],
     player_perspectives: [{ name: "Side view" }],
-    age_ratings: [{ organization: { name: "PEGI" }, rating_category: { name: "PEGI 12" }, synopsis: "Fantasy violence", rating_cover_url: "https://example.test/pegi.png" }],
+    age_ratings: [{ organization: { name: "PEGI" }, rating_category: { rating: "PEGI 12" }, synopsis: "Fantasy violence", rating_cover_url: "https://example.test/pegi.png" }],
     game_status: { id: 0, status: "Released" },
     websites: [{ url: "https://example.test", type: { id: 1, type: "official" } }],
     videos: [{ name: "Trailer", video_id: "abc123" }],
@@ -171,7 +171,8 @@ test("consulta IGDB, reintenta una respuesta 401 y devuelve el contrato completo
     assert.match(query, /websites\.type\.type/);
     assert.match(query, /game_status\.status/);
     assert.match(query, /game_type\.type/);
-    assert.doesNotMatch(query, /websites\.type\.name|game_status\.name|game_type\.name/);
+    assert.match(query, /age_ratings\.rating_category\.rating/);
+    assert.doesNotMatch(query, /websites\.type\.name|game_status\.name|game_type\.name|age_ratings\.rating_category\.name/);
   } finally {
     globalThis.fetch = originalFetch;
   }
