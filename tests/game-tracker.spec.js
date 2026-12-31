@@ -3428,7 +3428,7 @@ test("las fichas pequeñas muestran crítica e IGDB discretas junto a la valorac
   await expect(ratingLine.locator(".rating")).toHaveText("★ 8.5");
   await expect(ratingLine.locator(".card-notes")).not.toContainText("Personal");
   await expect(ratingLine.locator(".card-notes")).not.toContainText("Combate excelente.");
-  await expect(ratingLine.locator(".card-notes")).toHaveCSS("flex-direction", "row");
+  await expect(ratingLine.locator(".card-notes")).toHaveCSS("flex-direction", "column");
   await expect(ratingLine.locator(".card-note-row").first()).toHaveCSS("flex-direction", "row");
   await expect(ratingLine.locator(".card-notes")).toContainText("Crítica");
   await expect(ratingLine.locator(".card-notes")).toContainText("87.5/100");
