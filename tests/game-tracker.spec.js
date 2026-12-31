@@ -645,6 +645,23 @@ test("permite borrar la caché offline desde Administración",async({page})=>{
  await expect.poll(()=>page.evaluate(async()=>(await caches.keys()).includes("game-tracker-test-cache"))).toBe(false);
 });
 
+test("diagnostica y limpia cachés técnicas sin borrar la biblioteca",async({page})=>{
+ await page.goto("/");
+ await page.evaluate(async()=>{await caches.open("game-tracker-test-cache");});
+ await page.locator('button[data-view="library"]').click();
+ const initialCount=await page.locator("#list .game-card").count();
+ await page.locator('button[data-view="admin"]').click();
+ await openAdminSection(page,"maintenance");
+ await expect(page.locator("#cache-diagnostics")).toContainText("game-tracker-test-cache");
+ await expect(page.locator("#cache-diagnostics")).toContainText("cachés técnicas");
+ page.once("dialog",dialog=>dialog.accept());
+ await page.locator('[data-maintenance="refresh"]').click();
+ await expect(page.locator("#heading")).toHaveText("Resumen");
+ await expect.poll(()=>page.evaluate(async()=>(await caches.keys()).some(key=>key.startsWith("game-tracker-")))).toBe(false);
+ await page.locator('button[data-view="library"]').click();
+ await expect(page.locator("#list .game-card")).toHaveCount(initialCount);
+});
+
 test("muestra la compañía en tarjeta y guarda el progreso al cambiarlo",async({page})=>{
  await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
  await page.locator("#title").fill("Juego con compañía");await page.locator("#developer").fill("Estudio de prueba");await page.locator("#company").fill("Compañía de prueba");
