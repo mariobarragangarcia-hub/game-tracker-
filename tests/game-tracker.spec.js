@@ -3624,7 +3624,7 @@ test("consulta precios Xbox en administración y solo los muestra en juegos dese
       tx.onerror = () => reject(tx.error);
     });
     db.close();
-    localStorage.removeItem("gt-xbox-price-cache");
+    localStorage.removeItem("gt-xbox-price-cache-v2");
   });
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
@@ -3637,7 +3637,7 @@ test("consulta precios Xbox en administración y solo los muestra en juegos dese
   expect(requests).toBe(2);
 
   await page.locator("#xbox-price-sync-run").click();
-  await expect(page.locator("#app-notice")).toContainText("últimas 6 horas");
+  await expect(page.locator("#app-notice")).toContainText("últimos 30 minutos");
   expect(requests).toBe(2);
 
   await page.locator('button[data-view="library"]').click();
