@@ -402,6 +402,48 @@ test("extrae precio y descuento en euros desde las disponibilidades de Microsoft
   }), { currencyCode: "EUR", regularPrice: 19.99, currentPrice: 9.99, discountPercent: 50 });
 });
 
+test("el endpoint de precio acepta el contrato autosuggest de Microsoft en camelCase", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/v7.0/productFamilies/autosuggest") {
+      assert.equal(url.searchParams.get("productFamilyNames"), "Games,Apps");
+      return new Response(JSON.stringify({
+        results: [{
+          productFamilyName: "Games",
+          products: [{ productId: "HK-CAMEL", title: "Hollow Knight", type: "Game" }]
+        }]
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (url.pathname === "/v7.0/products") {
+      return new Response(JSON.stringify({ products: [{
+        productId: "HK-CAMEL",
+        localizedProperties: [{ productTitle: "Hollow Knight" }],
+        displaySkuAvailabilities: [{
+          availabilities: [{
+            orderManagementData: { price: { currencyCode: "EUR", listPrice: 14.99, msrp: 14.99 } }
+          }]
+        }]
+      }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    throw new Error("Unexpected upstream URL");
+  };
+  try {
+    const response = await worker.fetch(request("/store/price", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Hollow Knight" })
+    }), {});
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.status, "ok");
+    assert.equal(body.productId, "HK-CAMEL");
+    assert.equal(body.price.currentPrice, 14.99);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("el endpoint de precio consulta Microsoft Store España y devuelve solo coincidencias exactas", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
