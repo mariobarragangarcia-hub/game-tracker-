@@ -3553,3 +3553,96 @@ test("las fichas muestran en pequeño las notas de crítica e IGDB sin sustituir
   await expect(ratings).toContainText("87.4/100");
   await expect(page.locator('[data-detail-panel="play"]')).toContainText("8.5");
 });
+
+test("el precio de Xbox Store aparece en las tarjetas solo para juegos En deseados", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const price = {
+      status: "ok", requestedTitle: "Juego deseado", title: "Juego deseado",
+      price: { currencyCode: "EUR", regularPrice: 14.99, currentPrice: 8.67, discountPercent: 42 },
+      storeUrl: "https://www.xbox.com/es-ES/games/store/juego-deseado/123456",
+      checkedAt: "2026-12-31T08:40:00.000Z"
+    };
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      const store = tx.objectStore("games");
+      store.put({ id: "wishlist-price-test", title: "Juego deseado", status: "wishlist", platform: "Xbox Series S", xboxStorePrice: price });
+      store.put({ id: "completed-price-test", title: "Juego terminado", status: "completed", platform: "Xbox Series S", xboxStorePrice: { ...price, requestedTitle: "Juego terminado" } });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  const wishlistCard = page.locator('.game-card[data-game-card="wishlist-price-test"]');
+  const completedCard = page.locator('.game-card[data-game-card="completed-price-test"]');
+  await expect(wishlistCard.locator(".wishlist-price")).toContainText("8,67");
+  await expect(wishlistCard.locator(".wishlist-price")).toContainText("42%");
+  await expect(completedCard.locator(".wishlist-price")).toHaveCount(0);
+});
+
+test("consulta y guarda el precio de Microsoft Store desde la pestaña Xbox de la ficha", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").put({
+        id: "store-price-query-test", title: "Hollow Knight", status: "wishlist",
+        platform: "Xbox Series S"
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/store/price", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        status: "ok",
+        title: "Hollow Knight: Edición Corazón Vacío",
+        productId: "9MW9469V91LM",
+        price: { currencyCode: "EUR", regularPrice: 14.99, currentPrice: 8.67, discountPercent: 42 },
+        storeUrl: "https://www.xbox.com/es-ES/games/store/hollow-knight-edicion-corazon-vacio/9MW9469V91LM",
+        checkedAt: "2026-12-31T08:40:00.000Z"
+      })
+    });
+  });
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator('.game-card[data-game-card="store-price-query-test"]').click();
+  await page.locator('[data-detail-tab="xbox"]').click();
+  await page.locator("[data-xbox-price-refresh]").click();
+  const xboxPanel = page.locator('[data-detail-panel="xbox"]');
+  await expect(xboxPanel).toContainText("8,67");
+  await expect(xboxPanel).toContainText("42%");
+  await expect(xboxPanel.locator("a")).toHaveAttribute("href", "https://www.xbox.com/es-ES/games/store/hollow-knight-edicion-corazon-vacio/9MW9469V91LM");
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const value = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").get("store-price-query-test");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return value;
+  });
+  expect(saved.xboxStorePrice.price.currentPrice).toBe(8.67);
+  expect(saved.xboxStorePrice.requestedTitle).toBe("Hollow Knight");
+});
