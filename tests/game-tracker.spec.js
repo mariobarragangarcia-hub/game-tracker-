@@ -3499,3 +3499,57 @@ test("los rankings externos ordenan y muestran como nota principal su propio cri
   await expect(personalRanking.locator(".ranking-row").first().locator(".ranking-score")).toHaveText("10.0/10");
   await expect(personalRanking.locator('[data-ranking-score-source="personal"]')).toHaveCount(0);
 });
+
+test("en Safari de iPhone las copias son manuales y se pueden restaurar desde JSON", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showDirectoryPicker", { configurable: true, value: undefined });
+  });
+  await page.goto("/");
+  await page.locator('button[data-view="admin"]').click();
+  const backup = page.locator('[data-admin-section="backup-manager"]');
+  await expect(backup).toContainText("En iPhone/iPad con Safari no se pueden seleccionar carpetas");
+  await expect(backup.locator("#backup-choose-folder")).toBeHidden();
+  await expect(backup.locator(".backup-toggle")).toBeHidden();
+  await expect(backup.locator("#backup-local-now")).toHaveText("Descargar copia JSON");
+  await expect(backup.locator("#backup-import-json")).toBeVisible();
+  await expect(backup.locator(".backup-cloud-card")).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await backup.locator("#backup-local-now").click();
+  const file = await download;
+  expect(file.suggestedFilename()).toContain("_GameTracker_Backup");
+  expect(file.suggestedFilename().endsWith(".json")).toBe(true);
+  const chooser = page.waitForEvent("filechooser");
+  await backup.locator("#backup-import-json").click();
+  const fileChooser = await chooser;
+  expect(fileChooser.isMultiple()).toBe(false);
+});
+
+test("las fichas muestran en pequeño las notas de crítica e IGDB sin sustituir la nota personal", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").put({
+        id: "external-ratings-test", title: "Juego con notas externas", status: "wishlist",
+        platform: "Xbox Series S", rating: 8.5, igdbRating: 87.4, aggregatedRating: 91.2
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await page.locator('.game-card[data-game-card="external-ratings-test"]').click();
+  const ratings = page.locator(".detail-source-ratings");
+  await expect(ratings).toContainText("Crítica");
+  await expect(ratings).toContainText("91.2/100");
+  await expect(ratings).toContainText("IGDB");
+  await expect(ratings).toContainText("87.4/100");
+  await expect(page.locator('[data-detail-panel="play"]')).toContainText("8.5");
+});
