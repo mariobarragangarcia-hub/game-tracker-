@@ -16,6 +16,8 @@ Consulta el changelog para distinguir cambios integrados en el repositorio de ca
 - Fichas de juego con datos personales, progreso, objetivos, horas, valoración, notas y anexos.
 - Consulta de fichas y portadas mediante IGDB a través de un Cloudflare Worker.
 - Disponibilidad de Xbox Game Pass, modalidad y fecha de comprobación.
+- Enriquecimiento automático en segundo plano al añadir un juego desde IGDB: consulta individual de Game Pass y, si es compatible con Xbox, precio de Microsoft Store.
+- Diagnóstico local de catálogos y mantenimiento de cachés técnicas desde Administración.
 - Varios géneros por juego y catálogos configurables.
 - Estadísticas por estado, género, compañía/desarrolladora, plataforma y otros campos.
 - Rankings automáticos y personalizados.
@@ -44,6 +46,7 @@ Los datos se guardan localmente en el navegador. Actualmente no hay sincronizaci
 - Al recuperar IndexedDB, la instantánea local se migra en una transacción que guarda juegos y configuración conjuntamente.
 - Las copias JSON completas permiten restaurar la biblioteca y su configuración. La restauración sustituye los datos actuales y requiere confirmación explícita.
 - Los formatos CSV, Excel, TXT y XML están pensados principalmente para importar o exportar datos de juegos; no sustituyen una copia JSON completa.
+- La automatización de copias locales depende de las capacidades del navegador y de que la aplicación pueda ejecutarse; Safari en iPhone/iPad utiliza descarga y restauración manual mediante JSON.
 
 **Recomendación:** exporta periódicamente una copia JSON y guárdala fuera del dispositivo. La sincronización y los backups remotos todavía no están implementados.
 
@@ -69,8 +72,15 @@ Playwright ejecuta pruebas funcionales con el service worker bloqueado y un conj
 - Offline: Service Worker y caché Cache Storage.
 - Pruebas: Playwright en GitHub Actions.
 
-## Pendiente
+## Estado y pendientes
 
+La auditoría local de catálogos se ejecutó sobre 200 juegos y no detectó grupos con incidencias. El usuario validó en producción la limpieza de caché y la auditoría.
+
+Pendiente:
 - Sincronización segura entre dispositivos y miembros de la familia.
 - Backend compartido y control de acceso.
+- Agente de IA integrado, inicialmente de solo lectura.
 - Mejoras adicionales de recuperación, validación de importaciones y experiencia móvil.
+- Histórico personal Xbox (issue #102), aplazado por decisión del usuario.
+
+Consulta [docs/PROJECT_STATUS_2026-12-31.md](docs/PROJECT_STATUS_2026-12-31.md) para el estado, pruebas y decisiones vigentes.
