@@ -239,7 +239,9 @@ export function findExactXboxStoreProduct(title, products) {
   const exact = asArray(products).filter(product => {
     const productType = String(product?.ProductType || product?.ProductKind || product?.type || "");
     const familyName = String(product?._productFamilyName || "");
-    const isGame = familyName ? familyName.toLowerCase() === "games" : productType.toLowerCase() === "game";
+    const normalizedType = productType.toLowerCase();
+    const isNonGame = ["durable", "addon", "add-on", "dlc", "application", "app"].includes(normalizedType);
+    const isGame = !isNonGame && (familyName.toLowerCase() === "games" || normalizedType === "game");
     const productId = product?.ProductId || product?.productId || product?.product_id;
     return productId && isGame &&
       normalizeXboxStoreTitle(xboxStoreProductTitle(product)) === wanted;
