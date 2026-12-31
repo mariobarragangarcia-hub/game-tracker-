@@ -608,7 +608,8 @@ test("mantenimiento elimina imágenes incrustadas pero conserva portadas online"
  await page.locator("#import-file").setInputFiles({name:"covers.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(backup))});
  await (await importDialog).accept();
  await expect(page.locator("#app-notice")).toContainText("Importación completada");
- await page.locator('button[data-view="admin"]').click();
+ await page.locator("[data-admin-menu-back]").click();
+ await openAdminSection(page,"maintenance");
  await expect(page.locator(".maintenance-panel")).toContainText("Imágenes incrustadas: 1");
  page.once("dialog",dialog=>dialog.accept());
  await page.locator('[data-maintenance="images"]').click();
