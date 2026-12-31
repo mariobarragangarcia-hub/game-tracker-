@@ -3399,7 +3399,7 @@ test("las fichas pequeñas no muestran notas personales", async ({ page }) => {
   await expect(page.locator('[data-game-card="card-legacy-notes"] .card-notes')).toHaveCount(0);
 });
 
-test("las fichas pequeñas muestran solo crítica e IGDB alineadas a la derecha", async ({ page }) => {
+test("las fichas pequeñas muestran crítica e IGDB discretas junto a la valoración personal", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#content > *").first()).toBeVisible();
   await page.evaluate(async () => {
@@ -3412,7 +3412,7 @@ test("las fichas pequeñas muestran solo crítica e IGDB alineadas a la derecha"
       const tx = db.transaction("games", "readwrite");
       tx.objectStore("games").put({
         id: "card-three-ratings", title: "Juego con tres notas", status: "completed",
-        genres: ["Metroidvania"], company: "Estudio", hours: 2,
+        genres: ["Metroidvania"], company: "Estudio", hours: 2, rating: 8.5,
         noteEntries: [{ id: "personal-1", type: "personal", title: "Mi opinión", text: "Combate excelente." }],
         aggregatedRating: 87.5, igdbRating: 91.2
       });
@@ -3424,14 +3424,24 @@ test("las fichas pequeñas muestran solo crítica e IGDB alineadas a la derecha"
   await page.reload();
   await page.locator('button[data-view="library"]').click();
   const card = page.locator('[data-game-card="card-three-ratings"]');
-  await expect(card.locator(".card-notes")).not.toContainText("Personal");
-  await expect(card.locator(".card-notes")).not.toContainText("Combate excelente.");
-  await expect(card.locator(".card-notes")).toHaveCSS("text-align", "right");
-  await expect(card.locator(".card-note-row").first()).toHaveCSS("flex-direction", "column");
-  await expect(card.locator(".card-notes")).toContainText("Crítica");
-  await expect(card.locator(".card-notes")).toContainText("87.5/100");
-  await expect(card.locator(".card-notes")).toContainText("IGDB");
-  await expect(card.locator(".card-notes")).toContainText("91.2/100");
+  const ratingLine = card.locator(".card-rating-line");
+  await expect(ratingLine.locator(".rating")).toHaveText("★ 8.5");
+  await expect(ratingLine.locator(".card-notes")).not.toContainText("Personal");
+  await expect(ratingLine.locator(".card-notes")).not.toContainText("Combate excelente.");
+  await expect(ratingLine.locator(".card-notes")).toHaveCSS("flex-direction", "row");
+  await expect(ratingLine.locator(".card-note-row").first()).toHaveCSS("flex-direction", "row");
+  await expect(ratingLine.locator(".card-notes")).toContainText("Crítica");
+  await expect(ratingLine.locator(".card-notes")).toContainText("87.5/100");
+  await expect(ratingLine.locator(".card-notes")).toContainText("IGDB");
+  await expect(ratingLine.locator(".card-notes")).toContainText("91.2/100");
+  const alignment = await ratingLine.evaluate(element => {
+    const personal = element.querySelector(".rating").getBoundingClientRect();
+    const external = element.querySelector(".card-notes").getBoundingClientRect();
+    const personalCenter = personal.top + personal.height / 2;
+    const externalCenter = external.top + external.height / 2;
+    return Math.abs(personalCenter - externalCenter) < 3 && external.left >= personal.right;
+  });
+  expect(alignment).toBe(true);
 });
 
 test("las tarjetas muestran solo género y compañía; argumento IGDB se traduce sin perder el original", async ({ page }) => {
