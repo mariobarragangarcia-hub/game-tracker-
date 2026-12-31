@@ -2540,7 +2540,7 @@ async function runXboxPriceSync(button){
   const record=xboxPriceRecord(game,cache),checked=record?.checkedAt?new Date(record.checkedAt).getTime():0;
   return !record||record.status==="error"||!Number.isFinite(checked)||now-checked>=XBOX_PRICE_CACHE_TTL_MS;
  });
- if(!targets.length){refreshXboxPricePanel();return showMessage(eligible.length?"Los precios de los juegos Xbox ya se consultaron en las últimos 30 minutos.":"No hay juegos con compatibilidad Xbox identificada en la biblioteca.");}
+ if(!targets.length){refreshXboxPricePanel();return showMessage(eligible.length?"Los precios de los juegos Xbox ya se consultaron en los últimos 30 minutos.":"No hay juegos con compatibilidad Xbox identificada en la biblioteca.");}
  xboxPriceSyncRunning=true;
  let index=0,completed=0,priced=0,unavailable=0,errors=0;
  const progress=$("#xbox-price-sync-progress");
