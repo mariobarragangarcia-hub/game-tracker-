@@ -353,6 +353,15 @@ test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exa
     status: "matched", productId: "HK-STORE", title: "Hollow Knight"
   });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight: Silksong", products), { status: "not-found" });
+  assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [{
+    productId: "HK-VOID", title: "Hollow Knight: Voidheart Edition", type: "Game", _productFamilyName: "Games"
+  }]), {
+    status: "matched", matchedBy: "edition-variant", productId: "HK-VOID", title: "Hollow Knight: Voidheart Edition"
+  });
+  assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [
+    { productId: "HK-BASE", title: "Hollow Knight", type: "Game", _productFamilyName: "Games" },
+    { productId: "HK-VOID", title: "Hollow Knight: Voidheart Edition", type: "Game", _productFamilyName: "Games" }
+  ]), { status: "ambiguous" });
   assert.deepEqual(findExactXboxStoreProduct("Untyped Game", [
     { ProductId: "UNTYPED", _productFamilyName: "Games", LocalizedProperties: [{ ProductTitle: "Untyped Game" }] }
   ]), { status: "matched", productId: "UNTYPED", title: "Untyped Game" });
