@@ -1948,14 +1948,30 @@ function backupManagerPanel(){
 }
 let backupPanelConfig=null;
 async function refreshBackupPanel(){
- try{backupPanelConfig=await readBackupConfig();if(view==="admin"){const panel=$("#admin-sections [data-admin-section='backup-manager']");if(panel){const content=panel.querySelector(".admin-section-content");if(content){content.innerHTML=backupManagerPanel();await renderBackupHistory();}}}}
- catch(error){console.warn("No se pudo actualizar el panel de copias:",error);}
+ try{
+  backupPanelConfig=await readBackupConfig();
+  if(view==="admin"){
+   const panel=$("#admin-sections [data-admin-section='backup-manager']");
+   if(panel){
+    const name=$("#backup-name"),frequency=$("#backup-frequency"),retention=$("#backup-retention"),enabled=$("#backup-local-enabled");
+    if(name)name.value=backupPanelConfig.baseName||BACKUP_DEFAULTS.baseName;
+    if(frequency)frequency.value=backupPanelConfig.frequency||"daily";
+    if(retention)retention.value=backupPanelConfig.retention||10;
+    if(enabled)enabled.checked=backupPanelConfig.localEnabled===true;
+    const folder=panel.querySelector(".backup-destination-card .muted-note");
+    if(folder)folder.textContent=backupPanelConfig.folderName?"Carpeta: "+backupPanelConfig.folderName:"No hay ninguna carpeta seleccionada.";
+    const last=panel.querySelector(".backup-summary b");
+    if(last)last.textContent=backupPrettyDate(backupPanelConfig.lastLocalBackupAt);
+    await renderBackupHistory();
+   }
+  }
+ }catch(error){console.warn("No se pudo actualizar el panel de copias:",error);}
 }
 async function checkScheduledBackup(){
  try{
   const config=await readBackupConfig();
   if(!config.localEnabled||!config.directoryHandle)return;
-  const last=config.lastLocalBackupAt?new Date(config.lastLocalBackupAt).getTime():0;
+  const last=(config.lastLocalCheckAt||config.lastLocalBackupAt)?new Date(config.lastLocalCheckAt||config.lastLocalBackupAt).getTime():0;
   if(Date.now()-last<backupFrequencyMs(config.frequency))return;
   const result=await createLocalBackup({manual:false,requestPermission:false});
   if(result.status==="created")await refreshBackupPanel();
