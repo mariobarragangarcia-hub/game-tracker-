@@ -834,3 +834,47 @@
 .dashboard-view .game-card .cover{height:190px;flex-basis:190px}
 .dashboard-view .game-card .cover img{object-fit:contain;background:#11131d}
 @media(max-width:700px){.dashboard-view .game-card .cover{height:170px;flex-basis:170px}}
+
+
+/* Administración de copias de seguridad */
+.backup-manager-panel{display:grid;gap:16px}
+.backup-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.backup-panel-heading>div{min-width:0}
+.backup-panel-heading .muted-note{line-height:1.5;margin:7px 0 0}
+.backup-status-pill{display:inline-flex;align-items:center;white-space:nowrap;border:1px solid #347a5a;background:#173b2c;color:#8ce0b1;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:700}
+.backup-pending{border-color:var(--line);background:var(--bg);color:var(--muted)}
+.backup-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.backup-settings-grid label{min-width:0}
+.backup-settings-grid input,.backup-settings-grid select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}
+.backup-settings-grid small,.backup-destination-card small{font-size:10px;color:var(--muted);line-height:1.4}
+.backup-destination-card{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.backup-destination-card>div:first-child{min-width:0}
+.backup-destination-card p{margin:5px 0}
+.backup-destination-card .toolbar{margin:0;justify-content:flex-end}
+.backup-cloud-card{opacity:.82}
+.backup-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px}
+.backup-summary span{color:var(--muted)}
+.backup-summary b{text-align:right;overflow-wrap:anywhere}
+.backup-toggle{display:flex;align-items:center;gap:8px;grid-template-columns:auto 1fr;margin-right:auto}
+.backup-toggle input{width:auto}
+.backup-manager-panel h3{font-size:14px;margin:2px 0 0}
+.backup-history{display:grid;gap:0}
+.backup-history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.backup-history-row>div{min-width:0;display:grid;gap:4px}
+.backup-history-row b{font-size:11px;overflow-wrap:anywhere}
+.backup-history-row small{font-size:10px;color:var(--muted)}
+.backup-destination{font-size:10px;color:var(--muted);flex-shrink:0}
+@media(max-width:700px){
+ .backup-settings-grid{grid-template-columns:1fr}
+ .backup-destination-card{align-items:flex-start;flex-direction:column}
+ .backup-destination-card .toolbar{width:100%;justify-content:flex-start}
+ .backup-destination-card .toolbar button{flex:1}
+ .backup-panel-heading{flex-direction:column}
+ .backup-summary{grid-template-columns:1fr}
+ .backup-summary b{text-align:left}
+ .backup-manager-panel>.toolbar{align-items:flex-start;flex-direction:column}
+ .backup-manager-panel>.toolbar button{width:100%}
+}
+:root[data-theme="light"] .backup-status-pill{background:#e5f5ec;color:#216342;border-color:#a6d8ba}
+:root[data-theme="light"] .backup-pending{background:#f0f1f6;color:#667085;border-color:var(--line)}
+:root[data-theme="light"] .backup-settings-grid input,:root[data-theme="light"] .backup-settings-grid select{background:#fff;color:var(--text)}
