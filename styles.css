@@ -890,3 +890,24 @@
 .detail-source-rating b{color:var(--text);font-size:10px;font-weight:700}
 
 .backup-toggle[hidden],#backup-choose-folder[hidden],#backup-download-json[hidden]{display:none!important}
+
+/* Precios de Xbox Store */
+.xbox-price-panel{margin-top:16px}
+.xbox-price-list{display:grid;gap:8px;max-height:520px;overflow:auto;padding-right:3px}
+.xbox-price-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(180px,1.3fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.xbox-price-game{display:grid;gap:4px;min-width:0}
+.xbox-price-game b{font-size:13px;overflow-wrap:anywhere}
+.xbox-price-game small,.xbox-price-checked,.xbox-store-edition{font-size:10px;color:var(--muted)}
+.xbox-price-result{min-width:0}
+.xbox-price-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.xbox-price-value{font-size:17px;font-variant-numeric:tabular-nums}
+.xbox-price-discount{font-size:11px;font-weight:700;color:var(--success,#20a46b);background:var(--success-bg,rgba(32,164,107,.12));padding:2px 6px;border-radius:5px}
+.xbox-price-regular{display:flex;gap:7px;align-items:center;font-size:11px;color:var(--muted)}
+.xbox-store-edition{display:block;margin-top:3px}
+.xbox-store-link{display:inline-block;margin-top:4px;font-size:11px;font-weight:650}
+.xbox-price-checked{display:block;margin-top:3px}
+.xbox-price-error{display:block;color:var(--danger);font-size:10px}
+.wishlist-price-badge{display:inline-flex;align-items:center;width:max-content;margin-top:4px;padding:3px 7px;border-radius:6px;border:1px solid var(--line);background:var(--surface-2,var(--bg));font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+.detail-xbox-price{margin-top:12px}
+.detail-xbox-price .xbox-price-value{font-size:22px}
+@media(max-width:560px){.xbox-price-row{grid-template-columns:1fr;gap:5px}.xbox-price-list{max-height:440px}}
