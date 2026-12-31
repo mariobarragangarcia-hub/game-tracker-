@@ -3368,6 +3368,79 @@ test("importa, muestra y conserva relaciones IGDB, metadatos completos y galerí
 });
 
 
+test("las fichas pequeñas muestran la nota personal estructurada y la nota antigua", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#content > *").first()).toBeVisible();
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      const store = tx.objectStore("games");
+      store.put({
+        id: "card-structured-notes", title: "Juego con notas estructuradas", status: "completed",
+        genres: ["Metroidvania"], company: "Estudio", hours: 2,
+        noteEntries: [
+          { id: "note-1", type: "personal", title: "Ruta secreta", text: "Buscar la llave antes de entrar al jefe." },
+        ]
+      });
+      store.put({
+        id: "card-legacy-notes", title: "Juego con nota antigua", status: "playing",
+        genres: ["Acción"], company: "Estudio", hours: 1,
+        notes: "Probar otra combinación de habilidades."
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+
+  const structured = page.locator('[data-game-card="card-structured-notes"]');
+  await expect(structured.locator(".card-notes")).toContainText("Ruta secreta");
+  await expect(structured.locator(".card-notes")).toContainText("Buscar la llave antes de entrar al jefe.");
+
+  const legacy = page.locator('[data-game-card="card-legacy-notes"]');
+  await expect(legacy.locator(".card-notes")).toContainText("Probar otra combinación de habilidades.");
+});
+
+test("las fichas pequeñas muestran nota personal, crítica e IGDB", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#content > *").first()).toBeVisible();
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      tx.objectStore("games").put({
+        id: "card-three-ratings", title: "Juego con tres notas", status: "completed",
+        genres: ["Metroidvania"], company: "Estudio", hours: 2,
+        noteEntries: [{ id: "personal-1", type: "personal", title: "Mi opinión", text: "Combate excelente." }],
+        aggregatedRating: 87.5, igdbRating: 91.2
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  const card = page.locator('[data-game-card="card-three-ratings"]');
+  await expect(card.locator(".card-notes")).toContainText("Personal");
+  await expect(card.locator(".card-notes")).toContainText("Combate excelente.");
+  await expect(card.locator(".card-notes")).toContainText("Crítica");
+  await expect(card.locator(".card-notes")).toContainText("87.5/100");
+  await expect(card.locator(".card-notes")).toContainText("IGDB");
+  await expect(card.locator(".card-notes")).toContainText("91.2/100");
+});
+
 test("las tarjetas muestran solo género y compañía; argumento IGDB se traduce sin perder el original", async ({ page }) => {
   await page.route("https://api.mymemory.translated.net/**", route => route.fulfill({
     status: 200,
