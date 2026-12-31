@@ -2,9 +2,9 @@
 
 Este documento registra las entregas integradas en el repositorio. Cada entrada enlaza a su Pull Request (PR) original y resume qué se incorporó.
 
-> **Fecha de corte:** 29-12-2026  
+> **Fecha de corte:** 31-12-2026  
 > **Rama de referencia:** `main`  
-> **Última entrega de aplicación comprobada:** PR #60, publicada mediante GitHub Pages en la ejecución [#337](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52415750186). La PR #62 contiene el primer bloque del rediseño y está pendiente de CI y publicación.
+> **Última entrega de frontend comprobada:** PR #154, publicada mediante GitHub Pages en la ejecución [#636](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53023431049).
 
 ## Cómo interpretar el historial
 
@@ -187,15 +187,42 @@ A partir de ahora, cada entrega funcional debe:
 
 ---
 
-## 2026-12-31 — Actualización de estado y entregas recientes
+## 2026-12-31 — Entregas y validación de cierre
 
-- **PR #109:** integración del catálogo público Xbox Game Pass España, sin autenticación personal.
-- **PR #112:** corrección de sincronización/condición de carrera en pruebas de inicialización y recarga.
-- **PR #113:** filtros avanzados de Biblioteca y simplificación del tratamiento de Game Pass.
-- **PR #114:** copias de seguridad locales programadas, deduplicación SHA-256, retención, historial y restauración; adaptación manual JSON para Safari iOS.
-- **PR #144:** reorganización de Administración en siete secciones.
-- **PR #146:** corrección de selección de SKU y precios de Xbox Store; `ListPrice` como precio actual, `MSRP` como referencia y exclusión de `WholesalePrice` como precio de venta. Caché reducida a 30 minutos.
-- **PR #147:** diagnóstico temporal de SKU/precios, ejecutado para validar la selección de precios.
-- **PR #148:** retirada del diagnóstico temporal, manteniendo los smoke tests de producción.
-- **Validación CI del 31-12:** workflow principal #52953729487 con 133/133 pruebas Playwright superadas y despliegue de Pages correcto; workflow Worker #52953729493 con pruebas, validación de bundle y smoke tests IGDB, Game Pass España y Xbox Store correctos.
-- Se crea documentación consolidada del estado actual para distinguir funcionalidades publicadas de trabajo pendiente. La issue #102 de histórico personal Xbox continúa abierta y aplazada por decisión expresa del usuario.
+**Fecha de corte:** 31-12-2026  
+**Rama:** `main`  
+**Último commit:** [`d501e0a`](https://github.com/mariobarragangarcia-hub/game-tracker-/commit/d501e0addaf1f663bd230db1911ba016cdd24000)  
+**Última ejecución de Pages:** [workflow #636](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53023431049), finalizado correctamente.
+
+| PR | Entrega | Alcance y validación |
+|---|---|---|
+| [#149](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/149) | Documentación consolidada | Añade el estado del proyecto, README, changelog y requisitos como documentación mantenible. |
+| [#150](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/150) | Auditoría de catálogos y seguridad de actualización IGDB | Amplía el diagnóstico de plataformas, desarrolladoras, compañías y distribuidoras; añade vista previa selectiva de metadatos IGDB y protección de datos personales. CI y despliegue correctos. |
+| [#151](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/151) | Separar plataformas IGDB del catálogo personal | `game.platform` sigue siendo la plataforma personal; `game.platforms` son metadatos externos y no generan incidencias ni uso del catálogo. CI y despliegue correctos. |
+| [#152](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/152) | Invalidación de caché PWA | Fuerza la descarga del frontend actualizado tras la auditoría de catálogos. CI y despliegue correctos. |
+| [#153](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/153) | Mantenimiento de cachés desde Administración | Diagnóstico de Cache Storage, Service Worker y cuota; limpieza técnica acotada a cachés de Game Tracker, sin borrar biblioteca ni configuración. CI y despliegue correctos. |
+| [#154](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/154) | Enriquecimiento automático al añadir juegos desde IGDB | Tras guardar el juego, consulta Game Pass en segundo plano y consulta precio de Microsoft Store si el juego es compatible con Xbox. Los fallos secundarios no cancelan el alta principal. CI y despliegue correctos. |
+
+### Resultado de la auditoría local de catálogos — validación del usuario
+
+- **200 juegos analizados.**
+- **Plataformas:** 74 valores de catálogo y 973 referencias: 108 de plataforma principal y 865 de plataformas compatibles IGDB.
+- Las 865 referencias de plataformas compatibles IGDB se tratan como metadatos externos: no se contrastan con el catálogo personal ni cuentan como incidencias o uso del catálogo.
+- **0 grupos con incidencias** en plataformas, desarrolladoras, compañías y distribuidoras.
+- Valores de catálogo sin uso: 62 plataformas, la desarrolladora «M2» y la distribuidora «Tiger Electronics». Son entradas no utilizadas, no errores; no se eliminaron.
+- El informe es de solo lectura y no guardó cambios en la biblioteca.
+
+### CI y publicación de PR #154
+
+Workflow principal [#636](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53023431049), commit `d501e0addaf1f663bd230db1911ba016cdd24000`:
+
+- Job `test`: correcto.
+- Pruebas Playwright seleccionadas: correctas.
+- Pruebas del Worker IGDB: correctas.
+- Validación JavaScript: correcta.
+- Job `deploy`: correcto; publicación de GitHub Pages confirmada.
+
+El usuario confirmó además que la limpieza de caché, la auditoría y el bloque reciente funcionan correctamente en producción. La PR #154 no modificó el Worker ni requirió un nuevo despliegue de Cloudflare.
+
+- No se modificó la biblioteca real ni se eliminaron valores de catálogo durante esta auditoría.
+- El histórico personal Xbox (#102) continúa aplazado. No iniciar OAuth ni solicitar credenciales hasta que el usuario lo retome.
