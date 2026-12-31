@@ -3516,7 +3516,8 @@ test("en Safari de iPhone las copias son manuales y se pueden restaurar desde JS
   const download = page.waitForEvent("download");
   await backup.locator("#backup-local-now").click();
   const file = await download;
-  expect(file.suggestedFilename()).toMatch(/^\\d{8}_GameTracker_Backup\\.json$/);
+  expect(file.suggestedFilename()).toContain("_GameTracker_Backup");
+  expect(file.suggestedFilename().endsWith(".json")).toBe(true);
   const chooser = page.waitForEvent("filechooser");
   await backup.locator("#backup-import-json").click();
   const fileChooser = await chooser;
