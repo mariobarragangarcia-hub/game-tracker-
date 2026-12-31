@@ -459,11 +459,15 @@ test("el endpoint de precio consulta Microsoft Store España y devuelve solo coi
   globalThis.fetch = async input => {
     const url = new URL(String(input));
     calls.push(url);
-    if (url.pathname === "/v7.0/productFamilies/Games/products") {
-      return new Response(JSON.stringify({ Products: [
-        { ProductId: "HK-STORE", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] },
-        { ProductId: "HK-EDITION", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Voidheart Edition" }] }
-      ] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    if (url.pathname === "/v7.0/productFamilies/autosuggest") {
+      assert.equal(url.searchParams.get("productFamilyNames"), "Games,Apps");
+      return new Response(JSON.stringify({ Results: [{
+        ProductFamilyName: "Games",
+        Products: [
+          { ProductId: "HK-STORE", type: "Game", title: "Hollow Knight" },
+          { ProductId: "HK-EDITION", type: "Game", title: "Hollow Knight: Voidheart Edition" }
+        ]
+      }] }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     if (url.pathname === "/v7.0/products") {
       return new Response(JSON.stringify({ Products: [{
