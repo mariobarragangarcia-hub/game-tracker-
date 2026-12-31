@@ -221,7 +221,7 @@ export function normalizeXboxStoreTitle(value) {
 }
 
 function flattenXboxStoreSearchProducts(data) {
-  if (Array.isArray(data?.Products)) return data.Products;
+  if (Array.isArray(data?.Products)) return data.Products.map(product => ({ ...product, _productFamilyName: "Games" }));
   return asArray(data?.Results).flatMap(group => asArray(group?.Products).map(product => ({
     ...product,
     _productFamilyName: group?.ProductFamilyName || ""
