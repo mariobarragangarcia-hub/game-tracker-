@@ -406,8 +406,25 @@ test("extrae precio y descuento en euros desde las disponibilidades de Microsoft
     }]
   });
   assert.deepEqual(price, {
-    currencyCode: "EUR", regularPrice: 19.99, currentPrice: 9.99, discountPercent: 50
+    currencyCode: "EUR", regularPrice: 19.99, currentPrice: 19.99, discountPercent: 0
   });
+  assert.deepEqual(extractXboxStorePrice({
+    DisplaySkuAvailabilities: [{ Availabilities: [{ OrderManagementData: { Price: {
+      CurrencyCode: "EUR", ListPrice: 9.99, MSRP: 19.99, WholesalePrice: 7.49
+    } } }] }]
+  }), { currencyCode: "EUR", regularPrice: 19.99, currentPrice: 9.99, discountPercent: 50 });
+  assert.deepEqual(extractXboxStorePrice({
+    DisplaySkuAvailabilities: [
+      { Sku: { Properties: { SkuDisplayRank: 2 } }, Availabilities: [{ DisplayRank: 0, OrderManagementData: { Price: { CurrencyCode: "EUR", ListPrice: 2.99, MSRP: 2.99 } } }] },
+      { Sku: { Properties: { SkuDisplayRank: 0 } }, Availabilities: [{ DisplayRank: 1, OrderManagementData: { Price: { CurrencyCode: "EUR", ListPrice: 14.99, MSRP: 14.99 } } }] }
+    ]
+  }), { currencyCode: "EUR", regularPrice: 14.99, currentPrice: 14.99, discountPercent: 0 });
+  assert.deepEqual(extractXboxStorePrice({
+    DisplaySkuAvailabilities: [
+      { Sku: { Properties: { IsTrial: true } }, Availabilities: [{ OrderManagementData: { Price: { CurrencyCode: "EUR", ListPrice: 0, MSRP: 0 } } }] },
+      { Sku: { Properties: { IsTrial: false } }, Availabilities: [{ OrderManagementData: { Price: { CurrencyCode: "EUR", ListPrice: 19.99, MSRP: 19.99 } } }] }
+    ]
+  }), { currencyCode: "EUR", regularPrice: 19.99, currentPrice: 19.99, discountPercent: 0 });
   assert.equal(extractXboxStorePrice({ DisplaySkuAvailabilities: [] }), null);
   assert.equal(extractXboxStorePrice({
     DisplaySkuAvailabilities: [{ Availabilities: [{ OrderManagementData: { Price: { CurrencyCode: "USD", ListPrice: 9.99 } } }] }]
@@ -501,7 +518,7 @@ test("el endpoint de precio consulta Microsoft Store España y devuelve solo coi
     assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://mariobarragangarcia-hub.github.io");
     assert.equal(body.status, "ok");
     assert.equal(body.productId, "HK-STORE");
-    assert.deepEqual(body.price, { currencyCode: "EUR", regularPrice: 14.99, currentPrice: 7.49, discountPercent: 50 });
+    assert.deepEqual(body.price, { currencyCode: "EUR", regularPrice: 14.99, currentPrice: 14.99, discountPercent: 0 });
     assert.equal(body.storeUrl, "https://www.xbox.com/es-ES/games/store/hollow-knight/HK-STORE");
     assert.equal(calls.length, 2);
     assert.equal(calls[0].searchParams.get("market"), "ES");
