@@ -936,3 +936,13 @@
 .admin-content-block{min-width:0}
 .admin-content-block>.panel{margin:0}
 @media(max-width:700px){.admin-menu-grid{grid-template-columns:1fr;gap:9px}.admin-menu-card{min-height:82px;padding:13px}.admin-section-heading h2{font-size:18px}}
+
+
+/* Valoraciones externas discretas en la misma línea que la nota personal */
+.game-card .card-rating-line{display:flex;align-items:center;gap:7px;min-width:0;min-height:22px}
+.game-card .card-rating-line>.rating{flex:0 0 auto}
+.game-card .card-rating-line>.card-notes{display:flex;flex:0 1 auto;flex-direction:row;align-items:center;justify-content:flex-end;gap:7px;margin:0 0 0 auto;color:var(--muted);font-size:.56rem;line-height:1;text-align:right;white-space:nowrap}
+.game-card .card-rating-line .card-note-row{display:inline-flex;flex-direction:row;align-items:center;gap:3px;white-space:nowrap}
+.game-card .card-rating-line .card-note-row b{font-size:.55rem;font-weight:500;letter-spacing:0;color:var(--muted)}
+.game-card .card-rating-line .card-note-row span{font-size:.62rem;font-weight:600;color:var(--muted)}
+@media(max-width:380px){.game-card .card-rating-line>.card-notes{gap:4px;font-size:.52rem}.game-card .card-rating-line .card-note-row{gap:2px}.game-card .card-rating-line .card-note-row b{font-size:.5rem}.game-card .card-rating-line .card-note-row span{font-size:.56rem}}
