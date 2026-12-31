@@ -2,7 +2,7 @@
 
 > Documento maestro del proyecto. Sirve para consultar qué debe hacer la aplicación, qué está implementado, qué se ha verificado y qué queda pendiente.
 >
-> **Última revisión:** 31-12-2026 (estado consolidado de producción)  
+> **Última revisión:** 31-12-2026 (cierre de PR #154 y validación funcional del usuario)  
 > **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)
 
 ## Cómo leer este documento
@@ -26,17 +26,20 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 
 | Área | Estado |
 |---|---|
-| Biblioteca y fichas de juegos | VERIFICADO en funcionalidades principales; seguir validando en uso |
-| Estados y presentación visual | VERIFICADO |
-| Estadísticas y filtros | VERIFICADO en pruebas |
-| Catálogos y relaciones entre datos | EN CURSO: auditoría estructural pendiente de completar |
-| Detección y fusión de duplicados | VERIFICADO en CI y despliegue |
-| Importación, exportación y copias de seguridad | IMPLEMENTADO; automatización local en fase inicial; nube pendiente de activar R2 |
-| Integración IGDB actual | Implementada; revisar fiabilidad y credenciales en el entorno real |
-| Agente de IA | PENDIENTE de decisión final de fallback y desarrollo |
-| Catálogo público Xbox Game Pass | EN CURSO — issue #101; primera integración prioritaria, sin cuenta personal |\n| Histórico personal Xbox | APLAZADO — issue #102; integración independiente, pendiente de investigar APIs y permisos |
+| Biblioteca y fichas de juegos | VERIFICADO en CI y validación funcional general del usuario |
+| Estados, resumen, estadísticas, filtros y rankings | VERIFICADO en pruebas y uso |
+| Catálogos y relaciones entre datos | VERIFICADO en auditoría local: 200 juegos y 0 grupos con incidencias |
+| Detección y fusión de duplicados | VERIFICADO en CI y despliegue; siempre requiere confirmación |
+| Importación, exportación y copias de seguridad locales | IMPLEMENTADO; las limitaciones de automatización y Safari iOS siguen vigentes |
+| IGDB y enriquecimiento al añadir un juego | VERIFICADO en CI y producción; consulta secundaria en segundo plano |
+| Xbox Game Pass España | Implementado; actualización de catálogo y consulta individual al añadir desde IGDB |
+| Precios Xbox Store España | Worker desplegado; selección de precio validada con productos de referencia |
+| Administración y mantenimiento de caché | VERIFICADO por CI y usuario |
+| Agente de IA | PENDIENTE |
+| Histórico personal Xbox | APLAZADO — issue #102 por decisión del usuario |
 | Sincronización entre dispositivos y usuarios | APLAZADO |
-| Documentación de requisitos | Actualizada en PR #60; mantenerla sincronizada con entregas y validaciones |
+| Copias remotas en nube | APLAZADO; no activar R2 ni servicios con riesgo de coste sin autorización |
+| Documentación de requisitos | Actualizada con PR #149–#154 y validación del 31-12-2026 |
 
 ---
 
@@ -77,18 +80,18 @@ La aplicación dispone de catálogos administrables. Es un área prioritaria por
 
 | ID | Requisito | Estado | Notas |
 |---|---|---|---|
-| CAT-001 | Administrar desde Administración los catálogos que pertenecen a Game Tracker | EN CURSO | La auditoría debe separar catálogos propios de metadatos externos. No todos los grupos actuales deben seguir siendo administrables. |
+| CAT-001 | Administrar desde Administración los catálogos que pertenecen a Game Tracker | VERIFICADO | La administración y el diagnóstico están disponibles; los metadatos externos IGDB se distinguen del catálogo personal. |
 | CAT-002 | Ordenar alfabéticamente catálogos y opciones de desplegables | VERIFICADO | PR #43. |
 | CAT-003 | Normalizar espacios y diferencias de mayúsculas/minúsculas al comparar plataformas | VERIFICADO | PR #43. |
 | CAT-004 | Unificar Xbox Series X, Xbox Series S y Xbox Series X|S bajo Xbox Series X|S | VERIFICADO en migración de código | PR #43; preservar los datos asociados a cada juego. |
-| CAT-005 | Aplicar alias conocidos de plataformas, por ejemplo PS5 → PlayStation 5 | EN IMPLEMENTACIÓN | Ampliar alias de Super Nintendo/SNES y Mega Drive/Genesis; presentar una etiqueta canónica en estadísticas sin modificar metadatos IGDB. |
-| CAT-006 | Auditar cómo se guardan y referencian todos los catálogos | EN CURSO — auditoría estática completada | Inventario inicial documentado abajo. Falta ejecutar el diagnóstico sobre los datos locales reales y cerrar la auditoría con esos resultados. |
-| CAT-007 | Detectar referencias huérfanas, valores no válidos y variantes equivalentes | EN IMPLEMENTACIÓN | El diagnóstico de catálogo de plataformas revisa game.platform. game.platforms es metadato IGDB y no debe contabilizarse como referencia del catálogo personal. |
+| CAT-005 | Aplicar alias conocidos de plataformas, por ejemplo PS5 → PlayStation 5 | VERIFICADO en pruebas y auditoría local | La normalización y la separación de referencias externas se validaron; la auditoría actual no detectó incidencias de plataforma. |
+| CAT-006 | Auditar cómo se guardan y referencian todos los catálogos | VERIFICADO — 31-12-2026 | Auditoría local ejecutada sobre 200 juegos; 0 grupos con incidencias en los cuatro grupos auditados. |
+| CAT-007 | Detectar referencias huérfanas, valores no válidos y variantes equivalentes | VERIFICADO en auditoría local | 0 grupos con incidencias. `game.platform` se audita como plataforma personal; `game.platforms` se trata como metadato IGDB externo. |
 | CAT-008 | Revisar alta, edición, renombrado, eliminación y desactivación de valores | PENDIENTE | Comprobar todas las referencias afectadas. |
 | CAT-009 | Revisar consistencia entre catálogos, fichas, filtros, estadísticas e importaciones | PENDIENTE | Debe formar parte de la auditoría. |
 | CAT-010 | Diseñar, si procede, identificadores estables y migración compatible | PENDIENTE | Decidir después de conocer el modelo actual. |
 | CAT-011 | Garantizar que una migración conserva juegos y datos personales | PENDIENTE | Requiere backup, vista previa, validación y pruebas de regresión. |
-| CAT-012 | Separar el catálogo de plataforma jugada de los metadatos de plataformas IGDB | EN IMPLEMENTACIÓN | game.platform alimenta el catálogo personal; game.platforms se conserva literalmente y no crea opciones del catálogo. |
+| CAT-012 | Separar el catálogo de plataforma jugada de los metadatos de plataformas IGDB | VERIFICADO — PR #151 | `game.platform` alimenta el catálogo personal; `game.platforms` se conserva como metadato externo y no genera incidencias ni uso del catálogo. |
 | CAT-013 | Simplificar desarrolladoras, compañías y distribuidoras como metadatos externos de IGDB | PENDIENTE — revisar diseño | No crear ni mantener catálogos manuales para datos que son propiedad de IGDB. Conservar los valores existentes en las fichas y revisar compatibilidad antes de retirar controles o catálogos actuales. |
 | CAT-014 | Mostrar etiquetas visibles de catálogo de forma coherente en fichas, filtros y estadísticas | EN IMPLEMENTACIÓN | Resolver IDs mediante una función común de presentación; no modificar los valores almacenados. Cubrir estados, plataformas, dificultades, géneros, desarrolladoras, compañías y distribuidoras con pruebas de regresión. |
 
@@ -117,7 +120,20 @@ Prioridad confirmada por el usuario: **plataformas, desarrolladoras, compañías
 
 Cada fase debe incluir: vista previa, backup o mecanismo de recuperación cuando haya cambios de datos, pruebas automatizadas, verificación de persistencia y despliegue controlado. No avanzar a la siguiente fase si quedan errores importantes. El diagnóstico no enviará datos de la biblioteca a servicios externos.
 
-### Hallazgos de la auditoría estática (28-12-2026)
+### Resultado de auditoría local de producción (31-12-2026)
+
+El usuario ejecutó el diagnóstico en la aplicación publicada después de las PR #150–#152 y confirmó que funciona correctamente:
+
+- 200 juegos analizados.
+- Plataformas: 74 valores de catálogo y 973 referencias, desglosadas en 108 referencias de plataforma principal y 865 referencias de plataformas compatibles IGDB.
+- Las 865 referencias compatibles IGDB son metadatos externos: no se contrastan con el catálogo personal ni cuentan como incidencias o uso del catálogo.
+- Plataformas, desarrolladoras, compañías y distribuidoras: **0 grupos con incidencias**.
+- Valores de catálogo sin uso: 62 plataformas, desarrolladora «M2» y distribuidora «Tiger Electronics». No son errores ni se eliminaron.
+- El informe es de solo lectura y no modifica la biblioteca.
+
+Este resultado valida el diagnóstico y la separación de plataformas. Los valores sin uso pueden conservarse para futuros juegos; no se recomienda eliminarlos automáticamente.
+
+### Hallazgos de la auditoría estática inicial (28-12-2026) — referencia histórica
 
 La revisión de `app.js` y de las pruebas actuales confirma que los catálogos utilizan modelos distintos:
 
@@ -178,16 +194,17 @@ Nota de auditoría: JSON es la copia de seguridad completa. CSV y Excel son form
 
 | ID | Requisito | Estado | Notas |
 |---|---|---|---|
-| IGDB-001 | Buscar juegos y obtener metadatos desde IGDB | IMPLEMENTADO — validar en uso | Integración existente. |
+| IGDB-001 | Buscar juegos y obtener metadatos desde IGDB | VERIFICADO en CI y uso | La búsqueda, asociación y alta desde IGDB están operativas; el alta no depende de que terminen las consultas secundarias de Xbox. |
 | IGDB-002 | Actualizar metadatos de juegos seleccionados | VERIFICADO en pruebas | PR #39. |
-| IGDB-003 | Mantener credenciales fuera del frontend | EN CURSO — auditoría estática parcial | El Worker lee TWITCH_CLIENT_ID y TWITCH_CLIENT_SECRET desde env; no se han encontrado en el frontend inspeccionado. Falta revisar configuración/despliegue real y persistencia de secretos. |
-| IGDB-004 | Desplegar y probar el Worker IGDB v2 con el servicio real | PENDIENTE | El código del Worker superó comprobaciones de CI, pero el despliegue real y la conexión deben validarse. |
+| IGDB-003 | Mantener credenciales fuera del frontend | VERIFICADO en configuración del Worker | `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` están configurados como secretos del Worker; los valores no se leen ni se exponen. |
+| IGDB-004 | Desplegar y probar el Worker IGDB v2 con el servicio real | VERIFICADO | Worker operativo; pruebas del Worker y smoke tests de producción registrados en las entregas correspondientes. |
 | IGDB-005 | Mejorar la calidad y consistencia de los metadatos | PENDIENTE | Depende en parte de la auditoría de catálogos. |
-| IGDB-006 | Recuperar y guardar las distribuidoras devueltas por IGDB | VERIFICADO EN CI — pendiente de despliegue Cloudflare | El Worker solicita y normaliza el rol publisher; la aplicación ya puede guardarlo. No afecta a juegos existentes ni hace backfill automáticamente. |
-| IGDB-008 | Mapear correctamente los roles de desarrolladora, compañía y distribuidora recibidos desde IGDB | EN IMPLEMENTACIÓN — modelo confirmado | `companies` incluye todas las empresas; `developers` y `publishers` filtran por sus respectivos flags. Una empresa puede pertenecer a varias listas. Mantener `company` como alias escalar temporal hasta completar la integración del frontend y la compatibilidad histórica. |
+| IGDB-006 | Recuperar y guardar las distribuidoras devueltas por IGDB | VERIFICADO | El Worker solicita y normaliza el rol publisher; la aplicación puede guardarlo. No realiza backfill automático de juegos existentes. |
+| IGDB-008 | Mapear correctamente los roles de desarrolladora, compañía y distribuidora recibidos desde IGDB | VERIFICADO en Worker y diagnóstico | `companies` incluye las empresas; `developers` y `publishers` filtran por sus respectivos roles. Una empresa puede pertenecer a varias listas. |
 | IGDB-009 | Detectar cambios disponibles en metadatos IGDB y avisar al usuario | PENDIENTE | No actualizar automáticamente. Mostrar qué juegos y campos tienen cambios disponibles. |
-| IGDB-010 | Aplicar actualizaciones IGDB solo tras selección y confirmación explícitas | PENDIENTE | Reutilizar selección, filtros y vista previa; no alterar datos personales ni campos que el usuario haya personalizado. |
-| IGDB-011 | Permitir editar géneros y conservar las modificaciones locales frente a futuras actualizaciones IGDB | IMPLEMENTADO EN PR #63 — CI y despliegue verificados; validar registros antiguos en uso | IGDB aporta el valor inicial. Registrar el origen/sobrescritura local y ofrecer una forma explícita de volver a los géneros originales de IGDB. Proteger los valores existentes durante la transición. |
+| IGDB-010 | Aplicar actualizaciones IGDB solo tras selección y confirmación explícitas | VERIFICADO | La actualización selectiva utiliza selección y vista previa; preserva los datos personales y los campos no seleccionados. |
+| IGDB-011 | Permitir editar géneros y conservar las modificaciones locales frente a futuras actualizaciones IGDB | VERIFICADO en CI | Los géneros personalizados y su origen se conservan frente a actualizaciones IGDB; el cambio requiere una selección explícita. |
+| IGDB-012 | Enriquecer en segundo plano los juegos nuevos añadidos desde IGDB con datos de Game Pass y precio Xbox | VERIFICADO — PR #154 | Tras guardar el juego, consulta Game Pass individualmente y consulta precio Microsoft Store si es compatible con Xbox. Los fallos secundarios no deshacen el alta. No modifica masivamente juegos existentes. |
 
 # 7. Integración Xbox
 
@@ -280,27 +297,28 @@ Estas funcionalidades están aplazadas hasta estabilizar la aplicación actual.
 
 | Fecha | PR / referencia | Cambio | Estado |
 |---|---|---|---|
-| 28-12-2026 | PR #43 | Orden alfabético, normalización y unificación de plataformas Xbox Series | VERIFICADO |
-| 28-12-2026 | PR #44 | Detección y fusión segura de duplicados | VERIFICADO; CI y despliegue correctos |
-| 28-12-2026 | Auditoría de catálogos | Inicio de revisión del modelo y las relaciones | EN CURSO |
-| 28-12-2026 | Separación de plataformas | Alias canónicos SNES/Mega Drive, metadatos IGDB independientes y categoría «Sin asignar» | EN IMPLEMENTACIÓN — PR pendiente |
-| 28-12-2026 | Este documento | Registro maestro de requisitos y estado | En incorporación al repositorio |
+| 31-12-2026 | PR #149 | Documentación consolidada del proyecto | Fusionada |
+| 31-12-2026 | PR #150 | Auditoría de catálogos y seguridad de actualización IGDB | Fusionada; CI y despliegue correctos |
+| 31-12-2026 | PR #151 | Separación de plataformas IGDB y catálogo personal | Fusionada; CI y despliegue correctos |
+| 31-12-2026 | PR #152 | Invalidación de caché PWA | Fusionada; CI y despliegue correctos |
+| 31-12-2026 | PR #153 | Diagnóstico y limpieza de cachés técnicas desde Administración | Fusionada; CI y despliegue correctos; validada por el usuario |
+| 31-12-2026 | PR #154 | Enriquecimiento automático de nuevos juegos IGDB con Game Pass y precio Xbox | Fusionada; CI y Pages correctos; validada por el usuario |
+| 31-12-2026 | Auditoría local de catálogos | 200 juegos analizados, 0 grupos con incidencias | Validada por el usuario; solo lectura |
 
-## 14. Próximos pasos acordados
+# 14. Próximos pasos acordados
 
-La PR #60 está fusionada en `main` y publicada en GitHub Pages. La ejecución [#337](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/52415750186) terminó con éxito en los jobs `test` y `deploy`. La comprobación visual del icono en un iPhone real sigue pendiente del usuario.
+El bloque de trabajo de diciembre queda cerrado y validado en producción. La auditoría local no detectó incidencias y el usuario confirmó que las últimas funciones funcionan correctamente.
 
-Prioridad inmediata: cerrar la auditoría de propiedad de datos y preparar una actualización IGDB que detecte diferencias sin aplicarlas automáticamente.
+Prioridades futuras, sin trabajo actualmente en curso:
 
-1. Actualizar el inventario de propiedad de campos tras PR #63 y resolver las ambigüedades detectadas.
-2. Separar en el formulario y ficha los campos personales, metadatos IGDB y campos híbridos; mantener género editable.
-3. Hacer de solo lectura por defecto los metadatos IGDB de juegos vinculados, sin eliminar valores ni catálogos.
-4. Retirar acciones de alta/renombrado/desactivación de catálogos IGDB; conservar visualización y diagnóstico. Mantener los catálogos personales y la excepción de géneros.
-5. Diseñar la detección de novedades IGDB en modo lectura: consultar, comparar y presentar diferencias por juego/campo sin guardar cambios.
-6. Permitir seleccionar campos concretos y aplicar cambios solo tras una confirmación explícita; incluir vista previa, backup/recuperación y protección de datos personales.
-7. Corregir y probar el mapeo de roles de desarrolladora, compañía y distribuidora antes de migrar o normalizar catálogos.
-8. Añadir pruebas de regresión, ejecutar CI y confirmar el despliegue de Pages. No desplegar Worker si no cambia.
-9. Retomar IA, Xbox, sincronización y App Store cuando el modelo de datos esté estabilizado.
+1. **Agente de IA de Game Tracker:** diseñar primero consultas de solo lectura, con coste cero y claves protegidas en servidor.
+2. **Sincronización entre dispositivos y familia:** diseñar autenticación, permisos, almacenamiento compartido, modo offline y resolución de conflictos; evaluar Supabase antes de adoptarlo.
+3. **Experiencia de copias de seguridad:** continuar mejorando recuperación y validación; mantener el flujo JSON en Safari iOS. No activar backups remotos/R2 sin autorización de coste.
+4. **Histórico personal Xbox (#102):** sigue aplazado. No retomar OAuth ni pedir credenciales hasta que el usuario lo solicite.
+5. **Actualizaciones IGDB:** mantener el modelo selectivo y no destructivo; cualquier ampliación debe preservar campos personales y mostrar vista previa.
+6. **Catálogos:** no hay correcciones de datos pendientes derivadas de la auditoría actual. Conservar los valores sin uso y revisarlos solo si aparece una necesidad real.
+
+No se considera pendiente ninguna corrección del bloque de mantenimiento, auditoría de catálogos o enriquecimiento automático de altas IGDB.
 
 ---
 
@@ -605,7 +623,7 @@ Se divide la antigua tarea genérica «Integración Xbox» en dos funcionalidade
 | BAK-002 | Crear copia local en carpeta elegida | IMPLEMENTACIÓN INICIAL | File System Access API; requiere permiso persistente y app abierta. Navegadores sin API usan descarga manual. |
 | BAK-003 | Comparar contenido con SHA-256 y descartar duplicados | IMPLEMENTACIÓN INICIAL | Si el hash coincide con la última copia válida del destino, no se escribe archivo ni se consume retención. |
 | BAK-004 | Rotación de copias locales | IMPLEMENTACIÓN INICIAL | Eliminar las más antiguas al superar la retención configurada. |
-| BAK-005 | Copias en nube privadas | BLOQUEADO POR ACTIVACIÓN DE R2 | No habilitar endpoint remoto hasta que R2 esté activado y el almacenamiento esté protegido por credencial de alta entropía. |
+| BAK-005 | Copias en nube privadas | APLAZADO POR DECISIÓN DEL USUARIO | No activar Cloudflare R2 ni añadir método de pago o riesgo de facturación sin autorización específica. |
 | BAK-006 | Restauración desde historial local | IMPLEMENTACIÓN INICIAL | Reutiliza importación completa y genera una copia preventiva del estado actual antes de sustituir datos. |
 | BAK-007 | Historial de intentos descartados por no haber cambios | PENDIENTE | No deben contabilizarse como copias válidas. |
 
