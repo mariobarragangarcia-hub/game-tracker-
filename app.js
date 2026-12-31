@@ -459,6 +459,62 @@ function gamePassBadge(game){
  if(game?.gamePassCatalogIncluded!==true)return "";
  return '<span class="gamepass-badge gp-included" title="Disponible actualmente en Xbox Game Pass">Game Pass included</span>';
 }
+function formatXboxStoreEuro(value){
+ const amount=Number(value);
+ return Number.isFinite(amount)?new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}).format(amount):"";
+}
+function xboxStorePriceMarkup(game,compact=false){
+ const record=game?.xboxStorePrice,price=record?.price;
+ if(record?.status!=="ok"||!price||(record.requestedTitle&&record.requestedTitle!==game.title))return "";
+ const current=formatXboxStoreEuro(price.currentPrice),regular=formatXboxStoreEuro(price.regularPrice);
+ const discount=Math.max(0,Math.round(Number(price.discountPercent)||0));
+ const checkedAt=record.checkedAt&&Number.isFinite(Date.parse(record.checkedAt))
+  ?new Intl.DateTimeFormat("es-ES",{dateStyle:"short",timeStyle:"short"}).format(new Date(record.checkedAt)):"";
+ if(compact)return '<div class="wishlist-price" aria-label="Precio de compra en Xbox Store"><span>Xbox</span><strong>'+esc(current)+'</strong>'+(discount>0?'<s>'+esc(regular)+'</s><b>−'+discount+'%</b>':"")+'</div>';
+ const link=isSafeExternalUrl(record.storeUrl)?'<a href="'+esc(record.storeUrl)+'" target="_blank" rel="noopener noreferrer">Abrir ficha de compra ↗</a>':"";
+ return '<div class="xbox-store-price-result"><div class="xbox-store-price-values"><strong>'+esc(current)+'</strong>'+(discount>0?'<s>'+esc(regular)+'</s><b class="xbox-store-discount">−'+discount+'%</b>':"")+'</div>'+link+(checkedAt?'<small>Consultado: '+esc(checkedAt)+'</small>':"")+'</div>';
+}
+function xboxStorePriceSection(game){
+ const record=game?.xboxStorePrice;
+ const titleMismatch=record?.requestedTitle&&record.requestedTitle!==game.title;
+ const statusMessage=titleMismatch
+  ?"El título del juego ha cambiado desde la última consulta. Actualiza el precio para evitar mostrar una ficha distinta."
+  :record?.status==="not-found"
+   ?"No se encontró una coincidencia exacta en el catálogo español. No se ha asignado ningún precio."
+   :record?.status==="ambiguous"
+    ?"Hay varias ediciones compatibles. No se ha elegido ninguna automáticamente."
+    :record?.status==="price-unavailable"
+     ?"Microsoft no facilita un precio de compra para este producto en este momento."
+     :"Consulta el precio digital de compra en Xbox Store España. No se utiliza el acceso a Game Pass como precio.";
+ const showPrice=record?.status==="ok"&&!titleMismatch;
+ return '<section class="detail-section xbox-store-price-section"><div class="xbox-store-price-heading"><div><h3>Microsoft Store · España</h3><p class="muted-note">Precio digital de compra. Game Pass no cuenta como oferta.</p></div><button type="button" class="secondary" data-xbox-price-refresh>'+(showPrice?"Actualizar precio":"Consultar precio")+'</button></div>'+(showPrice?xboxStorePriceMarkup(game):'<p class="muted-note xbox-store-price-status">'+esc(statusMessage)+'</p>')+'</section>';
+}
+async function refreshXboxStorePrice(button){
+ const game=games.find(item=>item.id===$("#detail-dialog").dataset.gameId);
+ if(!game)return;
+ const previous=game.xboxStorePrice;
+ button.disabled=true;button.textContent="Consultando…";
+ try{
+  const response=await fetch(IGDB_API_URL+"/store/price",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:game.title})});
+  let payload={};
+  try{payload=await response.json();}catch{}
+  if(!response.ok)throw new Error(payload.error||("Error HTTP "+response.status));
+  if(!["ok","not-found","ambiguous","price-unavailable"].includes(payload.status))throw new Error("La respuesta de Microsoft Store no tiene un formato válido.");
+  game.xboxStorePrice={...payload,requestedTitle:game.title};
+  try{await save();}catch(error){game.xboxStorePrice=previous;throw error;}
+  render();
+  showGameDetails(game.id,"xbox");
+  if(payload.status==="ok")showMessage("Precio de Microsoft Store actualizado.");
+  else if(payload.status==="ambiguous")showMessage("Hay varias ediciones posibles; no se ha asignado un precio.");
+  else if(payload.status==="price-unavailable")showMessage("Microsoft no facilita un precio de compra para este juego.");
+  else showMessage("No se encontró una coincidencia exacta en Microsoft Store España.");
+ }catch(error){
+  showMessage("No se pudo consultar el precio: "+error.message);
+ }finally{
+  const currentButton=document.querySelector("[data-xbox-price-refresh]");
+  if(currentButton)currentButton.disabled=false;
+ }
+}
 function detailSourceRatings(game){
  const entries=[];
  if(game?.aggregatedRating!==null&&game?.aggregatedRating!==undefined&&game.aggregatedRating!==""&&Number.isFinite(Number(game.aggregatedRating)))entries.push('<span class="detail-source-rating"><small>Crítica</small><b>'+esc(Number(game.aggregatedRating).toFixed(1))+'/100</b></span>');
@@ -483,7 +539,7 @@ function card(game) {
   return '<article class="card game-card status-' + esc(statusKey) + '" data-game-card="' + esc(game.id) + '" tabindex="0" role="link" aria-label="Abrir ficha de ' + esc(game.title) + '">' + cover +
     '<div class="info"><div class="title">' + esc(game.title) + '</div>' +
     '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div>' +
-    '<div class="bottom">' + (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : '<span></span>') + '</div>' + gamePassBadge(game) + progress +
+    '<div class="bottom">' + (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : '<span></span>') + '</div>' + gamePassBadge(game) + (game.status==="wishlist"?xboxStorePriceMarkup(game,true):"") + progress +
     '<div class="bottom card-footer"><span class="meta hours-value">⏱ ' + (Number(game.hours)||0).toFixed(1) + ' h</span>' +
     '<span class="card-footer-actions"><button class="small danger" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button>' +
     '<span class="card-status-icon status-' + esc(statusKey) + '" role="img" aria-label="Estado: ' + esc(statusLabel) + '" title="Estado: ' + esc(statusLabel) + '">' + statusIcon(statusKey) + '</span></span></div></div></article>';
@@ -871,7 +927,7 @@ function showGameDetails(id,tab){
  '<nav class="detail-tabs">'+tabs.map(([k,l,c])=>'<button type="button" class="detail-tab '+c+' '+(active===k?'active':'')+'" data-detail-tab="'+k+'">'+l+'</button>').join("")+'</nav>'+
  '<section class="detail-panel '+(active==="info"?"active":"")+'" data-detail-panel="info">'+(game.cover?'<img class="detail-cover" src="'+esc(game.cover)+'" alt="Portada de '+esc(game.title)+'">':"")+renderScreenshotGallery(game.screenshots,game.title)+(game.summary?'<div class="detail-summary-block"><p class="detail-summary">'+esc(game.summary)+'</p><button type="button" class="secondary" id="detail-summary-translate">'+(game.summaryEs?"Mostrar traducción":"Traducir al español")+'</button><div id="detail-summary-translation" hidden>'+(game.summaryEs?'<p class="detail-summary">'+esc(game.summaryEs)+'</p>':'')+'</div></div>':'<p class="muted-note">Añade una sinopsis para completar la ficha.</p>')+'<div class="detail-fields">'+(igdbFields||'<p class="muted-note">Sin información IGDB disponible.</p>')+'</div>'+(extendedFields?'<details class="detail-extra"><summary>Más datos de IGDB</summary><div class="detail-fields">'+extendedFields+'</div></details>':"")+'</section>'+
  '<section class="detail-panel '+(active==="play"?"active":"")+'" data-detail-panel="play"><div class="detail-section"><div class="progress-label"><h3>Progreso de la partida</h3><b id="detail-progress-value">'+(game.progress==null?"Sin registrar":progress+"%")+'</b></div><input id="detail-progress" class="progress-slider" type="range" min="0" max="100" step="1" value="'+progress+'" aria-label="Porcentaje de progreso"><div class="progress-scale"><span>0%</span><span>100%</span></div><div class="progress-track progress-large"><span id="detail-progress-fill" style="width:'+progress+'%"></span></div></div><div class="detail-fields">'+[detailValue("Plataforma jugada",game.platform||"Sin especificar","platform"),detailValue("Estado",names[game.status],"status"),detailValue("Dificultad",game.difficulty,"difficulty"),detailRatingControl(game),detailHoursControl(game),detailValue("Inicio",game.startedAt,"startedAt"),detailValue("Finalización",game.completedAt,"completedAt")].filter(Boolean).join("")+'</div></section>'+
- '<section class="detail-panel '+(active==="xbox"?"active":"")+'" data-detail-panel="xbox">'+(game.gamePassCatalogIncluded===true?'<section class="detail-section gamepass-availability-section"><h3>Xbox Game Pass</h3><p><span class="gamepass-badge gp-included">Game Pass included</span></p><p class="muted-note">Incluido actualmente en el catálogo de consola de Xbox Game Pass para España.</p></section>':'<section class="detail-section gamepass-availability-section"><h3>Xbox Game Pass</h3><p class="muted-note">No hay una inclusión confirmada actualmente en el catálogo de consola de Xbox Game Pass para España.</p></section>')+'<section class="detail-section xbox-profile-section"><h3>Perfil Xbox</h3><p class="muted-note">La conexión con tu perfil Xbox todavía no está disponible. Esta sección queda preparada para mostrar datos reales de tu cuenta cuando exista una integración.</p><div class="xbox-placeholder">Todavía no hay datos de Xbox para este juego.</div></section></section>'+
+ '<section class="detail-panel '+(active==="xbox"?"active":"")+'" data-detail-panel="xbox">'+(game.gamePassCatalogIncluded===true?'<section class="detail-section gamepass-availability-section"><h3>Xbox Game Pass</h3><p><span class="gamepass-badge gp-included">Game Pass included</span></p><p class="muted-note">Incluido actualmente en el catálogo de consola de Xbox Game Pass para España.</p></section>':'<section class="detail-section gamepass-availability-section"><h3>Xbox Game Pass</h3><p class="muted-note">No hay una inclusión confirmada actualmente en el catálogo de consola de Xbox Game Pass para España.</p></section>')+xboxStorePriceSection(game)+'<section class="detail-section xbox-profile-section"><h3>Perfil Xbox</h3><p class="muted-note">La conexión con tu perfil Xbox todavía no está disponible. Esta sección queda preparada para mostrar datos reales de tu cuenta cuando exista una integración.</p><div class="xbox-placeholder">Todavía no hay datos de Xbox para este juego.</div></section></section>'+
  '<section class="detail-panel '+(active==="annexes"?"active":"")+'" data-detail-panel="annexes"><div class="annex-heading"><div><h3>Anexos</h3><p class="muted-note">Enlaces organizados por tipo para consultar cuando juegues.</p></div><button type="button" class="icon-button add-icon-button" id="annex-add-toggle" aria-label="Añadir anexo" title="Añadir anexo">'+actionIconMarkup("add")+'</button></div><form id="annex-form" class="annex-form" hidden><input type="hidden" id="annex-id"><div class="two"><label>Tipo<select id="annex-type">'+types.map(t=>'<option>'+t+'</option>').join("")+'</select></label><label>Título<input id="annex-title" required maxlength="100" placeholder="Ej. Guía completa"></label></div><label>URL<input id="annex-url" type="url" required placeholder="https://..."></label><label>Descripción opcional<input id="annex-description" maxlength="240"></label><div class="actions"><button type="button" class="secondary" id="annex-cancel">Cancelar</button><button type="submit" class="primary">Guardar anexo</button></div></form>'+(annexes.length?'<div class="resource-list">'+annexes.map(x=>'<article class="resource-item"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><span><b>'+esc(x.title||x.url)+'</b><small>'+esc(x.type||"Otro")+(x.description?" · "+esc(x.description):"")+'</small></span><span>↗ Abrir</span></a><span class="annex-actions"><button class="icon-button" type="button" data-annex-edit="'+esc(x.id)+'" aria-label="Editar anexo" title="Editar anexo">'+editIconMarkup("Editar anexo")+'</button><button class="small" type="button" data-annex-delete="'+esc(x.id)+'">Eliminar</button></span></article>').join("")+'</div>':'<p class="empty">Todavía no hay anexos. Añade el primero.</p>')+'</section>'+
  '<section class="detail-panel '+(active==="notes"?"active":"")+'" data-detail-panel="notes"><div class="annex-heading"><div><h3>Notas</h3><p class="muted-note">Objetivos, estrategias, notas personales y referencias.</p></div><button type="button" class="icon-button add-icon-button" data-note-add aria-label="Añadir nota" title="Añadir nota">'+actionIconMarkup("add")+'</button></div><div id="structured-note-editor"></div><div id="structured-note-list">'+renderNoteItems(game)+'</div></section>';
  if(!dlg.open)dlg.showModal();
@@ -2639,6 +2695,7 @@ document.addEventListener("click", async (event) => {
   if(event.target.closest("#bulk-edit-preview")){bulkEditPreviewAction();return;}
   if(event.target.closest("#bulk-edit-apply")){await bulkEditApplyAction();return;}
   if(event.target.closest("#gamepass-sync-run")){await runGamePassCatalogSync(event.target.closest("#gamepass-sync-run"));return;}
+   const xboxPriceButton=event.target.closest("[data-xbox-price-refresh]");if(xboxPriceButton){await refreshXboxStorePrice(xboxPriceButton);return;}
   if(event.target.closest("#catalog-diagnostics-run")){renderCatalogDiagnostics();return;}
   const addCatalog=event.target.closest("[data-catalog-add]"); if(addCatalog){await catalogAction("add",addCatalog.dataset.catalogAdd);return;}
   const editCatalog=event.target.closest("[data-catalog-edit]"); if(editCatalog){await catalogAction("edit",editCatalog.dataset.catalogEdit,editCatalog.dataset.catalogId);return;}
