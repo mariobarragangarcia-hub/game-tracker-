@@ -29,7 +29,7 @@ Una funcionalidad no se considera verificada solo porque exista código. Las pru
 | Estadísticas y filtros | VERIFICADO en pruebas |
 | Catálogos y relaciones entre datos | EN CURSO: auditoría estructural pendiente de completar |
 | Detección y fusión de duplicados | VERIFICADO en CI y despliegue |
-| Importación, exportación y copias de seguridad | IMPLEMENTADO; quedan pruebas de robustez y uso real |
+| Importación, exportación y copias de seguridad | IMPLEMENTADO; automatización local en fase inicial; nube pendiente de activar R2 |
 | Integración IGDB actual | Implementada; revisar fiabilidad y credenciales en el entorno real |
 | Agente de IA | PENDIENTE de decisión final de fallback y desarrollo |
 | Catálogo público Xbox Game Pass | EN CURSO — issue #101; primera integración prioritaria, sin cuenta personal |\n| Histórico personal Xbox | APLAZADO — issue #102; integración independiente, pendiente de investigar APIs y permisos |
@@ -593,3 +593,18 @@ Se divide la antigua tarea genérica «Integración Xbox» en dos funcionalidade
 - [Game Pass API — implementación comunitaria de las listas SIGL y Display Catalog](https://github.com/NikkelM/Game-Pass-API).
 - [Xbox Live Protocol — rutas públicas de catálogo y advertencia sobre IDs SIGL opacos](https://github.com/KlugesBuch1/xbox-live-protocol/blob/main/docs/store.md).
 - [Catálogo oficial de juegos Xbox Game Pass para España](https://www.xbox.com/es-ES/xbox-game-pass/games).
+
+
+## Copias de seguridad programadas (BACKUP)
+
+| ID | Requisito | Estado | Criterio |
+|---|---|---|---|
+| BAK-001 | Configurar nombre base, frecuencia y número máximo de copias | IMPLEMENTACIÓN INICIAL | Nombre final con prefijo AAAAMMDD; retención entre 1 y 50. |
+| BAK-002 | Crear copia local en carpeta elegida | IMPLEMENTACIÓN INICIAL | File System Access API; requiere permiso persistente y app abierta. Navegadores sin API usan descarga manual. |
+| BAK-003 | Comparar contenido con SHA-256 y descartar duplicados | IMPLEMENTACIÓN INICIAL | Si el hash coincide con la última copia válida del destino, no se escribe archivo ni se consume retención. |
+| BAK-004 | Rotación de copias locales | IMPLEMENTACIÓN INICIAL | Eliminar las más antiguas al superar la retención configurada. |
+| BAK-005 | Copias en nube privadas | BLOQUEADO POR ACTIVACIÓN DE R2 | No habilitar endpoint remoto hasta que R2 esté activado y el almacenamiento esté protegido por credencial de alta entropía. |
+| BAK-006 | Restauración desde historial local | IMPLEMENTACIÓN INICIAL | Reutiliza importación completa y genera una copia preventiva del estado actual antes de sustituir datos. |
+| BAK-007 | Historial de intentos descartados por no haber cambios | PENDIENTE | No deben contabilizarse como copias válidas. |
+
+La comprobación automática del navegador solo puede ejecutarse cuando Game Tracker está abierto o vuelve a primer plano; los navegadores móviles pueden suspender temporizadores y no garantizan escrituras silenciosas en segundo plano.

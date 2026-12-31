@@ -3,6 +3,7 @@ const DB_NAME = "gt-db";
 const STORE_NAME = "games";
 const SETTINGS_STORE = "settings";
 const BACKUP_STORE_NAME = "mergeBackups";
+const SCHEDULED_BACKUP_STORE = "scheduledBackups";
 const STORAGE_MODE_KEY = "gt-storage-mode";
 const APPEARANCE_MODE_KEY = "gt-appearance-mode";
 const GAMEPASS_SYNC_STATE_KEY = "gt-gamepass-sync-state";
@@ -214,11 +215,12 @@ const seed = [
 function openDB() {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) return resolve(null);
-    const request = indexedDB.open(DB_NAME, 3);
+    const request = indexedDB.open(DB_NAME, 4);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
       if (!request.result.objectStoreNames.contains(SETTINGS_STORE)) request.result.createObjectStore(SETTINGS_STORE, { keyPath: "id" });
       if (!request.result.objectStoreNames.contains(BACKUP_STORE_NAME)) request.result.createObjectStore(BACKUP_STORE_NAME, { keyPath: "id" });
+      if (!request.result.objectStoreNames.contains(SCHEDULED_BACKUP_STORE)) request.result.createObjectStore(SCHEDULED_BACKUP_STORE, { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("No se pudo abrir la base de datos."));
@@ -638,7 +640,7 @@ function render() {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-  if(view==="admin")syncAdminMoveButtons();
+  if(view==="admin"){syncAdminMoveButtons();refreshBackupPanel();}
   if(view==="statistics"){applyStatsPanelOrder();syncStatsMoveButtons();}
 }
 
@@ -1631,7 +1633,7 @@ const ADMIN_CATALOG_GROUPS={statuses:"Estados",platforms:"Consolas y plataformas
 function readGamePassSyncState(){try{const value=JSON.parse(localStorage.getItem(GAMEPASS_SYNC_STATE_KEY)||"null");return value&&typeof value==="object"?value:{};}catch{return {};}}
 function gamePassSyncPanel(){const state=readGamePassSyncState();const last=state.checkedAt?new Date(state.checkedAt):null;const date=last&&!Number.isNaN(last.getTime())?last.toLocaleString("es-ES"):"Todavía no se ha ejecutado";const summary=Number.isFinite(state.includedGames)&&Number.isFinite(state.totalGames)?state.includedGames+" de "+state.totalGames+" juegos incluidos":"";return '<section class="panel gamepass-sync-panel"><h2>Xbox Game Pass</h2><p class="muted-note">Consulta el catálogo público de España y actualiza toda tu biblioteca. No requiere iniciar sesión en Microsoft y no modifica tus datos personales. La fuente se cachea durante 6 horas para evitar consultas innecesarias.</p><button type="button" class="primary" id="gamepass-sync-run">Actualizar Game Pass ahora</button><p class="field-help" id="gamepass-sync-last">Última actualización: '+esc(date)+(summary?" · "+esc(summary):"")+'</p><p class="field-help">La etiqueta «Game Pass included» se basa en el catálogo de consola Xbox; los títulos disponibles solo en PC no se marcan. Si la consulta falla, se conserva la última información guardada.</p></section>';}
 const CATALOG_DIAGNOSTIC_GROUPS={platforms:"Plataformas",developers:"Desarrolladoras",companies:"Compañías",publishers:"Distribuidoras"};
-const ADMIN_SECTION_LABELS={"gamepass-sync":"Xbox Game Pass","catalog-diagnostics":"Diagnóstico de catálogos","bulk-update":"Actualización masiva","import-export":"Importar y exportar datos",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
+const ADMIN_SECTION_LABELS={"gamepass-sync":"Xbox Game Pass","catalog-diagnostics":"Diagnóstico de catálogos","bulk-update":"Actualización masiva","import-export":"Importar y exportar datos","backup-manager":"Copias de seguridad",maintenance:"Mantenimiento y almacenamiento",duplicates:"Revisar duplicados",...ADMIN_CATALOG_GROUPS};
 function adminMoveControls(label){
  return '<span class="admin-order-controls"><button type="button" class="icon-button admin-move-button" data-admin-move="up" aria-label="Mover '+esc(label)+' hacia arriba" title="Mover hacia arriba">↑</button><button type="button" class="icon-button admin-move-button" data-admin-move="down" aria-label="Mover '+esc(label)+' hacia abajo" title="Mover hacia abajo">↓</button></span>';
 }
@@ -1643,7 +1645,7 @@ function getAdminSectionOrder(){
  }catch{}
  const legacyOrder=saved.filter(key=>Object.hasOwn(ADMIN_CATALOG_GROUPS,key));
  const hasGlobalOrder=saved.some(key=>["bulk-update","import-export","maintenance","duplicates"].includes(key));
- if(!hasGlobalOrder)return ["gamepass-sync","bulk-update","import-export","maintenance","duplicates","catalog-diagnostics",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
+ if(!hasGlobalOrder)return ["gamepass-sync","bulk-update","backup-manager","import-export","maintenance","duplicates","catalog-diagnostics",...legacyOrder,...Object.keys(ADMIN_CATALOG_GROUPS).filter(key=>!legacyOrder.includes(key))];
  return [...saved,...valid.filter(key=>!saved.includes(key))];
 }
 function persistAdminSectionOrder(){
@@ -1779,12 +1781,244 @@ function appearancePanel() {
  const selected = readAppearanceMode();
  return '<section class="panel appearance-panel"><h2>Apariencia</h2><p class="muted-note">Elige cómo quieres ver Game Tracker. La preferencia se guarda en este dispositivo.</p><label for="appearance-mode">Modo de visualización<select id="appearance-mode" aria-label="Modo de visualización"><option value="app" '+(selected==="app"?'selected':'')+'>Vista de la app</option><option value="dark" '+(selected==="dark"?'selected':'')+'>Oscuro</option><option value="light" '+(selected==="light"?'selected':'')+'>Claro</option><option value="system" '+(selected==="system"?'selected':'')+'>Sistema</option></select></label><p class="field-help">«Vista de la app» mantiene el aspecto predeterminado de Game Tracker. «Sistema» sigue automáticamente el modo claro u oscuro de tu dispositivo.</p></section>';
 }
+
+
+// Copias de seguridad programadas: las carpetas locales se escriben solo con permiso explícito.
+const BACKUP_CONFIG_ID="scheduled-config";
+const BACKUP_DEFAULTS={baseName:"GameTracker_Backup",frequency:"daily",retention:10,localEnabled:false,lastLocalBackupAt:null};
+let backupCheckTimer=null;
+function backupStoreRequest(mode,operation){
+ return new Promise((resolve,reject)=>{
+  if(!db||!db.objectStoreNames.contains(SCHEDULED_BACKUP_STORE))return reject(new Error("El almacenamiento de copias no está disponible."));
+  const tx=db.transaction(SCHEDULED_BACKUP_STORE,mode),store=tx.objectStore(SCHEDULED_BACKUP_STORE);
+  let result;
+  try{result=operation(store);}catch(error){reject(error);return;}
+  tx.oncomplete=()=>resolve(result?.result??result);
+  tx.onerror=()=>reject(tx.error||new Error("No se pudo acceder al historial de copias."));
+  tx.onabort=()=>reject(tx.error||new Error("Se canceló la operación de copias."));
+ });
+}
+async function readBackupConfig(){
+ if(!db)return {...BACKUP_DEFAULTS};
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction(SCHEDULED_BACKUP_STORE,"readonly").objectStore(SCHEDULED_BACKUP_STORE).get(BACKUP_CONFIG_ID);
+  req.onsuccess=()=>resolve({...BACKUP_DEFAULTS,...(req.result||{})});
+  req.onerror=()=>reject(req.error||new Error("No se pudo leer la configuración de copias."));
+ });
+}
+async function writeBackupConfig(config){
+ if(!db)throw new Error("IndexedDB no está disponible para guardar la configuración.");
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(SCHEDULED_BACKUP_STORE,"readwrite");
+  tx.objectStore(SCHEDULED_BACKUP_STORE).put({...config,id:BACKUP_CONFIG_ID});
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("No se pudo guardar la configuración."));
+  tx.onabort=()=>reject(tx.error||new Error("Se canceló la configuración."));
+ });
+}
+async function readBackupHistory(){
+ if(!db)return [];
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction(SCHEDULED_BACKUP_STORE,"readonly").objectStore(SCHEDULED_BACKUP_STORE).getAll();
+  req.onsuccess=()=>resolve((req.result||[]).filter(item=>item.type==="backup-record").sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))));
+  req.onerror=()=>reject(req.error||new Error("No se pudo leer el historial."));
+ });
+}
+async function writeBackupRecord(record){
+ if(!db)throw new Error("IndexedDB no está disponible.");
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(SCHEDULED_BACKUP_STORE,"readwrite");
+  tx.objectStore(SCHEDULED_BACKUP_STORE).put({...record,type:"backup-record"});
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("No se pudo guardar el registro de copia."));
+  tx.onabort=()=>reject(tx.error||new Error("Se canceló el registro de copia."));
+ });
+}
+async function deleteBackupRecord(id){
+ if(!db)return;
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(SCHEDULED_BACKUP_STORE,"readwrite");tx.objectStore(SCHEDULED_BACKUP_STORE).delete(id);
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("No se pudo eliminar el registro."));
+ });
+}
+function backupHashPayload(){
+ return JSON.stringify({version:3,games,catalogs,rankings});
+}
+async function sha256Hex(value){
+ if(!globalThis.crypto?.subtle)throw new Error("Este navegador no dispone de SHA-256 seguro.");
+ const bytes=new TextEncoder().encode(value);
+ const digest=await crypto.subtle.digest("SHA-256",bytes);
+ return [...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,"0")).join("");
+}
+function backupFrequencyMs(frequency){
+ return ({daily:86400000,weekly:604800000,monthly:2592000000})[frequency]||86400000;
+}
+function backupDatePrefix(date=new Date()){
+ return date.getFullYear()+String(date.getMonth()+1).padStart(2,"0")+String(date.getDate()).padStart(2,"0");
+}
+function backupSafeBaseName(value){
+ const name=String(value||"GameTracker_Backup").trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g,"_").replace(/^\.+|\.+$/g,"").slice(0,80);
+ return name||"GameTracker_Backup";
+}
+function backupFileName(baseName,date=new Date(),suffix=""){
+ return backupDatePrefix(date)+"_"+backupSafeBaseName(baseName)+(suffix?"_"+suffix:"")+".json";
+}
+function backupPrettyDate(value){
+ if(!value)return "Nunca";
+ const date=new Date(value);return Number.isNaN(date.getTime())?"—":date.toLocaleString("es-ES");
+}
+async function getLatestBackupRecord(destination){
+ return (await readBackupHistory()).find(record=>record.destination===destination)||null;
+}
+async function chooseBackupFolder(){
+ if(typeof window.showDirectoryPicker!=="function"){
+  showMessage("Este navegador no permite seleccionar una carpeta para copias automáticas. Puedes descargar una copia JSON manualmente.");
+  return;
+ }
+ try{
+  const handle=await window.showDirectoryPicker({id:"game-tracker-backups",mode:"readwrite"});
+  const config=await readBackupConfig();config.directoryHandle=handle;config.folderName=handle.name||"Carpeta seleccionada";config.localEnabled=true;
+  await writeBackupConfig(config);render();showMessage("Carpeta de copias configurada: "+config.folderName+".");
+ }catch(error){if(error.name!=="AbortError")showMessage("No se pudo seleccionar la carpeta: "+error.message);}
+}
+async function ensureBackupFolderPermission(handle,request=false){
+ if(!handle)throw new Error("Selecciona primero una carpeta de destino.");
+ let permission=await handle.queryPermission({mode:"readwrite"});
+ if(permission!=="granted"&&request&&typeof handle.requestPermission==="function")permission=await handle.requestPermission({mode:"readwrite"});
+ if(permission!=="granted")throw new Error("El navegador no ha concedido permiso de escritura. Pulsa «Elegir carpeta» y vuelve a intentarlo.");
+}
+async function createLocalBackup({manual=false,requestPermission=false}={}){
+ const config=await readBackupConfig();
+ if(!config.directoryHandle){
+  if(manual){downloadBlob(new Blob([JSON.stringify(createFullBackupPayload(),null,2)],{type:"application/json"}),backupFileName(config.baseName));showMessage("Copia JSON descargada. Para automatizar copias en una carpeta, selecciona un destino compatible.");return {status:"downloaded"};}
+  return {status:"no-folder"};
+ }
+ if(!manual&&!config.localEnabled)return {status:"disabled"};
+ await ensureBackupFolderPermission(config.directoryHandle,requestPermission);
+ const hash=await sha256Hex(backupHashPayload());
+ const latest=await getLatestBackupRecord("local");
+ if(latest?.hash===hash){
+  let latestFileMatches=false;
+  try{
+   const previousHandle=await config.directoryHandle.getFileHandle(latest.fileName);
+   const previousFile=await previousHandle.getFile();
+   const previousPayload=JSON.parse(await previousFile.text());
+   const previousHash=await sha256Hex(JSON.stringify({version:3,games:previousPayload.games,catalogs:previousPayload.catalogs,rankings:previousPayload.rankings}));
+   latestFileMatches=previousHash===hash;
+  }catch{latestFileMatches=false;}
+  if(latestFileMatches){
+   config.lastLocalCheckAt=new Date().toISOString();await writeBackupConfig(config);
+   if(manual)showMessage("No se ha creado una copia: los datos son idénticos a la última copia. No ocupa una plaza.");
+   return {status:"unchanged"};
+  }
+  await deleteBackupRecord(latest.id);
+ }
+ const now=new Date(),date=backupDatePrefix(now),base=backupSafeBaseName(config.baseName);
+ let fileName=backupFileName(base,now);
+ try{await config.directoryHandle.getFileHandle(fileName);}
+ catch{}
+ const existing=await config.directoryHandle.getFileHandle(fileName).then(()=>true).catch(()=>false);
+ if(existing)fileName=backupFileName(base,now,now.toTimeString().slice(0,8).replace(/:/g,""));
+ const payload=createFullBackupPayload();
+ const fileHandle=await config.directoryHandle.getFileHandle(fileName,{create:true});
+ const writable=await fileHandle.createWritable();
+ try{await writable.write(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));await writable.close();}
+ catch(error){try{await writable.abort();}catch{}throw error;}
+ const file=await fileHandle.getFile();
+ const record={id:"backup-"+crypto.randomUUID(),destination:"local",fileName,createdAt:now.toISOString(),hash,size:file.size};
+ await writeBackupRecord(record);
+ const history=await readBackupHistory(),localRecords=history.filter(item=>item.destination==="local").sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+ const retention=Math.max(1,Math.min(50,Math.floor(Number(config.retention)||10)));
+ for(const old of localRecords.slice(retention)){
+  try{await config.directoryHandle.removeEntry(old.fileName);}catch(error){console.warn("No se pudo eliminar una copia antigua:",old.fileName,error);}
+  await deleteBackupRecord(old.id);
+ }
+ config.lastLocalBackupAt=record.createdAt;config.lastLocalCheckAt=record.createdAt;await writeBackupConfig(config);
+ if(manual)showMessage("Copia local creada: "+fileName+". Se conservan "+Math.min(retention,localRecords.length)+" copias.");
+ return {status:"created",record};
+}
+async function saveBackupSettingsFromForm(){
+ const config=await readBackupConfig();
+ config.baseName=backupSafeBaseName($("#backup-name").value);
+ config.frequency=$("#backup-frequency").value;
+ config.retention=Math.max(1,Math.min(50,Math.floor(Number($("#backup-retention").value)||10)));
+ config.localEnabled=$("#backup-local-enabled").checked;
+ if(config.localEnabled&&!config.directoryHandle)throw new Error("Selecciona una carpeta local antes de activar las copias automáticas.");
+ await writeBackupConfig(config);render();showMessage("Configuración de copias guardada.");
+}
+async function renderBackupHistory(){
+ const target=$("#backup-history");if(!target)return;
+ try{
+  const history=await readBackupHistory();
+  const local=history.filter(item=>item.destination==="local");
+  target.innerHTML=local.length?local.slice(0,10).map(item=>'<div class="backup-history-row"><div><b>'+esc(item.fileName)+'</b><small>'+esc(backupPrettyDate(item.createdAt))+' · '+esc(formatBytes(item.size||0))+'</small></div><div class="backup-history-actions"><span class="backup-destination">Local</span><button type="button" class="small" data-backup-restore="'+esc(item.id)+'">Restaurar</button></div></div>').join(""):'<p class="muted-note">Todavía no hay copias automáticas registradas.</p>';
+ }catch(error){target.textContent="No se pudo cargar el historial: "+error.message;}
+}
+async function restoreScheduledBackup(recordId){
+ try{
+  const record=(await readBackupHistory()).find(item=>item.id===recordId&&item.destination==="local");
+  const config=await readBackupConfig();
+  if(!record||!config.directoryHandle)throw new Error("No se encuentra la copia o la carpeta local ya no está disponible.");
+  await ensureBackupFolderPermission(config.directoryHandle,true);
+  const handle=await config.directoryHandle.getFileHandle(record.fileName);
+  const file=await handle.getFile();
+  const parsed=JSON.parse(await file.text());
+  if(!parsed||Number(parsed.version)<3||!Array.isArray(parsed.games)||!parsed.catalogs||!Array.isArray(parsed.rankings))throw new Error("El archivo no es una copia completa válida de Game Tracker.");
+  if(!confirm("Vas a restaurar «"+record.fileName+"» ("+parsed.games.length+" juegos). Se sustituirán los datos actuales. Antes se creará una copia preventiva del estado actual. ¿Continuar?"))return;
+  await createLocalBackup({manual:true,requestPermission:true});
+  await importData(file,{confirmed:true});
+ }catch(error){showMessage("No se pudo restaurar la copia: "+error.message);}
+}
+function backupManagerPanel(){
+ const config=backupPanelConfig||BACKUP_DEFAULTS;
+ const supported=typeof window.showDirectoryPicker==="function";
+ const cloudState="R2 de Cloudflare todavía no está activado en la cuenta. La copia en nube quedará bloqueada hasta habilitar el servicio y configurar el almacenamiento privado.";
+ return '<section class="panel backup-manager-panel"><div class="backup-panel-heading"><div><h2>Copias de seguridad</h2><p class="muted-note">Crea copias completas de juegos, catálogos y rankings. Se compara el contenido mediante SHA-256 antes de guardar.</p></div><span class="backup-status-pill">'+(config.localEnabled?"Local activado":"Local desactivado")+'</span></div><div class="backup-settings-grid"><label>Nombre base<input id="backup-name" maxlength="80" value="'+esc(config.baseName||BACKUP_DEFAULTS.baseName)+'" placeholder="GameTracker_Backup"><small>El nombre final incluirá automáticamente AAAAMMDD_.</small></label><label>Frecuencia<select id="backup-frequency"><option value="daily" '+(config.frequency==="daily"?"selected":"")+'>Diaria</option><option value="weekly" '+(config.frequency==="weekly"?"selected":"")+'>Semanal</option><option value="monthly" '+(config.frequency==="monthly"?"selected":"")+'>Mensual</option></select></label><label>Número de copias activas<input id="backup-retention" type="number" min="1" max="50" value="'+esc(config.retention||10)+'"><small>Entre 1 y 50 copias por destino.</small></label></div><div class="backup-destination-card"><div><b>Destino local</b><p class="muted-note">'+(config.folderName?"Carpeta: "+esc(config.folderName):"No hay ninguna carpeta seleccionada.")+'</p><small>'+(supported?"La programación se ejecuta cuando Game Tracker está abierto y el navegador permite escribir.":"Este navegador no ofrece acceso persistente a carpetas; podrás descargar copias manuales.")+'</small></div><div class="toolbar"><button type="button" class="secondary" id="backup-choose-folder">Elegir carpeta</button><button type="button" class="secondary" id="backup-local-now">Crear copia local ahora</button></div></div><div class="backup-destination-card backup-cloud-card"><div><b>Destino en la nube · Cloudflare R2</b><p class="muted-note">'+esc(cloudState)+'</p><small>No se enviarán datos a un endpoint público ni se habilitará almacenamiento sin autenticación.</small></div><span class="backup-status-pill backup-pending">Pendiente de activación</span></div><div class="backup-summary"><span>Última copia local</span><b>'+esc(backupPrettyDate(config.lastLocalBackupAt))+'</b><span>Próxima comprobación</span><b>'+(config.localEnabled?"Al abrir o volver a la app, y cada 5 minutos mientras esté activa.":"No programada")+'</b></div><div class="toolbar"><label class="backup-toggle"><input id="backup-local-enabled" type="checkbox" '+(config.localEnabled?"checked":"")+'> Activar copias locales automáticas</label><button type="button" class="primary" id="backup-save-settings">Guardar configuración</button><button type="button" class="secondary" id="backup-download-json">Descargar copia JSON</button></div><h3>Historial reciente</h3><div id="backup-history" class="backup-history"><p class="muted-note">Cargando historial…</p></div></section>';
+}
+let backupPanelConfig=null;
+async function refreshBackupPanel(){
+ try{
+  backupPanelConfig=await readBackupConfig();
+  if(view==="admin"){
+   const panel=$("#admin-sections [data-admin-section='backup-manager']");
+   if(panel){
+    const name=$("#backup-name"),frequency=$("#backup-frequency"),retention=$("#backup-retention"),enabled=$("#backup-local-enabled");
+    if(name)name.value=backupPanelConfig.baseName||BACKUP_DEFAULTS.baseName;
+    if(frequency)frequency.value=backupPanelConfig.frequency||"daily";
+    if(retention)retention.value=backupPanelConfig.retention||10;
+    if(enabled)enabled.checked=backupPanelConfig.localEnabled===true;
+    const folder=panel.querySelector(".backup-destination-card .muted-note");
+    if(folder)folder.textContent=backupPanelConfig.folderName?"Carpeta: "+backupPanelConfig.folderName:"No hay ninguna carpeta seleccionada.";
+    const last=panel.querySelector(".backup-summary b");
+    if(last)last.textContent=backupPrettyDate(backupPanelConfig.lastLocalBackupAt);
+    await renderBackupHistory();
+   }
+  }
+ }catch(error){console.warn("No se pudo actualizar el panel de copias:",error);}
+}
+async function checkScheduledBackup(){
+ try{
+  const config=await readBackupConfig();
+  if(!config.localEnabled||!config.directoryHandle)return;
+  const last=(config.lastLocalCheckAt||config.lastLocalBackupAt)?new Date(config.lastLocalCheckAt||config.lastLocalBackupAt).getTime():0;
+  if(Date.now()-last<backupFrequencyMs(config.frequency))return;
+  const result=await createLocalBackup({manual:false,requestPermission:false});
+  if(result.status==="created")await refreshBackupPanel();
+ }catch(error){console.warn("Comprobación de copia automática no completada:",error.message);}
+}
+function startBackupScheduler(){
+ if(backupCheckTimer)clearInterval(backupCheckTimer);
+ checkScheduledBackup();
+ backupCheckTimer=setInterval(checkScheduledBackup,300000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkScheduledBackup();});
+ window.addEventListener("focus",checkScheduledBackup);
+}
+
 function administration(){
  const sections={
   "gamepass-sync":()=>gamePassSyncPanel(),
   "catalog-diagnostics":()=>catalogDiagnosticsPanel(),
   "bulk-update":()=>igdbBulkPanel(),
   duplicates:()=>duplicateReviewPanel(),
+  "backup-manager":()=>backupManagerPanel(),
   "import-export":()=>'<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>',
   maintenance:()=>'<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>'
  };
@@ -2036,8 +2270,9 @@ const exportColumns=["id","title","status","platform","platforms","genres","igdb
 const complexColumns=new Set(["genres","igdbGenres","platforms","companies","franchises","collections","screenshots","objectives","noteEntries","annexes","websites","ageRatings","videos","gameEngines","keywords"]);
 function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
 function toCSV(items){const cell=(v,k)=>{let x=complexColumns.has(k)&&Array.isArray(v)?(["objectives","noteEntries","annexes","ageRatings","videos","websites","screenshots"].includes(k)?JSON.stringify(v):v.join("|")):v==null?"":typeof v==="object"?JSON.stringify(v):String(v);return '"'+String(x).replace(/"/g,'""')+'"';};return [exportColumns.join(","),...items.map(g=>exportColumns.map(k=>cell(g[k],k)).join(","))].join("\r\n");}
+function createFullBackupPayload(){return {version:3,exportedAt:new Date().toISOString(),games:cloneGameValue(games),catalogs:cloneGameValue(catalogs),rankings:cloneGameValue(rankings)};}
 function exportData(format="json"){
- if(format==="json"){downloadBlob(new Blob([JSON.stringify({version:3,exportedAt:new Date().toISOString(),games,catalogs,rankings},null,2)],{type:"application/json"}),"game-tracker-backup.json");return;}
+ if(format==="json"){downloadBlob(new Blob([JSON.stringify(createFullBackupPayload(),null,2)],{type:"application/json"}),"game-tracker-backup.json");return;}
  if(format==="csv"){downloadBlob(new Blob(["\ufeff"+toCSV(games)],{type:"text/csv;charset=utf-8"}),"game-tracker-games.csv");return;}
  if(format==="xlsx"){ensureXLSX().then(()=>{const rows=games.map(g=>Object.fromEntries(exportColumns.map(k=>[k,complexColumns.has(k)&&g[k]!=null?JSON.stringify(g[k]):g[k]??""])));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows,{header:exportColumns}),"Juegos");XLSX.writeFile(wb,"game-tracker-games.xlsx");}).catch(e=>showMessage("No se pudo preparar Excel: "+e.message));return;}
  if(format==="pdf"){const rows=games.map(g=>'<tr><td>'+esc(g.title)+'</td><td>'+esc(names[g.status]||"Sin estado")+'</td><td>'+esc((g.genres||[]).join(", "))+'</td><td>'+esc(g.platform||"")+'</td><td>'+esc(g.rating??"—")+'</td><td>'+esc(Number(g.hours||0).toFixed(1))+'</td></tr>').join("");const w=window.open("","_blank");if(!w)return showMessage("Permite las ventanas emergentes para generar el PDF.");w.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>Game Tracker</title><style>body{font:12px Arial;padding:24px;color:#222}table{width:100%;border-collapse:collapse}th,td{padding:7px;border:1px solid #ccc;text-align:left}th{background:#eee}</style><h1>Game Tracker · Mi colección</h1><p>'+games.length+' juegos · '+new Date().toLocaleDateString("es-ES")+'</p><table><thead><tr><th>Juego</th><th>Estado</th><th>Géneros</th><th>Plataforma</th><th>Nota</th><th>Horas</th></tr></thead><tbody>'+rows+'</tbody></table><script>window.onload=()=>window.print()<\/script></html>');w.document.close();}
@@ -2135,7 +2370,7 @@ function validateIncomingGames(items){
 function parseTXT(text){return text.replace(/^\uFEFF/,"").split(/\r?\n/).map(line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,"").trim()).filter(Boolean).map(title=>({title}));}
 function parseXML(text){const doc=new DOMParser().parseFromString(text,"application/xml");if(doc.querySelector("parsererror"))throw Error("El XML no tiene una estructura válida.");const nodes=[...doc.querySelectorAll("game, videojuego, item")];if(!nodes.length)throw Error("El XML no contiene elementos game, videojuego o item.");return nodes.map(node=>{const row={};[...node.children].forEach(child=>{row[child.localName||child.nodeName]=child.textContent.trim();});if(!row.title&&!row.name&&!row.titulo&&!row.nombre){const attr=node.getAttribute("title")||node.getAttribute("name");if(attr)row.title=attr;}return row;});}
 async function readImportFile(file){const n=file.name.toLowerCase();if(n.endsWith(".json")||file.type==="application/json"){const p=JSON.parse(await file.text()),arr=Array.isArray(p)?p:p.games;if(!Array.isArray(arr))throw Error("El JSON no contiene una lista de juegos.");return {games:arr.map(normalizeImportedGame).filter(Boolean),backup:Array.isArray(p.games)?p:null};}if(n.endsWith(".csv")||file.type==="text/csv")return {games:parseCSV(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".txt")||file.type==="text/plain")return {games:parseTXT(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".xml")||file.type==="application/xml"||file.type==="text/xml")return {games:parseXML(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".xlsx")||n.endsWith(".xls")){await ensureXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:"array"}),sheet=wb.Sheets[wb.SheetNames[0]];if(!sheet)throw Error("El Excel no contiene ninguna hoja.");return {games:XLSX.utils.sheet_to_json(sheet,{defval:""}).map(normalizeImportedGame).filter(Boolean),backup:null};}throw Error("Formato no compatible. Usa JSON, CSV, Excel, TXT o XML.");}
-async function importData(file) {
+async function importData(file, options = {}) {
   const oldGames = games, oldCatalogs = catalogs, oldRankings = rankings, oldDataCleared = dataCleared;
   try {
     const { games: incoming, backup } = await readImportFile(file);
@@ -2160,7 +2395,7 @@ async function importData(file) {
         .filter(item => item && typeof item.name === "string" && ["rating", "hours", "releaseYear", "manual"].includes(item.mode))
         .map(item => ({ ...item, filters: item.filters || {}, gameIds: Array.isArray(item.gameIds) ? item.gameIds : [] }));
       const sample = restoredGames.slice(0, 5).map(game => "• " + game.title).join("\n");
-      if (!confirm("RESTAURAR COPIA COMPLETA · " + file.name +
+      if (options.confirmed !== true && !confirm("RESTAURAR COPIA COMPLETA · " + file.name +
         "\nJuegos de la copia: " + restoredGames.length +
         "\nCatálogos y rankings: también se restaurarán." +
         "\n\nEsta operación sustituirá la biblioteca y configuración actuales. No se podrán combinar automáticamente." +
@@ -2467,6 +2702,11 @@ document.addEventListener("click", async (event) => {
   if(event.target.closest("#igdb-bulk-apply")){await applyIGDBPreview();return;}
   if(event.target.closest("#igdb-bulk-discard")){discardIGDBPreview();return;}
   if(event.target.closest("#igdb-bulk-cancel")){bulkIGDBCancelled=true;event.target.disabled=true;event.target.textContent="Cancelando…";return;}
+  if(event.target.closest("#backup-choose-folder")){await chooseBackupFolder();return;}
+  if(event.target.closest("#backup-local-now")){try{await createLocalBackup({manual:true,requestPermission:true});await refreshBackupPanel();}catch(error){showMessage("No se pudo crear la copia local: "+error.message);}return;}
+  if(event.target.closest("#backup-save-settings")){try{await saveBackupSettingsFromForm();}catch(error){showMessage("No se pudo guardar la configuración: "+error.message);}return;}
+  const backupRestore=event.target.closest("[data-backup-restore]");if(backupRestore){await restoreScheduledBackup(backupRestore.dataset.backupRestore);await refreshBackupPanel();return;}
+  if(event.target.closest("#backup-download-json")){const config=await readBackupConfig();downloadBlob(new Blob([JSON.stringify(createFullBackupPayload(),null,2)],{type:"application/json"}),backupFileName(config.baseName));showMessage("Copia JSON descargada.");return;}
   const maintenance=event.target.closest("[data-maintenance]");
   if(maintenance){if(maintenance.dataset.maintenance==="images")await removeEmbeddedImages();else if(maintenance.dataset.maintenance==="cache")await clearAppCache();else if(maintenance.dataset.maintenance==="all")await clearAllData();return;}
   const exportButton=event.target.closest("[data-export]"); if(exportButton){exportData(exportButton.dataset.export);return;}
@@ -2660,5 +2900,5 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-init();
+init().then(()=>{startBackupScheduler();refreshBackupPanel();});
 document.addEventListener("keydown",event=>{if(event.key!=="Enter"&&event.key!==" ")return;const el=event.target.closest("[data-game-card],[data-ranking-game]");if(!el||event.target.closest("button,a,input,select,textarea"))return;event.preventDefault();showGameDetails(el.dataset.gameCard||el.dataset.rankingGame);});
