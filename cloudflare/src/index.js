@@ -280,7 +280,7 @@ export function extractXboxStorePrice(product) {
     const properties = skuData?.Properties || skuData?.properties || {};
     if (properties?.IsTrial === true || properties?.isTrial === true) return [];
     const rawSkuRank = properties?.SkuDisplayRank ?? properties?.skuDisplayRank;
-    const skuRank = Number.isFinite(Number(rawSkuRank)) ? Number(rawSkuRank) : Number.MAX_SAFE_INTEGER;
+    const skuRank = rawSkuRank !== null && rawSkuRank !== undefined && rawSkuRank !== "" && Number.isFinite(Number(rawSkuRank)) ? Number(rawSkuRank) : Number.MAX_SAFE_INTEGER;
     return asArray(sku?.Availabilities || sku?.availabilities).flatMap(availability => {
       const conditions = availability?.Conditions || availability?.conditions || {};
       const endDate = Date.parse(conditions?.EndDate || conditions?.endDate || "");
@@ -294,7 +294,7 @@ export function extractXboxStorePrice(product) {
       if (!price || String(currency || "").toUpperCase() !== "EUR" ||
           list === null || list === undefined || !Number.isFinite(Number(list)) || Number(list) < 0) return [];
       const rawDisplayRank = availability?.DisplayRank ?? availability?.displayRank;
-      const displayRank = Number.isFinite(Number(rawDisplayRank)) ? Number(rawDisplayRank) : Number.MAX_SAFE_INTEGER;
+      const displayRank = rawDisplayRank !== null && rawDisplayRank !== undefined && rawDisplayRank !== "" && Number.isFinite(Number(rawDisplayRank)) ? Number(rawDisplayRank) : Number.MAX_SAFE_INTEGER;
       return [{ price, skuRank, displayRank }];
     });
   });
