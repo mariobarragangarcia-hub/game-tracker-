@@ -1787,25 +1787,27 @@ function buildCatalogDiagnostics(){
     values.filter(value=>value!==undefined&&value!==null&&String(value).trim()!=="").forEach(value=>{
      const raw=String(value).trim().replace(/\s+/g," ");
      const rawNormalized=normalizeCatalogText(raw);
+     const external=field==="platforms";
      const normalized=normalizeCatalogText(field==="platform"||field==="platforms"?normalizePlatform(raw):raw);
-     const match=entries.find(item=>normalizeCatalogText(item.id)===normalized||normalizeCatalogText(item.label)===normalized);
-     references.push({raw,normalized,rawNormalized,field:label,game:game.title||"Juego sin título",gameId:game.id,match});
-     if(match)usage.set(match.id,(usage.get(match.id)||0)+1);
+     const match=external?null:entries.find(item=>normalizeCatalogText(item.id)===normalized||normalizeCatalogText(item.label)===normalized);
+     references.push({raw,normalized,rawNormalized,field:label,game:game.title||"Juego sin título",gameId:game.id,match,external});
+     if(match&&!external)usage.set(match.id,(usage.get(match.id)||0)+1);
     });
    });
   });
   const duplicates=[...byName.entries()].filter(([,items])=>items.length>1).map(([normalized,items])=>({normalized,items}));
-  const unmatched=references.filter(item=>!item.match);
-  const inactive=references.filter(item=>item.match&&item.match.active===false);
+  const unmatched=references.filter(item=>!item.external&&!item.match);
+  const inactive=references.filter(item=>!item.external&&item.match&&item.match.active===false);
+  const externalReferences=references.filter(item=>item.external);
   const unused=entries.filter(item=>!usage.has(item.id));
   const variants=new Map();
-  references.forEach(item=>{
+  references.filter(item=>!item.external).forEach(item=>{
    if(!variants.has(item.normalized))variants.set(item.normalized,new Map());
    variants.get(item.normalized).set(item.rawNormalized,item.raw);
   });
   const spellingVariants=[...variants.entries()].filter(([,values])=>values.size>1).map(([normalized,values])=>({normalized,values:[...values.values()]}));
   const fieldCounts=Object.fromEntries(fields.map(([,label])=>[label,references.filter(item=>item.field===label).length]));
-  report.catalogs[key]={label:CATALOG_DIAGNOSTIC_GROUPS[key],entries:entries.length,references:references.length,fieldCounts,duplicates,unmatched,inactive,unused,spellingVariants};
+  report.catalogs[key]={label:CATALOG_DIAGNOSTIC_GROUPS[key],entries:entries.length,references:references.length,fieldCounts,externalReferences:externalReferences.length,duplicates,unmatched,inactive,unused,spellingVariants};
  }
  return report;
 }
@@ -1825,7 +1827,8 @@ function renderCatalogDiagnostics(){
    ["Valores del catálogo sin uso",data.unused.map(item=>item.label)]
   ].filter(([,items])=>items.length);
   const fieldSummary=Object.entries(data.fieldCounts||{}).map(([field,count])=>field+": "+count).join(" · ");
-  return '<section class="catalog-diagnostic-group"><h3>'+esc(data.label)+'</h3><p class="muted-note">'+data.entries+' valores de catálogo · '+data.references+' referencias en juegos · '+issues+' grupos con incidencias'+(fieldSummary?" · "+esc(fieldSummary):"")+'</p>'+(rows.length?rows.map(([label,items])=>'<div class="catalog-diagnostic-result"><b>'+esc(label)+' ('+items.length+')</b><ul>'+items.slice(0,30).map(value=>'<li>'+esc(value)+'</li>').join("")+'</ul>'+(items.length>30?'<small>Se muestran 30 de '+items.length+'.</small>':'')+'</div>').join(""):'<p class="muted-note">No se han detectado incidencias en este grupo.</p>')+'</section>';
+  const externalInfo=data.externalReferences?'<p class="field-help">'+data.externalReferences+' referencias de plataformas compatibles IGDB: metadatos externos, no se contrastan con el catálogo personal ni cuentan como incidencias o uso del catálogo.</p>':"";
+  return '<section class="catalog-diagnostic-group"><h3>'+esc(data.label)+'</h3><p class="muted-note">'+data.entries+' valores de catálogo · '+data.references+' referencias en juegos · '+issues+' grupos con incidencias'+(fieldSummary?" · "+esc(fieldSummary):"")+'</p>'+externalInfo+(rows.length?rows.map(([label,items])=>'<div class="catalog-diagnostic-result"><b>'+esc(label)+' ('+items.length+')</b><ul>'+items.slice(0,30).map(value=>'<li>'+esc(value)+'</li>').join("")+'</ul>'+(items.length>30?'<small>Se muestran 30 de '+items.length+'.</small>':'')+'</div>').join(""):'<p class="muted-note">No se han detectado incidencias en este grupo.</p>')+'</section>';
  }).join("");
  target.innerHTML='<div class="duplicate-summary"><strong>'+report.games+'</strong><span>juegos analizados · datos procesados localmente</span></div>'+sections+'<p class="field-help">Este informe no guarda cambios. Las variantes son coincidencias por mayúsculas/minúsculas y espacios; no se consideran equivalentes automáticamente.</p>';
 }
