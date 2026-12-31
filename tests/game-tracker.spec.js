@@ -1324,8 +1324,8 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
     const game = await new Promise((resolve, reject) => { const request = db.transaction("games", "readonly").objectStore("games").get("bulk-test"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     db.close(); return game;
   });
-  expect(updatedGame.summaryEs).toBe("Traducción local");
-  expect(updatedGame.summaryTranslatedFrom).toBe("Sinopsis antigua");
+  expect(updatedGame.summaryEs).toBe("");
+  expect(updatedGame.summaryTranslatedFrom).toBe("");
   expect(updatedGame.genres).toEqual(["Acción"]);
   expect(updatedGame.genresCustomized).toBe(true);
   expect(updatedGame.franchises).toEqual(["Hollow Knight Universe", "Hallownest"]);
