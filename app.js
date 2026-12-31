@@ -1768,7 +1768,7 @@ function catalogAdminBlock(key){
 }
 function buildCatalogDiagnostics(){
  const specs={
-  platforms:[["platform","Plataforma principal"]],
+  platforms:[["platform","Plataforma principal"],["platforms","Plataformas compatibles IGDB"]],
   developers:[["developer","Desarrolladora"]],
   companies:[["companies","Compañías"]],
   publishers:[["publisher","Distribuidora"]]
@@ -1786,9 +1786,10 @@ function buildCatalogDiagnostics(){
     const values=field==="companies"?(asList(game.companies).length?asList(game.companies):[game.company]):field==="platforms"?asList(game.platforms):[game[field]];
     values.filter(value=>value!==undefined&&value!==null&&String(value).trim()!=="").forEach(value=>{
      const raw=String(value).trim().replace(/\s+/g," ");
-     const normalized=normalizeCatalogText(raw);
+     const rawNormalized=normalizeCatalogText(raw);
+     const normalized=normalizeCatalogText(field==="platform"||field==="platforms"?normalizePlatform(raw):raw);
      const match=entries.find(item=>normalizeCatalogText(item.id)===normalized||normalizeCatalogText(item.label)===normalized);
-     references.push({raw,normalized,field:label,game:game.title||"Juego sin título",gameId:game.id,match});
+     references.push({raw,normalized,rawNormalized,field:label,game:game.title||"Juego sin título",gameId:game.id,match});
      if(match)usage.set(match.id,(usage.get(match.id)||0)+1);
     });
    });
@@ -1799,10 +1800,10 @@ function buildCatalogDiagnostics(){
   const unused=entries.filter(item=>!usage.has(item.id));
   const variants=new Map();
   references.forEach(item=>{
-   if(!variants.has(item.normalized))variants.set(item.normalized,new Set());
-   variants.get(item.normalized).add(item.raw);
+   if(!variants.has(item.normalized))variants.set(item.normalized,new Map());
+   variants.get(item.normalized).set(item.rawNormalized,item.raw);
   });
-  const spellingVariants=[...variants.entries()].filter(([,values])=>values.size>1).map(([normalized,values])=>({normalized,values:[...values]}));
+  const spellingVariants=[...variants.entries()].filter(([,values])=>values.size>1).map(([normalized,values])=>({normalized,values:[...values.values()]}));
   const fieldCounts=Object.fromEntries(fields.map(([,label])=>[label,references.filter(item=>item.field===label).length]));
   report.catalogs[key]={label:CATALOG_DIAGNOSTIC_GROUPS[key],entries:entries.length,references:references.length,fieldCounts,duplicates,unmatched,inactive,unused,spellingVariants};
  }
@@ -2158,7 +2159,7 @@ function mergeIGDBMetadata(existing, online) {
 }
 const IGDB_PREVIEW_FIELDS = [
  ["igdbId","Identificador IGDB"],["developer","Desarrolladora"],["companies","Compañías relacionadas"],["company","Compañía (compatibilidad)"],["publisher","Distribuidora"],
- ["releaseYear","Año de lanzamiento"],["releaseDate","Fecha de lanzamiento"],["cover","Portada"],["summary","Sinopsis original"],["summaryOriginal","Sinopsis original (copia)"],
+ ["releaseYear","Año de lanzamiento"],["releaseDate","Fecha de lanzamiento"],["cover","Portada"],["summary","Sinopsis original"],["summaryOriginal","Sinopsis original (copia)"],["summaryEs","Traducción al español"],["summaryTranslatedFrom","Origen de la traducción"],
  ["storyline","Argumento"],["igdbRating","Valoración IGDB"],["igdbRatingCount","Votos IGDB"],
  ["aggregatedRating","Valoración agregada"],["aggregatedRatingCount","Votos de valoración agregada"],["totalRating","Valoración total"],["totalRatingCount","Votos de valoración total"],
  ["franchise","Franquicia principal"],["gameSeries","Colección principal"],["franchises","Franquicias"],["collections","Colecciones"],["screenshots","Capturas de pantalla"],["gameModes","Modos de juego"],["themes","Temas"],["playerPerspectives","Perspectivas"],["platforms","Plataformas compatibles"],

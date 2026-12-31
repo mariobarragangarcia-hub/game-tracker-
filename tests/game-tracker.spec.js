@@ -1246,7 +1246,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     await new Promise((resolve, reject) => {
       const tx = db.transaction("games", "readwrite"); const store = tx.objectStore("games"); store.clear();
-      store.put({ id: "bulk-test", igdbId: "12345", title: "Hollow Knight", status: "playing", platform: "Xbox Series S", rating: 9.5, hours: 42, progress: 77, difficulty: "hard", startedAt: "2026-02-01", completedAt: "", notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }], gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"], genresCustomized: true, summaryEs: "Traducción local", summaryTranslatedFrom: "Sinopsis antigua" });
+      store.put({ id: "bulk-test", igdbId: "12345", title: "Hollow Knight", status: "playing", platform: "Xbox Series S", rating: 9.5, hours: 42, progress: 77, difficulty: "hard", startedAt: "2026-02-01", completedAt: "", notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }], gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"], genresCustomized: true, summary: "Sinopsis antigua", summaryEs: "Traducción local", summaryTranslatedFrom: "Sinopsis antigua" });
       store.put({ id: "not-selected", title: "Juego no seleccionado", status: "completed", platform: "PC", genres: ["RPG"], developer: "Otro estudio" });
       tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
     }); db.close();
@@ -1270,11 +1270,13 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await expect(page.locator("#igdb-bulk-preview")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Desarrolladora");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Sinopsis original");
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Traducción al español");
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Origen de la traducción");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Franquicias");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Colecciones");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Capturas de pantalla");
   await expect(page.locator("#igdb-bulk-preview")).not.toContainText("Mi análisis personal");
-  await expect(page.locator("#igdb-bulk-preview")).not.toContainText("Traducción local");
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Traducción local");
   expect(requests).toBe(1);
   const beforeApply = await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
@@ -1322,8 +1324,8 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
     const game = await new Promise((resolve, reject) => { const request = db.transaction("games", "readonly").objectStore("games").get("bulk-test"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     db.close(); return game;
   });
-  expect(updatedGame.summaryEs).toBe("Traducción local");
-  expect(updatedGame.summaryTranslatedFrom).toBe("Sinopsis antigua");
+  expect(updatedGame.summaryEs).toBe("");
+  expect(updatedGame.summaryTranslatedFrom).toBe("");
   expect(updatedGame.genres).toEqual(["Acción"]);
   expect(updatedGame.genresCustomized).toBe(true);
   expect(updatedGame.franchises).toEqual(["Hollow Knight Universe", "Hallownest"]);
@@ -2288,7 +2290,7 @@ test("diagnóstico local de catálogos detecta incidencias sin modificar datos",
         title: "Juego de diagnóstico",
         status: "untracked",
         platform: "Xbox Series S",
-        platforms: ["Xbox Series S", "PC"],
+        platforms: ["Xbox Series S", "PC", "Unknown Retro Box"],
         developer: "Studio Example",
         company: "Acme Studio",
         publisher: "Acme Publishing"
@@ -2334,7 +2336,8 @@ test("diagnóstico local de catálogos detecta incidencias sin modificar datos",
 
   await page.locator("#catalog-diagnostics-run").click();
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Plataforma principal: 1");
-  await expect(page.locator("#catalog-diagnostics-results")).not.toContainText("Plataformas IGDB");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Plataformas compatibles IGDB: 3");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Referencias sin correspondencia (1)");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Desarrolladoras");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Nombres duplicados en el catálogo (1)");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Compañías");
