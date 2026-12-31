@@ -1785,7 +1785,7 @@ function buildCatalogDiagnostics(){
    fields.forEach(([field,label])=>{
     const values=field==="companies"?(asList(game.companies).length?asList(game.companies):[game.company]):field==="platforms"?asList(game.platforms):[game[field]];
     values.filter(value=>value!==undefined&&value!==null&&String(value).trim()!=="").forEach(value=>{
-     const raw=String(value).trim().replace(/\\s+/g," ");
+     const raw=String(value).trim().replace(/\s+/g," ");
      const rawNormalized=normalizeCatalogText(raw);
      const normalized=normalizeCatalogText(field==="platform"||field==="platforms"?normalizePlatform(raw):raw);
      const match=entries.find(item=>normalizeCatalogText(item.id)===normalized||normalizeCatalogText(item.label)===normalized);
