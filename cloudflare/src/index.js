@@ -220,13 +220,20 @@ export function normalizeXboxStoreTitle(value) {
   return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+export function normalizeXboxStoreBaseTitle(value) {
+  return normalizeXboxStoreTitle(value)
+    .replace(/\s+(?:voidheart edition|directors cut|definitive edition|remastered|remake|complete edition|ultimate edition|enhanced edition|game of the year edition|goty edition)$/i, "")
+    .trim();
+}
+
 function flattenXboxStoreSearchProducts(data) {
-  const directProducts = Array.isArray(data?.Products) ? data.Products : data?.products;
-  if (Array.isArray(directProducts)) return directProducts.map(product => ({ ...product, _productFamilyName: "Games" }));
-  const groups = Array.isArray(data?.Results) ? data.Results : data?.results;
-  return asArray(groups).flatMap(group => asArray(group?.Products || group?.products).map(product => ({
+  if (Array.isArray(data?.Products || data?.products)) {
+    return (data.Products || data.products).map(product => ({ ...product, _productFamilyName: "Games" }));
+  }
+  const groups = asArray(data?.Results || data?.results);
+  return groups.flatMap(group => asArray(group?.Products || group?.products).map(product => ({
     ...product,
-    _productFamilyName: group?.ProductFamilyName || group?.productFamilyName || group?.product_family_name || ""
+    _productFamilyName: group?.ProductFamilyName || group?.productFamilyName || ""
   })));
 }
 
@@ -235,51 +242,55 @@ function xboxStoreProductTitle(product) {
     || product?.ProductTitle || product?.Title || product?.title || "";
 }
 
-function xboxStoreCandidates(products) {
-  return asArray(products).slice(0, 10).map(product => ({
-    title: xboxStoreProductTitle(product),
-    productId: String(product?.ProductId || product?.productId || product?.product_id || ""),
-    type: String(product?.ProductType || product?.ProductKind || product?.type || product?.Type || ""),
-    family: String(product?._productFamilyName || "")
-  })).filter(item => item.title);
-}
-
 export function findExactXboxStoreProduct(title, products) {
   const wanted = normalizeXboxStoreTitle(title);
   if (!wanted) return { status: "not-found" };
-  const exact = asArray(products).filter(product => {
-    const productType = String(product?.ProductType || product?.ProductKind || product?.type || product?.Type || "");
-    const familyName = String(product?._productFamilyName || "");
+  const eligible = asArray(products).filter(product => {
+    const productType = String(product?.ProductType || product?.ProductKind || product?.type || "");
+    const familyName = String(product?._productFamilyName || product?.ProductFamilyName || product?.productFamilyName || "");
     const normalizedType = productType.toLowerCase();
     const isNonGame = ["durable", "addon", "add-on", "dlc", "application", "app"].includes(normalizedType);
     const isGame = !isNonGame && (familyName.toLowerCase() === "games" || normalizedType === "game");
     const productId = product?.ProductId || product?.productId || product?.product_id;
-    return productId && isGame &&
-      normalizeXboxStoreTitle(xboxStoreProductTitle(product)) === wanted;
+    return productId && isGame;
   });
+  const titleOf = product => xboxStoreProductTitle(product);
+  let exact = eligible.filter(product => normalizeXboxStoreTitle(titleOf(product)) === wanted);
+  let matchedBy = "exact";
+  if (!exact.length) {
+    const baseWanted = normalizeXboxStoreBaseTitle(title);
+    if (!baseWanted) return { status: "not-found" };
+    exact = eligible.filter(product => normalizeXboxStoreBaseTitle(titleOf(product)) === baseWanted);
+    matchedBy = "edition-variant";
+  }
   if (!exact.length) return { status: "not-found" };
   if (exact.length > 1) return { status: "ambiguous" };
   return {
     status: "matched",
+    matchedBy,
     productId: String(exact[0].ProductId || exact[0].productId || exact[0].product_id),
-    title: xboxStoreProductTitle(exact[0])
+    title: titleOf(exact[0])
   };
 }
 
 export function extractXboxStorePrice(product) {
-  const availabilities = asArray(product?.DisplaySkuAvailabilities).flatMap(sku => asArray(sku?.Availabilities));
+  const skus = asArray(product?.DisplaySkuAvailabilities || product?.displaySkuAvailabilities);
+  const availabilities = skus.flatMap(sku => asArray(sku?.Availabilities || sku?.availabilities));
   const price = availabilities
-    .map(availability => availability?.OrderManagementData?.Price)
-    .find(candidate => candidate &&
-      String(candidate.CurrencyCode || candidate.WholesaleCurrencyCode || "").toUpperCase() === "EUR" &&
-      candidate.ListPrice !== null && candidate.ListPrice !== undefined &&
-      Number.isFinite(Number(candidate.ListPrice)) && Number(candidate.ListPrice) >= 0);
+    .map(availability => availability?.OrderManagementData?.Price || availability?.orderManagementData?.price)
+    .find(candidate => {
+      const currency = candidate?.CurrencyCode || candidate?.currencyCode || candidate?.WholesaleCurrencyCode || candidate?.wholesaleCurrencyCode;
+      const list = candidate?.ListPrice ?? candidate?.listPrice;
+      return candidate && String(currency || "").toUpperCase() === "EUR" &&
+        list !== null && list !== undefined && Number.isFinite(Number(list)) && Number(list) >= 0;
+    });
   if (!price) return null;
-  const listPrice = Number(price.ListPrice);
-  const msrp = price.MSRP !== null && price.MSRP !== undefined && price.MSRP !== "" && Number.isFinite(Number(price.MSRP))
-    ? Number(price.MSRP) : listPrice;
+  const listPrice = Number(price.ListPrice ?? price.listPrice);
+  const rawMsrp = price.MSRP ?? price.msrp;
+  const msrp = rawMsrp !== null && rawMsrp !== undefined && rawMsrp !== "" && Number.isFinite(Number(rawMsrp))
+    ? Number(rawMsrp) : listPrice;
   const regularPrice = Math.max(listPrice, msrp);
-  const wholesale = price.WholesalePrice;
+  const wholesale = price.WholesalePrice ?? price.wholesalePrice;
   const currentPrice = wholesale !== null && wholesale !== undefined && wholesale !== "" && Number.isFinite(Number(wholesale))
     ? Math.min(listPrice, Number(wholesale))
     : listPrice;
@@ -300,12 +311,15 @@ class XboxStoreUpstreamError extends Error {
 
 async function fetchXboxStoreSearchProducts(title) {
   const url = new URL("https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/autosuggest");
-  url.searchParams.set("languages", XBOX_STORE_LANGUAGE);
-  url.searchParams.set("market", XBOX_STORE_MARKET);
-  url.searchParams.set("platformdependencyname", "windows.xbox");
-  url.searchParams.set("productFamilyNames", "Games,Apps");
-  url.searchParams.set("query", title);
-  url.searchParams.set("topProducts", "10");
+  const params = {
+    query: title,
+    market: XBOX_STORE_MARKET,
+    languages: XBOX_STORE_LANGUAGE,
+    platformdependencyname: "windows.xbox",
+    productFamilyNames: "Games,Apps",
+    topProducts: "10"
+  };
+  Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
   let response;
   try {
     response = await fetch(url, { cf: { cacheTtl: XBOX_STORE_CACHE_TTL_SECONDS } });
@@ -317,11 +331,15 @@ async function fetchXboxStoreSearchProducts(title) {
   let data;
   try { data = await response.json(); }
   catch { throw new XboxStoreUpstreamError("search_invalid_json", response.status); }
-  return flattenXboxStoreSearchProducts(data);
+  const products = flattenXboxStoreSearchProducts(data);
+  if (!products.length && !Array.isArray(data?.Results || data?.results)) {
+    throw new XboxStoreUpstreamError("search_invalid_shape", response.status);
+  }
+  return products;
 }
+
 async function fetchXboxStoreProduct(productId) {
   const url = new URL("https://displaycatalog.mp.microsoft.com/v7.0/products");
-  url.searchParams.set("actionFilter", "Browse");
   url.searchParams.set("bigIds", productId);
   url.searchParams.set("market", XBOX_STORE_MARKET);
   url.searchParams.set("languages", XBOX_STORE_LANGUAGE);
@@ -334,8 +352,9 @@ async function fetchXboxStoreProduct(productId) {
   let data;
   try { data = await response.json(); }
   catch { throw new XboxStoreUpstreamError("product_invalid_json", response.status); }
-  if (!Array.isArray(data?.Products)) throw new XboxStoreUpstreamError("product_invalid_shape", response.status);
-  return data.Products.find(product => String(product?.ProductId || "") === productId) || null;
+  const products = data?.Products || data?.products;
+  if (!Array.isArray(products)) throw new XboxStoreUpstreamError("product_invalid_shape", response.status);
+  return products.find(product => String(product?.ProductId || product?.productId || product?.product_id || "") === productId) || null;
 }
 
 function xboxStoreProductUrl(title, productId) {
@@ -357,8 +376,8 @@ async function handleXboxStorePrice(request, origin) {
   try {
     const products = await fetchXboxStoreSearchProducts(title);
     const match = findExactXboxStoreProduct(title, products);
-    if (match.status === "not-found") return json({ status: "not-found", title, candidates: xboxStoreCandidates(products) }, 200, origin);
-    if (match.status === "ambiguous") return json({ status: "ambiguous", title, candidates: xboxStoreCandidates(products) }, 200, origin);
+    if (match.status === "not-found") return json({ status: "not-found", title }, 200, origin);
+    if (match.status === "ambiguous") return json({ status: "ambiguous", title }, 200, origin);
     const product = await fetchXboxStoreProduct(match.productId);
     if (!product) throw new XboxStoreUpstreamError("product_missing");
     const price = extractXboxStorePrice(product);
