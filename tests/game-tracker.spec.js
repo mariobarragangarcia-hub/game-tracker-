@@ -3595,6 +3595,7 @@ test("consulta precios Xbox en administración y solo los muestra en juegos dese
       tx.onerror = () => reject(tx.error);
     });
     db.close();
+    localStorage.setItem("gt-data-cleared", "true");
     localStorage.removeItem("gt-xbox-price-cache");
   });
   await page.reload();
