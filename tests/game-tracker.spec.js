@@ -299,6 +299,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
   await page.locator('[data-catalog-add="platforms"]').click();
   await expect(page.locator(".catalog-item", { hasText: "Steam Deck" })).toBeVisible();
 
+  await page.locator('[data-catalog-section="statuses"] summary').click();
   page.once("dialog", dialog => dialog.accept("En espera externa"));
   await page.locator('[data-catalog-add="statuses"]').click();
   await expect(page.locator(".catalog-item", { hasText: "En espera externa" })).toBeVisible();
@@ -3551,6 +3552,8 @@ test("en Safari de iPhone las copias son manuales y se pueden restaurar desde JS
 
 test("las fichas muestran en pequeño las notas de crítica e IGDB sin sustituir la nota personal", async ({ page }) => {
   await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator(".game-card").first()).toBeVisible();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
