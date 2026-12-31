@@ -1,0 +1,77 @@
+name: Live Xbox Store price audit
+
+on:
+  push:
+    branches:
+      - diagnostics/store-price-live-audit
+    paths:
+      - .github/workflows/store-price-live-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Inspect Microsoft Store SKU and compare production Worker
+        run: |
+          node --input-type=module <<'NODE'
+          const productId = "9MW9469V91LM";
+          const productUrl = new URL("https://displaycatalog.mp.microsoft.com/v7.0/products");
+          productUrl.searchParams.set("bigIds", productId);
+          productUrl.searchParams.set("actionFilter", "Browse");
+          productUrl.searchParams.set("market", "ES");
+          productUrl.searchParams.set("languages", "es-es");
+          productUrl.searchParams.set("fieldsTemplate", "details");
+
+          const catalogResponse = await fetch(productUrl);
+          if (!catalogResponse.ok) throw new Error("Microsoft catalog HTTP " + catalogResponse.status);
+          const catalog = await catalogResponse.json();
+          const products = catalog.Products || catalog.products || [];
+          const product = products.find(item => String(item.ProductId || item.productId || "") === productId);
+          if (!product) throw new Error("Microsoft catalog did not return the expected product.");
+
+          const skus = product.DisplaySkuAvailabilities || product.displaySkuAvailabilities || [];
+          const skuDetails = skus.map(entry => {
+            const sku = entry.Sku || entry.sku || {};
+            const properties = sku.Properties || sku.properties || {};
+            const availabilities = entry.Availabilities || entry.availabilities || [];
+            return {
+              skuId: sku.SkuId || sku.skuId || null,
+              skuDisplayRank: properties.SkuDisplayRank ?? properties.skuDisplayRank ?? null,
+              skuProperties: properties,
+              availabilities: availabilities.map(availability => {
+                const price = availability.OrderManagementData?.Price || availability.orderManagementData?.price || {};
+                return {
+                  availabilityId: availability.AvailabilityId || availability.availabilityId || null,
+                  displayRank: availability.DisplayRank ?? availability.displayRank ?? null,
+                  conditions: availability.Conditions || availability.conditions || null,
+                  price: {
+                    currencyCode: price.CurrencyCode || price.currencyCode || null,
+                    listPrice: price.ListPrice ?? price.listPrice ?? null,
+                    msrp: price.MSRP ?? price.msrp ?? null,
+                    wholesalePrice: price.WholesalePrice ?? price.wholesalePrice ?? null
+                  }
+                };
+              })
+            };
+          });
+          console.log("MICROSOFT_CATALOG_SKUS=" + JSON.stringify(skuDetails));
+
+          const workerUrl = "https://game-tracker-api.mario-barragan-garcia.workers.dev/store/price";
+          for (const title of ["Hollow Knight", "Hollow Knight: Edición Corazón Vacío", "Hollow Knight: Silksong"]) {
+            const response = await fetch(workerUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ title })
+            });
+            const payload = await response.json();
+            console.log("WORKER_PRICE_RESULT=" + JSON.stringify({ query: title, httpStatus: response.status, payload }));
+            if (!response.ok) throw new Error("Worker price request failed for " + title + ": HTTP " + response.status);
+          }
+          NODE
