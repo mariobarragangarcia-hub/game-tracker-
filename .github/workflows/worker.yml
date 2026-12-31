@@ -117,6 +117,7 @@ jobs:
             productId: payload.productId || null,
             price: payload.price || null,
             storeUrl: payload.storeUrl || null,
+            candidates: payload.candidates || [],
             error: payload.error || null,
             responseFields: Object.keys(payload)
           };
