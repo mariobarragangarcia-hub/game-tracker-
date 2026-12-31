@@ -1937,8 +1937,23 @@ async function renderBackupHistory(){
  try{
   const history=await readBackupHistory();
   const local=history.filter(item=>item.destination==="local");
-  target.innerHTML=local.length?local.slice(0,10).map(item=>'<div class="backup-history-row"><div><b>'+esc(item.fileName)+'</b><small>'+esc(backupPrettyDate(item.createdAt))+' · '+esc(formatBytes(item.size||0))+'</small></div><span class="backup-destination">Local</span></div>').join(""):'<p class="muted-note">Todavía no hay copias automáticas registradas.</p>';
+  target.innerHTML=local.length?local.slice(0,10).map(item=>'<div class="backup-history-row"><div><b>'+esc(item.fileName)+'</b><small>'+esc(backupPrettyDate(item.createdAt))+' · '+esc(formatBytes(item.size||0))+'</small></div><div class="backup-history-actions"><span class="backup-destination">Local</span><button type="button" class="small" data-backup-restore="'+esc(item.id)+'">Restaurar</button></div></div>').join(""):'<p class="muted-note">Todavía no hay copias automáticas registradas.</p>';
  }catch(error){target.textContent="No se pudo cargar el historial: "+error.message;}
+}
+async function restoreScheduledBackup(recordId){
+ try{
+  const record=(await readBackupHistory()).find(item=>item.id===recordId&&item.destination==="local");
+  const config=await readBackupConfig();
+  if(!record||!config.directoryHandle)throw new Error("No se encuentra la copia o la carpeta local ya no está disponible.");
+  await ensureBackupFolderPermission(config.directoryHandle,true);
+  const handle=await config.directoryHandle.getFileHandle(record.fileName);
+  const file=await handle.getFile();
+  const parsed=JSON.parse(await file.text());
+  if(!parsed||Number(parsed.version)<3||!Array.isArray(parsed.games)||!parsed.catalogs||!Array.isArray(parsed.rankings))throw new Error("El archivo no es una copia completa válida de Game Tracker.");
+  if(!confirm("Vas a restaurar «"+record.fileName+"» ("+parsed.games.length+" juegos). Se sustituirán los datos actuales. Antes se creará una copia preventiva del estado actual. ¿Continuar?"))return;
+  await createLocalBackup({manual:true,requestPermission:true});
+  await importData(file,{confirmed:true});
+ }catch(error){showMessage("No se pudo restaurar la copia: "+error.message);}
 }
 function backupManagerPanel(){
  const config=backupPanelConfig||BACKUP_DEFAULTS;
@@ -2343,7 +2358,7 @@ function validateIncomingGames(items){
 function parseTXT(text){return text.replace(/^\uFEFF/,"").split(/\r?\n/).map(line=>line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/,"").trim()).filter(Boolean).map(title=>({title}));}
 function parseXML(text){const doc=new DOMParser().parseFromString(text,"application/xml");if(doc.querySelector("parsererror"))throw Error("El XML no tiene una estructura válida.");const nodes=[...doc.querySelectorAll("game, videojuego, item")];if(!nodes.length)throw Error("El XML no contiene elementos game, videojuego o item.");return nodes.map(node=>{const row={};[...node.children].forEach(child=>{row[child.localName||child.nodeName]=child.textContent.trim();});if(!row.title&&!row.name&&!row.titulo&&!row.nombre){const attr=node.getAttribute("title")||node.getAttribute("name");if(attr)row.title=attr;}return row;});}
 async function readImportFile(file){const n=file.name.toLowerCase();if(n.endsWith(".json")||file.type==="application/json"){const p=JSON.parse(await file.text()),arr=Array.isArray(p)?p:p.games;if(!Array.isArray(arr))throw Error("El JSON no contiene una lista de juegos.");return {games:arr.map(normalizeImportedGame).filter(Boolean),backup:Array.isArray(p.games)?p:null};}if(n.endsWith(".csv")||file.type==="text/csv")return {games:parseCSV(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".txt")||file.type==="text/plain")return {games:parseTXT(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".xml")||file.type==="application/xml"||file.type==="text/xml")return {games:parseXML(await file.text()).map(normalizeImportedGame).filter(Boolean),backup:null};if(n.endsWith(".xlsx")||n.endsWith(".xls")){await ensureXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:"array"}),sheet=wb.Sheets[wb.SheetNames[0]];if(!sheet)throw Error("El Excel no contiene ninguna hoja.");return {games:XLSX.utils.sheet_to_json(sheet,{defval:""}).map(normalizeImportedGame).filter(Boolean),backup:null};}throw Error("Formato no compatible. Usa JSON, CSV, Excel, TXT o XML.");}
-async function importData(file) {
+async function importData(file, options = {}) {
   const oldGames = games, oldCatalogs = catalogs, oldRankings = rankings, oldDataCleared = dataCleared;
   try {
     const { games: incoming, backup } = await readImportFile(file);
@@ -2368,7 +2383,7 @@ async function importData(file) {
         .filter(item => item && typeof item.name === "string" && ["rating", "hours", "releaseYear", "manual"].includes(item.mode))
         .map(item => ({ ...item, filters: item.filters || {}, gameIds: Array.isArray(item.gameIds) ? item.gameIds : [] }));
       const sample = restoredGames.slice(0, 5).map(game => "• " + game.title).join("\n");
-      if (!confirm("RESTAURAR COPIA COMPLETA · " + file.name +
+      if (options.confirmed !== true && !confirm("RESTAURAR COPIA COMPLETA · " + file.name +
         "\nJuegos de la copia: " + restoredGames.length +
         "\nCatálogos y rankings: también se restaurarán." +
         "\n\nEsta operación sustituirá la biblioteca y configuración actuales. No se podrán combinar automáticamente." +
@@ -2678,6 +2693,7 @@ document.addEventListener("click", async (event) => {
   if(event.target.closest("#backup-choose-folder")){await chooseBackupFolder();return;}
   if(event.target.closest("#backup-local-now")){try{await createLocalBackup({manual:true,requestPermission:true});await refreshBackupPanel();}catch(error){showMessage("No se pudo crear la copia local: "+error.message);}return;}
   if(event.target.closest("#backup-save-settings")){try{await saveBackupSettingsFromForm();}catch(error){showMessage("No se pudo guardar la configuración: "+error.message);}return;}
+  const backupRestore=event.target.closest("[data-backup-restore]");if(backupRestore){await restoreScheduledBackup(backupRestore.dataset.backupRestore);await refreshBackupPanel();return;}
   if(event.target.closest("#backup-download-json")){const config=await readBackupConfig();downloadBlob(new Blob([JSON.stringify(createFullBackupPayload(),null,2)],{type:"application/json"}),backupFileName(config.baseName));showMessage("Copia JSON descargada.");return;}
   const maintenance=event.target.closest("[data-maintenance]");
   if(maintenance){if(maintenance.dataset.maintenance==="images")await removeEmbeddedImages();else if(maintenance.dataset.maintenance==="cache")await clearAppCache();else if(maintenance.dataset.maintenance==="all")await clearAllData();return;}
