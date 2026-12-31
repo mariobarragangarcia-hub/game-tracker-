@@ -6,6 +6,9 @@ const GAMEPASS_SIGL_IDS = Object.freeze({ console: "f6f1f99f-9b49-4ccd-b3bf-4d97
 const GAMEPASS_MARKET = "ES";
 const GAMEPASS_LANGUAGE = "es-es";
 const GAMEPASS_CACHE_TTL_SECONDS = 21600;
+const XBOX_STORE_MARKET = "ES";
+const XBOX_STORE_LANGUAGE = "es-es";
+const XBOX_STORE_CACHE_TTL_SECONDS = 21600;
 
 let cachedToken = null;
 let tokenExpiresAt = 0;
@@ -210,6 +213,191 @@ export function matchGamePassGames(games, products) {
       productIds: match ? [...match.productIds].sort() : []
     };
   });
+}
+
+
+export function normalizeXboxStoreTitle(value) {
+  return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function flattenXboxStoreSearchProducts(data) {
+  if (Array.isArray(data?.Products)) return data.Products;
+  return asArray(data?.Results).flatMap(group => asArray(group?.Products).map(product => ({
+    ...product,
+    _productFamilyName: group?.ProductFamilyName || ""
+  })));
+}
+
+function xboxStoreProductTitle(product) {
+  return product?.LocalizedProperties?.find(item => typeof item?.ProductTitle === "string" && item.ProductTitle.trim())?.ProductTitle
+    || product?.ProductTitle || product?.Title || "";
+}
+
+export function findExactXboxStoreProduct(title, products) {
+  const wanted = normalizeXboxStoreTitle(title);
+  if (!wanted) return { status: "not-found" };
+  const exact = asArray(products).filter(product =>
+    product?.ProductId &&
+    (product?.ProductType === "Game" || product?.ProductKind === "Game" || product?._productFamilyName === "Games") &&
+    normalizeXboxStoreTitle(xboxStoreProductTitle(product)) === wanted
+  );
+  if (!exact.length) return { status: "not-found" };
+  if (exact.length > 1) return { status: "ambiguous" };
+  return {
+    status: "matched",
+    productId: String(exact[0].ProductId),
+    title: xboxStoreProductTitle(exact[0])
+  };
+}
+
+export function extractXboxStorePrice(product) {
+  const availabilities = asArray(product?.DisplaySkuAvailabilities).flatMap(sku => asArray(sku?.Availabilities));
+  const price = availabilities
+    .map(availability => availability?.OrderManagementData?.Price)
+    .find(candidate => candidate &&
+      String(candidate.CurrencyCode || candidate.WholesaleCurrencyCode || "").toUpperCase() === "EUR" &&
+      candidate.ListPrice !== null && candidate.ListPrice !== undefined &&
+      Number.isFinite(Number(candidate.ListPrice)) && Number(candidate.ListPrice) >= 0);
+  if (!price) return null;
+  const regularPrice = Number(price.ListPrice);
+  const wholesale = price.WholesalePrice;
+  const currentPrice = wholesale !== null && wholesale !== undefined && wholesale !== "" && Number.isFinite(Number(wholesale))
+    ? Math.min(regularPrice, Number(wholesale))
+    : regularPrice;
+  const discountPercent = regularPrice > 0 && currentPrice < regularPrice
+    ? Math.round((regularPrice - currentPrice) / regularPrice * 100)
+    : 0;
+  return { currencyCode: "EUR", regularPrice, currentPrice, discountPercent };
+}
+
+class XboxStoreUpstreamError extends Error {
+  constructor(stage, status = null) {
+    super("Xbox Store upstream request failed.");
+    this.name = "XboxStoreUpstreamError";
+    this.stage = stage;
+    this.status = Number.isInteger(status) ? status : null;
+  }
+}
+
+async function fetchXboxStoreSearchProducts(title) {
+  const endpoints = [
+    {
+      path: "/v7.0/productFamilies/Games/products",
+      params: {
+        query: title,
+        market: XBOX_STORE_MARKET,
+        languages: XBOX_STORE_LANGUAGE,
+        platformdependencyname: "windows.xbox",
+        fieldsTemplate: "Details",
+        top: "10"
+      }
+    },
+    {
+      path: "/v7.0/productFamilies/autosuggest",
+      params: {
+        query: title,
+        market: XBOX_STORE_MARKET,
+        languages: XBOX_STORE_LANGUAGE,
+        platformdependencyname: "windows.xbox",
+        productFamilyNames: "Games",
+        topProducts: "10"
+      }
+    }
+  ];
+  let lastStatus = null;
+  let networkFailure = false;
+  for (const endpoint of endpoints) {
+    const url = new URL("https://displaycatalog.mp.microsoft.com" + endpoint.path);
+    Object.entries(endpoint.params).forEach(([key, value]) => url.searchParams.set(key, value));
+    let response;
+    try {
+      response = await fetch(url, { cf: { cacheTtl: XBOX_STORE_CACHE_TTL_SECONDS } });
+    } catch {
+      networkFailure = true;
+      continue;
+    }
+    lastStatus = response.status;
+    if (response.status === 429) throw new XboxStoreUpstreamError("search_http", 429);
+    if (!response.ok) continue;
+    let data;
+    try { data = await response.json(); }
+    catch { continue; }
+    const products = flattenXboxStoreSearchProducts(data);
+    if (products.length) return products;
+  }
+  if (networkFailure && lastStatus === null) throw new XboxStoreUpstreamError("search_network");
+  if (lastStatus !== null && lastStatus >= 400) throw new XboxStoreUpstreamError("search_http", lastStatus);
+  return [];
+}
+
+async function fetchXboxStoreProduct(productId) {
+  const url = new URL("https://displaycatalog.mp.microsoft.com/v7.0/products");
+  url.searchParams.set("bigIds", productId);
+  url.searchParams.set("market", XBOX_STORE_MARKET);
+  url.searchParams.set("languages", XBOX_STORE_LANGUAGE);
+  url.searchParams.set("fieldsTemplate", "Details");
+  let response;
+  try { response = await fetch(url, { cf: { cacheTtl: XBOX_STORE_CACHE_TTL_SECONDS } }); }
+  catch { throw new XboxStoreUpstreamError("product_network"); }
+  if (response.status === 429) throw new XboxStoreUpstreamError("product_http", 429);
+  if (!response.ok) throw new XboxStoreUpstreamError("product_http", response.status);
+  let data;
+  try { data = await response.json(); }
+  catch { throw new XboxStoreUpstreamError("product_invalid_json", response.status); }
+  if (!Array.isArray(data?.Products)) throw new XboxStoreUpstreamError("product_invalid_shape", response.status);
+  return data.Products.find(product => String(product?.ProductId || "") === productId) || null;
+}
+
+function xboxStoreProductUrl(title, productId) {
+  const slug = String(title || "").normalize("NFD").replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("es").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return "https://www.xbox.com/es-ES/games/store/" + slug + "/" + encodeURIComponent(productId);
+}
+
+async function handleXboxStorePrice(request, origin) {
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 4096) return json({ error: "La consulta supera el tamaño permitido." }, 413, origin);
+  let body;
+  try { body = await request.json(); }
+  catch { return json({ error: "El cuerpo de la solicitud no es JSON válido." }, 400, origin); }
+  const title = String(body?.title || "").trim();
+  if (title.length < 2 || title.length > 120) {
+    return json({ error: "Indica un título de entre 2 y 120 caracteres." }, 400, origin);
+  }
+  try {
+    const products = await fetchXboxStoreSearchProducts(title);
+    const match = findExactXboxStoreProduct(title, products);
+    if (match.status === "not-found") return json({ status: "not-found", title }, 200, origin);
+    if (match.status === "ambiguous") return json({ status: "ambiguous", title }, 200, origin);
+    const product = await fetchXboxStoreProduct(match.productId);
+    if (!product) throw new XboxStoreUpstreamError("product_missing");
+    const price = extractXboxStorePrice(product);
+    if (!price) return json({
+      status: "price-unavailable",
+      title: match.title,
+      productId: match.productId,
+      checkedAt: new Date().toISOString()
+    }, 200, origin);
+    return json({
+      status: "ok",
+      title: match.title,
+      productId: match.productId,
+      price,
+      storeUrl: xboxStoreProductUrl(match.title, match.productId),
+      checkedAt: new Date().toISOString()
+    }, 200, origin);
+  } catch (error) {
+    if (error instanceof XboxStoreUpstreamError) {
+      console.error("Xbox Store price request failed", { stage: error.stage, status: error.status });
+      return json({
+        error: error.status === 429
+          ? "Microsoft Store ha limitado temporalmente las consultas. Inténtalo más tarde."
+          : "No se pudo consultar el precio en Microsoft Store España."
+      }, error.status === 429 ? 429 : 502, origin);
+    }
+    console.error("Xbox Store price request failed", { stage: "internal" });
+    return json({ error: "No se pudo consultar el precio en Microsoft Store España." }, 502, origin);
+  }
 }
 
 class GamePassUpstreamError extends Error {
@@ -424,6 +612,10 @@ export default {
     }
 
     const url = new URL(request.url);
+    if (url.pathname === "/store/price") {
+      if (request.method !== "POST") return json({ error: "Método no permitido." }, 405, origin);
+      return handleXboxStorePrice(request, origin);
+    }
     if (url.pathname === "/gamepass/refresh") {
       if (request.method !== "POST") return json({ error: "Método no permitido." }, 405, origin);
       return handleGamePassRefresh(request, origin);
