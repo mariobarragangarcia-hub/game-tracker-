@@ -230,7 +230,7 @@ function flattenXboxStoreSearchProducts(data) {
 
 function xboxStoreProductTitle(product) {
   return product?.LocalizedProperties?.find(item => typeof item?.ProductTitle === "string" && item.ProductTitle.trim())?.ProductTitle
-    || product?.ProductTitle || product?.Title || "";
+    || product?.ProductTitle || product?.Title || product?.title || "";
 }
 
 export function findExactXboxStoreProduct(title, products) {
