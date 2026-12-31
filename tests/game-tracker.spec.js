@@ -624,7 +624,7 @@ test("importa una lista TXT con un juego por línea",async({page})=>{
  for (const title of ["Hollow Knight","Juego TXT Uno","Juego TXT Dos"]) {
   await expect(page.locator("#list .game-card",{hasText:title})).toBeVisible();
  }
- await expect(page.locator("#list .game-card",{hasText:"Hollow Knight"}).locator(".info > .meta")).toContainText("Metroidvania");
+ await expect(page.locator("#list .game-card",{hasText:"Hollow Knight"}).locator(".info .card-heading > .meta")).toContainText("Metroidvania");
 });
 
 test("importa XML con campos traducidos y mapea título, estado y plataforma",async({page})=>{
@@ -749,7 +749,7 @@ test("muestra la compañía en tarjeta y guarda el progreso al cambiarlo",async(
  await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
  await page.locator("#title").fill("Juego con compañía");await page.locator("#developer").fill("Estudio de prueba");await page.locator("#company").fill("Compañía de prueba");
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
- const card=page.locator(".card",{hasText:"Juego con compañía"});await expect(card.locator(".info > .meta")).toContainText("Compañía de prueba");await card.click();
+ const card=page.locator(".card",{hasText:"Juego con compañía"});await expect(card.locator(".info .card-heading > .meta")).toContainText("Compañía de prueba");await card.click();
  await page.locator('[data-detail-tab="play"]').click();await page.locator("#detail-progress").evaluate(el=>{el.value="73";el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));});
  await page.reload();await page.locator('button[data-view="library"]').click();await page.locator(".card",{hasText:"Juego con compañía"}).click();await page.locator('[data-detail-tab="play"]').click();await expect(page.locator("#detail-progress")).toHaveValue("73");
 });
@@ -826,7 +826,7 @@ test("permite seleccionar varios géneros, añadir uno nuevo y filtrar desde est
  await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
  await page.locator("#title").fill("Juego multigénero");await page.locator('input[name="game-genre"][value="Metroidvania"]').check();await page.locator("#genre-new-name").fill("Prueba género");await page.locator("[data-genre-add]").click();await page.locator('input[name="game-genre"][value="Prueba género"]').check();
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
- const card=page.locator(".game-card",{hasText:"Juego multigénero"});await expect(card.locator(".info > .meta").first()).toContainText("Metroidvania");await expect(card.locator(".info > .meta").first()).toContainText("Prueba género");
+ const card=page.locator(".game-card",{hasText:"Juego multigénero"});await expect(card.locator(".info .card-heading > .meta").first()).toContainText("Metroidvania");await expect(card.locator(".info .card-heading > .meta").first()).toContainText("Prueba género");
  await page.locator('button[data-view="statistics"]').click();await page.locator('[data-genre-filter="Prueba género"]').click();
  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");await expect(page.locator("#list .game-card")).toHaveCount(1);await expect(page.locator("#list .game-card")).toContainText("Juego multigénero");
 });
@@ -3426,7 +3426,7 @@ test("las fichas pequeñas muestran solo crítica e IGDB alineadas a la derecha"
   const card = page.locator('[data-game-card="card-three-ratings"]');
   await expect(card.locator(".card-notes")).not.toContainText("Personal");
   await expect(card.locator(".card-notes")).not.toContainText("Combate excelente.");
-  await expect(card.locator(".card-notes")).toHaveCSS("align-items", "flex-end");
+  await expect(card.locator(".card-notes")).toHaveCSS("text-align", "right");
   await expect(card.locator(".card-note-row").first()).toHaveCSS("flex-direction", "column");
   await expect(card.locator(".card-notes")).toContainText("Crítica");
   await expect(card.locator(".card-notes")).toContainText("87.5/100");
