@@ -341,9 +341,10 @@ async function fetchXboxStoreSearchProducts(title) {
 async function fetchXboxStoreProduct(productId) {
   const url = new URL("https://displaycatalog.mp.microsoft.com/v7.0/products");
   url.searchParams.set("bigIds", productId);
+  url.searchParams.set("actionFilter", "Browse");
   url.searchParams.set("market", XBOX_STORE_MARKET);
   url.searchParams.set("languages", XBOX_STORE_LANGUAGE);
-  url.searchParams.set("fieldsTemplate", "Details");
+  url.searchParams.set("fieldsTemplate", "details");
   let response;
   try { response = await fetch(url, { cf: { cacheTtl: XBOX_STORE_CACHE_TTL_SECONDS } }); }
   catch { throw new XboxStoreUpstreamError("product_network"); }
