@@ -3,7 +3,7 @@
 **Fecha de corte:** 31 de diciembre de 2026  
 **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)  
 **Rama principal revisada:** `main`  
-**Último commit conocido de main:** `439b83b0dae15879f2754a5c2107cee4d9bb72b1`  
+**Último commit conocido de main:** `d501e0addaf1f663bd230db1911ba016cdd24000`  
 **Aplicación:** https://mariobarragangarcia-hub.github.io/game-tracker-/  
 **Cloudflare Worker:** https://game-tracker-api.mario-barragan-garcia.workers.dev
 
@@ -11,7 +11,7 @@
 
 ## 1. Resumen ejecutivo
 
-Game Tracker está publicado y funcional. El usuario ha abierto la versión de producción y ha confirmado que «Muy bien todo». La última validación automatizada registrada también terminó correctamente.
+Game Tracker está publicado y funcional. El usuario confirmó el 31-12-2026 que las últimas actualizaciones funcionan correctamente, incluida la limpieza de caché y la auditoría local de catálogos. La PR #154 superó CI y el despliegue de GitHub Pages terminó correctamente en el workflow #636.
 
 | Área | Estado actual |
 |---|---|
@@ -19,7 +19,7 @@ Game Tracker está publicado y funcional. El usuario ha abierto la versión de p
 | Resumen, estadísticas y filtros | Implementado y publicado |
 | Rankings automáticos y personalizados | Implementado y publicado |
 | IGDB y metadatos ampliados | Implementado; Worker operativo |
-| Xbox Game Pass España | Implementado, integrado y publicado |
+| Xbox Game Pass España | Implementado y publicado; además se consulta individualmente al añadir un juego desde IGDB |
 | Precios y ofertas de Xbox Store España | Consulta de precios implementada y desplegada; validar títulos concretos si aparece alguna discrepancia |
 | Administración | Menú reorganizado en siete secciones y publicado |
 | Copias de seguridad locales | Implementadas; con limitaciones de navegador, especialmente en iPhone |
@@ -27,9 +27,9 @@ Game Tracker está publicado y funcional. El usuario ha abierto la versión de p
 | Copias remotas en nube | No implementadas; bloqueadas por decisión de evitar servicios con riesgo de coste |
 | Histórico personal Xbox | Aplazado por decisión del usuario; issue #102 |
 | Agente de IA integrado | Pendiente |
-| Auditoría profunda de catálogos y referencias | Pendiente de diagnóstico local de solo lectura y correcciones por fases |
+| Auditoría local de catálogos y referencias | Validada: 200 juegos analizados y 0 grupos con incidencias; no se modificaron datos |
 
-**No hay Pull Requests abiertas** en el repositorio en la última consulta. La única issue abierta detectada es la #102, correspondiente al histórico personal Xbox.
+**No había Pull Requests abiertas** tras integrar la PR #154. La issue #102 del histórico personal Xbox continúa abierta y aplazada por decisión del usuario.
 
 ## 2. Arquitectura actual
 
@@ -76,9 +76,12 @@ La biblioteca es local a cada navegador. La app publicada no implica que iPhone 
 
 - Búsqueda y asociación de juegos.
 - Consulta de fichas y portadas desde el Worker.
-- Actualización masiva con vista previa y selección de campos.
+- Actualización selectiva con vista previa y selección de campos.
 - Los datos personales no forman parte de los campos que puede sobrescribir una actualización IGDB.
 - El usuario conserva la decisión final antes de aplicar cambios.
+- Al guardar un juego nuevo seleccionado desde IGDB, la aplicación inicia en segundo plano una consulta individual de Game Pass y, si la ficha es compatible con Xbox, una consulta de precio Microsoft Store.
+- El alta principal no espera a esos servicios secundarios y no se revierte si fallan; los datos de enriquecimiento se guardan cuando hay respuesta válida.
+- No se ejecuta backfill ni actualización masiva de la biblioteca por esta función.
 
 ### 3.4 Xbox Game Pass España
 
@@ -86,7 +89,8 @@ La biblioteca es local a cada navegador. La app publicada no implica que iPhone 
 - Consulta de listas de consola y PC y enriquecimiento con Microsoft Store Display Catalog.
 - Indicador automático cuando hay coincidencia exacta y válida para consola Xbox.
 - Se evita marcar juegos por coincidencias ambiguas; no se usan coincidencias difusas.
-- La actualización se lanza desde Administración, no automáticamente al abrir la app.
+- La actualización del catálogo general se lanza desde Administración, no automáticamente al abrir la app.
+- Al añadir un juego nuevo desde IGDB se consulta su inclusión individual en segundo plano, sin modificar los demás juegos.
 - Solo actualiza los campos de disponibilidad Game Pass; no cambia estado, progreso, horas, valoración, notas ni otros datos personales.
 - No se inventan fechas de entrada/salida, planes o disponibilidad cloud cuando la fuente no los proporciona.
 - Issue #101 cerrada tras la implementación.
@@ -147,48 +151,62 @@ Configuración prevista e implementada:
 | #114 | Copias de seguridad locales y adaptación Safari iOS | Fusionada y publicada |
 | #144 | Menú de Administración de siete secciones | Fusionada y publicada |
 | #146 | Corrección de selección de SKU y precios Xbox Store | Fusionada y Worker desplegado |
-| #147 | Diagnóstico temporal de SKU/precios | Fusionada; diagnóstico ejecutado |
-| #148 | Retirada del diagnóstico temporal | Fusionada; smoke tests normales conservados |
+| #147–#148 | Diagnóstico temporal de SKU y retirada posterior | Fusionadas; smoke tests normales conservados |
+| #149 | Documentación consolidada | Fusionada |
+| #150 | Auditoría de catálogos y seguridad de actualización IGDB | Fusionada; CI y despliegue correctos |
+| #151 | Separación de plataformas IGDB y catálogo personal | Fusionada; CI y despliegue correctos |
+| #152 | Invalidación de caché PWA | Fusionada; CI y despliegue correctos |
+| #153 | Diagnóstico y limpieza de cachés técnicas | Fusionada, desplegada y validada por el usuario |
+| #154 | Enriquecimiento automático de juegos nuevos desde IGDB | Fusionada, CI y Pages correctos; validada por el usuario |
 
-### Último estado de CI consultado
+### Último estado de CI y validación de producción
 
-**Workflow principal — run #52953729487**
-- Job de pruebas: correcto.
-- Playwright: **133/133 pruebas superadas**, 0 omitidas.
-- Validación JavaScript: correcta.
-- Despliegue de GitHub Pages: job correcto.
+**Workflow principal — run #636**  
+[Ver ejecución](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53023431049), commit `d501e0addaf1f663bd230db1911ba016cdd24000`.
 
-**Workflow del Worker — run #52953729493**
-- Pruebas del Worker: correctas.
-- Sintaxis y validación de bundle Wrangler: correctas.
-- Smoke test de búsqueda IGDB en producción: correcto.
-- Smoke test de catálogo Game Pass España: correcto.
-- Smoke test de consulta de precios Xbox Store España: correcto.
+- Job `test`: success.
+- Pruebas de navegador seleccionadas (Playwright): success.
+- Pruebas del Worker IGDB: success.
+- Validación JavaScript: success.
+- Job `deploy`: success; publicación de GitHub Pages confirmada.
 
-La suite incluye pruebas de biblioteca, filtros, rankings, metadatos IGDB, copias JSON en Safari simulado, precios y usabilidad móvil, además de Service Worker/offline.
+No se atribuye a este workflow un número concreto de pruebas Playwright porque el resumen consultado solo confirma el resultado del job.
 
-**Comprobación de usuario:** el usuario abrió la aplicación publicada y confirmó que todo estaba bien. Esto es una revisión manual general, no una prueba exhaustiva de cada flujo ni de todos los datos reales.
+### Resultado de la auditoría local de catálogos — 31-12-2026
+
+El usuario ejecutó el informe en la aplicación publicada y confirmó que funciona:
+
+| Grupo | Resultado |
+|---|---|
+| Biblioteca | 200 juegos analizados |
+| Plataformas | 74 valores de catálogo; 973 referencias: 108 de plataforma principal y 865 de plataformas compatibles IGDB |
+| Referencias compatibles IGDB | Las 865 son metadatos externos; no se comparan con el catálogo personal ni cuentan como incidencias o uso del catálogo |
+| Plataformas | 0 grupos con incidencias |
+| Desarrolladoras | 0 grupos con incidencias |
+| Compañías | 0 grupos con incidencias |
+| Distribuidoras | 0 grupos con incidencias |
+
+Valores de catálogo sin uso detectados:
+- 62 plataformas.
+- Desarrolladora «M2».
+- Distribuidora «Tiger Electronics».
+
+Los valores sin uso no son incidencias y no se eliminaron. El informe no guarda cambios y la biblioteca real no fue modificada.
+
+**Validación manual del usuario:** «Limpieza ok», auditoría correcta y posteriormente «Todo funciona ok». Se considera validado el bloque de mantenimiento, separación de plataformas y diagnóstico local. No se afirma que cada función histórica o cada copia/restauración se haya probado físicamente en todos los dispositivos.
 
 ## 5. Pendientes acordados y decisiones
 
-### Prioridad A — Auditoría de catálogos y consistencia de datos
+### Prioridad A — Auditoría de catálogos y consistencia de datos — CERRADA
 
-Es una tarea pendiente documentada desde la auditoría estática. Prioridad acordada:
-1. Plataformas.
-2. Desarrolladoras.
-3. Compañías.
-4. Distribuidoras.
-5. Revisión global de géneros, estados, dificultades y etiquetas.
+La auditoría local de solo lectura se ejecutó el 31-12-2026 sobre 200 juegos. Los cuatro grupos revisados (plataformas, desarrolladoras, compañías y distribuidoras) devolvieron 0 grupos con incidencias.
 
-Trabajo necesario:
-- Ejecutar en el dispositivo un diagnóstico local **de solo lectura**.
-- Detectar duplicados, variantes, referencias huérfanas/inactivas y diferencias entre catálogos y fichas.
-- No enviar la biblioteca a servicios externos.
-- Presentar resultados y una vista previa antes de corregir.
-- Hacer copia de seguridad antes de cualquier migración.
-- Corregir por fases y probar filtros, estadísticas, fichas, importaciones y edición masiva.
+- Las 865 referencias de plataformas compatibles de IGDB se excluyen correctamente del catálogo personal.
+- Quedaron 62 valores de plataforma, «M2» como desarrolladora y «Tiger Electronics» como distribuidora sin uso. No son errores y no se eliminaron.
+- El usuario confirmó que el informe funciona y que la limpieza de caché también está correcta.
+- No hay migración ni corrección masiva de datos pendiente como consecuencia de esta auditoría.
 
-No cambiar el modelo de almacenamiento de los catálogos antes de conocer los datos reales.
+**Decisión:** conservar los valores sin uso. Reabrir la auditoría solo si aparecen incidencias nuevas o se modifica el modelo de catálogos.
 
 ### Prioridad B — Actualizaciones IGDB más completas
 
@@ -278,12 +296,13 @@ Estas ideas no deben retrasar la estabilización de Game Tracker.
 
 ## 8. Próxima secuencia recomendada
 
-1. **Cerrar primero la auditoría de catálogos**, empezando por un diagnóstico local de solo lectura.
-2. Corregir las inconsistencias detectadas por fases, con copia preventiva y pruebas.
-3. Revisar la experiencia de actualizaciones IGDB tras estabilizar los catálogos.
-4. Diseñar el agente de IA con proveedor gratuito y arquitectura desacoplada.
-5. Retomar arquitectura compartida/familiar cuando el modelo de datos esté preparado.
-6. Mantener el histórico Xbox en pausa hasta que el usuario decida retomarlo.
+El bloque de diciembre queda cerrado y validado. No hay correcciones pendientes conocidas derivadas de las últimas entregas.
+
+1. Diseñar el agente de IA de Game Tracker empezando por consultas de solo lectura y coste cero.
+2. Evaluar la arquitectura de sincronización familiar y multidispositivo, sin implementarla hasta definir permisos, conflictos y almacenamiento.
+3. Mantener copias locales y mejorar la recuperación sin activar servicios de pago.
+4. Mantener el histórico personal Xbox en pausa hasta que el usuario lo retome.
+5. Conservar el modelo de actualización IGDB selectivo y no destructivo.
 
 ## 9. Estado de la selección anterior «1, 2, 3, 4 y 6»
 
