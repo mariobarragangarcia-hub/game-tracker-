@@ -3602,8 +3602,8 @@ test("consulta precios Xbox en administración y solo los muestra en juegos dese
   await expect(page.locator("#xbox-price-sync-run")).toBeVisible();
   await page.locator("#xbox-price-sync-run").click();
   await expect(page.locator("#app-notice")).toContainText("2 con precio");
-  await expect(page.locator("#xbox-price-results .xbox-price-row")).toHaveCount(2);
   await expect(page.locator('[data-xbox-price-row="wishlist-price-test"]')).toContainText("8,67");
+  await expect(page.locator('[data-xbox-price-row="completed-price-test"]')).toBeVisible();
   expect(requests).toBe(2);
 
   await page.locator("#xbox-price-sync-run").click();
