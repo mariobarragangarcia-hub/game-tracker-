@@ -3368,6 +3368,48 @@ test("importa, muestra y conserva relaciones IGDB, metadatos completos y galerí
 });
 
 
+test("las fichas pequeñas muestran las notas estructuradas y las notas antiguas", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#content > *").first()).toBeVisible();
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      const store = tx.objectStore("games");
+      store.put({
+        id: "card-structured-notes", title: "Juego con notas estructuradas", status: "completed",
+        genres: ["Metroidvania"], company: "Estudio", hours: 2,
+        noteEntries: [
+          { id: "note-1", type: "personal", title: "Ruta secreta", text: "Buscar la llave antes de entrar al jefe." },
+          { id: "note-2", type: "objective", title: "Objetivo", text: "Completar el mapa." }
+        ]
+      });
+      store.put({
+        id: "card-legacy-notes", title: "Juego con nota antigua", status: "playing",
+        genres: ["Acción"], company: "Estudio", hours: 1,
+        notes: "Probar otra combinación de habilidades."
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+
+  const structured = page.locator('[data-game-card="card-structured-notes"]');
+  await expect(structured.locator(".card-notes")).toContainText("Ruta secreta");
+  await expect(structured.locator(".card-notes")).toContainText("Buscar la llave antes de entrar al jefe.");
+  await expect(structured.locator(".card-notes")).toContainText("Completar el mapa.");
+
+  const legacy = page.locator('[data-game-card="card-legacy-notes"]');
+  await expect(legacy.locator(".card-notes")).toContainText("Probar otra combinación de habilidades.");
+});
+
 test("las tarjetas muestran solo género y compañía; argumento IGDB se traduce sin perder el original", async ({ page }) => {
   await page.route("https://api.mymemory.translated.net/**", route => route.fulfill({
     status: 200,
