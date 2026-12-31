@@ -111,6 +111,16 @@ jobs:
           node - "$response_file" <<'NODE'
           const fs = require("node:fs");
           const payload = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const diagnostic = {
+            status: payload.status || null,
+            title: payload.title || null,
+            productId: payload.productId || null,
+            price: payload.price || null,
+            storeUrl: payload.storeUrl || null,
+            error: payload.error || null,
+            responseFields: Object.keys(payload)
+          };
+          console.log("Production Xbox Store price diagnostic:", JSON.stringify(diagnostic));
           if (payload.status !== "ok" || payload.price?.currencyCode !== "EUR" ||
               !Number.isFinite(payload.price.currentPrice) || !payload.productId ||
               !String(payload.storeUrl || "").startsWith("https://www.xbox.com/es-ES/games/store/")) {
