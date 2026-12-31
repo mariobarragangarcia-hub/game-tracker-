@@ -502,7 +502,9 @@ test("el endpoint de precio consulta Microsoft Store España y devuelve solo coi
     assert.equal(calls[0].searchParams.get("languages"), "es-es");
     assert.equal(calls[0].searchParams.get("platformdependencyname"), "windows.xbox");
     assert.equal(calls[1].searchParams.get("bigIds"), "HK-STORE");
+    assert.equal(calls[1].searchParams.get("actionFilter"), "Browse");
     assert.equal(calls[1].searchParams.get("market"), "ES");
+    assert.equal(calls[1].searchParams.get("fieldsTemplate"), "details");
   } finally {
     globalThis.fetch = originalFetch;
   }
