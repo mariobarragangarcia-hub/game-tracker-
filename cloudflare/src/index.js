@@ -230,23 +230,24 @@ function flattenXboxStoreSearchProducts(data) {
 
 function xboxStoreProductTitle(product) {
   return product?.LocalizedProperties?.find(item => typeof item?.ProductTitle === "string" && item.ProductTitle.trim())?.ProductTitle
-    || product?.ProductTitle || product?.Title || "";
+    || product?.ProductTitle || product?.title || product?.Title || "";
 }
 
 export function findExactXboxStoreProduct(title, products) {
   const wanted = normalizeXboxStoreTitle(title);
   if (!wanted) return { status: "not-found" };
   const exact = asArray(products).filter(product => {
-    const productType = String(product?.ProductType || product?.ProductKind || "");
+    const productType = String(product?.ProductType || product?.ProductKind || product?.type || "");
     const isGame = productType ? productType === "Game" : product?._productFamilyName === "Games";
-    return product?.ProductId && isGame &&
+    const productId = product?.ProductId || product?.productId || product?.product_id;
+    return productId && isGame &&
       normalizeXboxStoreTitle(xboxStoreProductTitle(product)) === wanted;
   });
   if (!exact.length) return { status: "not-found" };
   if (exact.length > 1) return { status: "ambiguous" };
   return {
     status: "matched",
-    productId: String(exact[0].ProductId),
+    productId: String(exact[0].ProductId || exact[0].productId || exact[0].product_id),
     title: xboxStoreProductTitle(exact[0])
   };
 }
@@ -260,11 +261,15 @@ export function extractXboxStorePrice(product) {
       candidate.ListPrice !== null && candidate.ListPrice !== undefined &&
       Number.isFinite(Number(candidate.ListPrice)) && Number(candidate.ListPrice) >= 0);
   if (!price) return null;
-  const regularPrice = Number(price.ListPrice);
+  const listPrice = Number(price.ListPrice);
   const wholesale = price.WholesalePrice;
   const currentPrice = wholesale !== null && wholesale !== undefined && wholesale !== "" && Number.isFinite(Number(wholesale))
-    ? Math.min(regularPrice, Number(wholesale))
-    : regularPrice;
+    ? Math.min(listPrice, Number(wholesale))
+    : listPrice;
+  const msrp = price.MSRP;
+  const regularPrice = msrp !== null && msrp !== undefined && msrp !== "" && Number.isFinite(Number(msrp)) && Number(msrp) > currentPrice
+    ? Number(msrp)
+    : listPrice;
   const discountPercent = regularPrice > 0 && currentPrice < regularPrice
     ? Math.round((regularPrice - currentPrice) / regularPrice * 100)
     : 0;
