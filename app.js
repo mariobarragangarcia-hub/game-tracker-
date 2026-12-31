@@ -497,7 +497,7 @@ function statusIcon(status) { return statusIcons[status] || "🎮"; }
 
 function card(game) {
   const cover = game.cover
-    ? '<div class="cover"><img src="' + esc(game.cover) + '" alt="Portada de ' + esc(game.title) + '" loading="lazy" onerror="this.parentElement.textContent=\\'Sin portada\\'"></div>'
+    ? '<div class="cover"><img src="' + esc(game.cover) + '" alt="Portada de ' + esc(game.title) + '" loading="lazy" onerror="this.parentElement.textContent=\'Sin portada\'"></div>'
     : '<div class="cover">' + esc(game.title.slice(0, 2).toUpperCase()) + "</div>";
   const meta = [
     asList(game.genres).join(" · "),
