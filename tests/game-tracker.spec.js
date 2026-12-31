@@ -319,6 +319,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
 
 test("muestra la valoración personal y las notas IGDB y crítica en los rankings", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator("#heading")).toHaveText("Resumen");
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
