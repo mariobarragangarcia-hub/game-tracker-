@@ -1389,7 +1389,6 @@ test("conserva los datos IGDB heredados y los muestra en el diagnóstico sin cat
   for (const key of ["developers", "companies", "publishers"]) {
     await expect(page.locator('[data-admin-section="' + key + '"]')).toHaveCount(0);
   }
-  await page.locator("[data-admin-menu-back]").click();
   await openAdminSection(page,"services");
   await page.locator("#catalog-diagnostics-run").click();
   const diagnostics = page.locator("#catalog-diagnostics-results");
