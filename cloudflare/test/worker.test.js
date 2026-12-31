@@ -345,6 +345,12 @@ test("el endpoint Game Pass rechaza bibliotecas vacías o solicitudes GET", asyn
 test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exacta", () => {
   assert.equal(normalizeXboxStoreTitle("Café: Acción & Aventura"), "cafe accion aventura");
   assert.equal(normalizeXboxStoreBaseTitle("Hollow Knight: Voidheart Edition"), "hollow knight");
+  assert.equal(normalizeXboxStoreBaseTitle("Hollow Knight: Edición Corazón Vacío"), "hollow knight");
+  assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [{
+    productId: "HK-ES", title: "Hollow Knight: Edición Corazón Vacío", type: "Game", _productFamilyName: "Games"
+  }]), {
+    status: "matched", matchedBy: "edition-variant", productId: "HK-ES", title: "Hollow Knight: Edición Corazón Vacío"
+  });
   assert.equal(normalizeXboxStoreBaseTitle("Hollow Knight: Silksong"), "hollow knight silksong");
   const products = [
     { ProductId: "HK-STORE", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] },
