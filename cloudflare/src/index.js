@@ -222,7 +222,7 @@ export function normalizeXboxStoreTitle(value) {
 
 export function normalizeXboxStoreBaseTitle(value) {
   return normalizeXboxStoreTitle(value)
-    .replace(/\s+(?:voidheart edition|directors cut|definitive edition|remastered|remake|complete edition|ultimate edition|enhanced edition|game of the year edition|goty edition)$/i, "")
+    .replace(/\s+(?:voidheart edition|edicion corazon vacio|directors cut|corte del director|definitive edition|edicion definitiva|remastered|remasterizado|remake|complete edition|edicion completa|ultimate edition|edicion ultimate|enhanced edition|edicion mejorada|game of the year edition|edicion juego del ano|goty edition)$/i, "")
     .trim();
 }
 
