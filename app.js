@@ -46,7 +46,7 @@ const defaultCatalogs = {
  tags: []
 };
 let catalogs = null;
-const openCatalogSections = new Set(["statuses"]);
+const openCatalogSections = new Set();
 document.addEventListener("toggle", event => {
  const section=event.target;
  if(section instanceof HTMLDetailsElement && section.matches("[data-catalog-section]")){
@@ -131,6 +131,7 @@ async function saveSettings() {
 let db = null;
 let games = [];
 let view = "dashboard";
+let activeAdminMenuSection = "";
 let igdbResults = [];
 const LIBRARY_FILTERS_KEY = "gt-library-filters";
 function readLibraryFilters() {
@@ -671,7 +672,8 @@ function render() {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-  if(view==="admin"){syncAdminMoveButtons();refreshBackupPanel();}
+  if(view!=="admin")activeAdminMenuSection="";
+  if(view==="admin"){refreshBackupPanel();}
   if(view==="statistics"){applyStatsPanelOrder();syncStatsMoveButtons();}
 }
 
@@ -2023,14 +2025,14 @@ function backupManagerPanel(){
   const localMessage=supported
    ?"La programación se ejecuta cuando Game Tracker está abierto y el navegador permite escribir en la carpeta seleccionada."
    :"En iPhone/iPad con Safari no se pueden seleccionar carpetas para copias automáticas. Descarga el JSON y guárdalo en Archivos o iCloud Drive. Para restaurarlo, pulsa «Restaurar desde JSON».";
-  return '<section class="panel backup-manager-panel"><div class="backup-panel-heading"><div><h2>Copias de seguridad</h2><p class="muted-note">Crea copias completas de juegos, catálogos y rankings. Se compara el contenido mediante SHA-256 antes de guardar.</p></div><span class="backup-status-pill">'+(supported?(config.localEnabled?"Local activado":"Local desactivado"):"Copias manuales")+'</span></div><div class="backup-settings-grid"><label>Nombre base<input id="backup-name" maxlength="80" value="'+esc(config.baseName||BACKUP_DEFAULTS.baseName)+'" placeholder="GameTracker_Backup"><small>El nombre final incluirá automáticamente AAAAMMDD_.</small></label><label>Frecuencia<select id="backup-frequency"><option value="daily" '+(config.frequency==="daily"?"selected":"")+'>Diaria</option><option value="weekly" '+(config.frequency==="weekly"?"selected":"")+'>Semanal</option><option value="monthly" '+(config.frequency==="monthly"?"selected":"")+'>Mensual</option></select></label><label>Número de copias activas<input id="backup-retention" type="number" min="1" max="50" value="'+esc(config.retention||10)+'"><small>Entre 1 y 50 copias por destino cuando se usa una carpeta compatible.</small></label></div><div class="backup-destination-card"><div><b>'+(supported?"Destino local":"Copia local manual")+'</b><p class="muted-note">'+(supported?(config.folderName?"Carpeta: "+esc(config.folderName):"No hay ninguna carpeta seleccionada."):"El archivo se descargará en el dispositivo.")+'</p><small>'+localMessage+'</small></div><div class="toolbar"><button type="button" class="secondary" id="backup-choose-folder" '+(supported?"":"hidden")+'>Elegir carpeta</button><button type="button" class="secondary" id="backup-local-now">'+(supported?"Crear copia local ahora":"Descargar copia JSON")+'</button></div></div><div class="backup-summary"><span>Última copia local</span><b>'+esc(backupPrettyDate(config.lastLocalBackupAt))+'</b><span>Próxima comprobación</span><b>'+(supported&&config.localEnabled?"Al abrir o volver a la app, y cada 5 minutos mientras esté activa.":"No disponible en este navegador")+'</b></div><div class="toolbar"><label class="backup-toggle" '+(supported?"":"hidden")+'><input id="backup-local-enabled" type="checkbox" '+(config.localEnabled?"checked":"")+'> Activar copias locales automáticas</label><button type="button" class="primary" id="backup-save-settings">Guardar configuración</button><button type="button" class="secondary" id="backup-download-json" '+(supported?"":"hidden")+'>Descargar copia JSON</button><button type="button" class="secondary" id="backup-import-json">Restaurar desde JSON</button></div><h3>Historial reciente</h3><div id="backup-history" class="backup-history"><p class="muted-note">Cargando historial…</p></div></section>';
+  return '<section id="backup-manager-panel" class="panel backup-manager-panel"><div class="backup-panel-heading"><div><h2>Copias de seguridad</h2><p class="muted-note">Crea copias completas de juegos, catálogos y rankings. Se compara el contenido mediante SHA-256 antes de guardar.</p></div><span class="backup-status-pill">'+(supported?(config.localEnabled?"Local activado":"Local desactivado"):"Copias manuales")+'</span></div><div class="backup-settings-grid"><label>Nombre base<input id="backup-name" maxlength="80" value="'+esc(config.baseName||BACKUP_DEFAULTS.baseName)+'" placeholder="GameTracker_Backup"><small>El nombre final incluirá automáticamente AAAAMMDD_.</small></label><label>Frecuencia<select id="backup-frequency"><option value="daily" '+(config.frequency==="daily"?"selected":"")+'>Diaria</option><option value="weekly" '+(config.frequency==="weekly"?"selected":"")+'>Semanal</option><option value="monthly" '+(config.frequency==="monthly"?"selected":"")+'>Mensual</option></select></label><label>Número de copias activas<input id="backup-retention" type="number" min="1" max="50" value="'+esc(config.retention||10)+'"><small>Entre 1 y 50 copias por destino cuando se usa una carpeta compatible.</small></label></div><div class="backup-destination-card"><div><b>'+(supported?"Destino local":"Copia local manual")+'</b><p class="muted-note">'+(supported?(config.folderName?"Carpeta: "+esc(config.folderName):"No hay ninguna carpeta seleccionada."):"El archivo se descargará en el dispositivo.")+'</p><small>'+localMessage+'</small></div><div class="toolbar"><button type="button" class="secondary" id="backup-choose-folder" '+(supported?"":"hidden")+'>Elegir carpeta</button><button type="button" class="secondary" id="backup-local-now">'+(supported?"Crear copia local ahora":"Descargar copia JSON")+'</button></div></div><div class="backup-summary"><span>Última copia local</span><b>'+esc(backupPrettyDate(config.lastLocalBackupAt))+'</b><span>Próxima comprobación</span><b>'+(supported&&config.localEnabled?"Al abrir o volver a la app, y cada 5 minutos mientras esté activa.":"No disponible en este navegador")+'</b></div><div class="toolbar"><label class="backup-toggle" '+(supported?"":"hidden")+'><input id="backup-local-enabled" type="checkbox" '+(config.localEnabled?"checked":"")+'> Activar copias locales automáticas</label><button type="button" class="primary" id="backup-save-settings">Guardar configuración</button><button type="button" class="secondary" id="backup-download-json" '+(supported?"":"hidden")+'>Descargar copia JSON</button><button type="button" class="secondary" id="backup-import-json">Restaurar desde JSON</button></div><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><h3>Historial reciente</h3><div id="backup-history" class="backup-history"><p class="muted-note">Cargando historial…</p></div></section>';
 }
 let backupPanelConfig=null;
 async function refreshBackupPanel(){
  try{
   backupPanelConfig=await readBackupConfig();
   if(view==="admin"){
-   const panel=$("#admin-sections [data-admin-section='backup-manager']");
+   const panel=$("[data-admin-section='backup-manager']");
    if(panel){
     const name=$("#backup-name"),frequency=$("#backup-frequency"),retention=$("#backup-retention"),enabled=$("#backup-local-enabled");
     if(name)name.value=backupPanelConfig.baseName||BACKUP_DEFAULTS.baseName;
@@ -2064,20 +2066,29 @@ function startBackupScheduler(){
  window.addEventListener("focus",checkScheduledBackup);
 }
 
+const ADMIN_MENU_SECTIONS = [
+ {key:"app-settings",label:"Configuración de aplicación",description:"Apariencia, tema y preferencias generales.",icon:"⚙"},
+ {key:"data",label:"Administración de datos",description:"Estados, plataformas, géneros, dificultades, etiquetas y tipos de notas.",icon:"▤"},
+ {key:"import-export",label:"Importación y exportación",description:"Intercambia tu biblioteca en JSON, CSV, Excel y PDF.",icon:"⇄"},
+ {key:"updates",label:"Actualizaciones",description:"Consulta y actualiza metadatos de tus juegos desde IGDB.",icon:"↻"},
+ {key:"services",label:"Servicios e integraciones",description:"Xbox Game Pass y diagnóstico de catálogos externos.",icon:"⌁"},
+ {key:"backups",label:"Copias de seguridad",description:"Configura, descarga y restaura tus copias.",icon:"▣"},
+ {key:"maintenance",label:"Mantenimiento",description:"Revisión de duplicados, almacenamiento e imágenes.",icon:"⌘"}
+];
+function adminContentBlock(key,content){return '<div class="admin-content-block" data-admin-section="'+key+'">'+content+'</div>';}
 function administration(){
- const sections={
-  "gamepass-sync":()=>gamePassSyncPanel(),
-  "catalog-diagnostics":()=>catalogDiagnosticsPanel(),
-  "bulk-update":()=>igdbBulkPanel(),
-  duplicates:()=>duplicateReviewPanel(),
-  "backup-manager":()=>backupManagerPanel(),
-  "import-export":()=>'<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona copias de seguridad e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>',
-  maintenance:()=>'<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>'
+ const selected=ADMIN_MENU_SECTIONS.find(section=>section.key===activeAdminMenuSection);
+ if(!selected)return '<p class="admin-intro">Administra tu aplicación y tu colección desde un único lugar. Elige una sección para ver sus herramientas.</p><div class="admin-menu-grid" aria-label="Secciones de Administración">'+ADMIN_MENU_SECTIONS.map(section=>'<button type="button" class="admin-menu-card" data-admin-menu-open="'+section.key+'"><span class="admin-menu-icon" aria-hidden="true">'+section.icon+'</span><span class="admin-menu-copy"><b>'+section.label+'</b><small>'+section.description+'</small></span><span class="admin-menu-arrow" aria-hidden="true">›</span></button>').join('')+'</div>';
+ const content={
+  "app-settings":()=>adminContentBlock("app-settings",'<section id="admin-appearance">'+appearancePanel()+'</section>'),
+  data:()=>Object.keys(ADMIN_CATALOG_GROUPS).map(key=>adminContentBlock(key,catalogAdminBlock(key))).join(""),
+  "import-export":()=>adminContentBlock("import-export",'<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona tu biblioteca e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>'),
+  updates:()=>adminContentBlock("bulk-update",igdbBulkPanel()),
+  services:()=>'<div class="admin-subsection-stack">'+adminContentBlock("gamepass-sync",gamePassSyncPanel())+adminContentBlock("catalog-diagnostics",catalogDiagnosticsPanel())+'</div>',
+  backups:()=>adminContentBlock("backup-manager",backupManagerPanel()),
+  maintenance:()=>'<div class="admin-subsection-stack">'+adminContentBlock("duplicates",duplicateReviewPanel())+adminContentBlock("maintenance",'<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>')+'</div>'
  };
- Object.keys(ADMIN_CATALOG_GROUPS).forEach(key=>sections[key]=()=>catalogAdminBlock(key));
- const order=getAdminSectionOrder();
- const content=order.map(key=>adminSortableBlock(key,sections[key]())).join("");
- return '<p class="admin-intro">Administra tus datos y catálogos personales. Los metadatos de desarrolladoras, compañías y distribuidoras proceden de IGDB: se consultan y diagnostican, pero no se administran manualmente. Puedes reorganizar los bloques arrastrándolos o usando las flechas; el orden se conserva en este dispositivo.</p><div class="admin-sections" id="admin-appearance">'+appearancePanel()+'</div><div class="admin-sections" id="admin-sections">'+content+'</div>';
+ return '<div class="admin-section-view"><button type="button" class="secondary admin-back-button" data-admin-menu-back>← Volver a Administración</button><header class="admin-section-heading"><div><h2>'+selected.label+'</h2><p>'+selected.description+'</p></div></header><div class="admin-section-content" data-admin-menu-content="'+selected.key+'">'+content[selected.key]()+'</div></div>';
 }
 let bulkIGDBCancelled = false;
 let bulkIGDBSelectedIds = new Set();
@@ -2605,6 +2616,9 @@ async function runGamePassCatalogSync(button) {
 }
 
 document.addEventListener("click", async (event) => {
+  const adminMenuOpen=event.target.closest("[data-admin-menu-open]");
+  if(adminMenuOpen){activeAdminMenuSection=adminMenuOpen.dataset.adminMenuOpen;render();return;}
+  if(event.target.closest("[data-admin-menu-back]")){activeAdminMenuSection="";render();return;}
   const libraryFilterToggle=event.target.closest("[data-library-filters-toggle]");
   if(libraryFilterToggle){const collapsed=libraryFilterToggle.getAttribute("aria-expanded")==="true";libraryFilterToggle.setAttribute("aria-expanded",String(!collapsed));$("#library-filters-body").hidden=collapsed;libraryFilterToggle.querySelector(".ranking-filter-chevron").textContent=collapsed?"⌄":"⌃";libraryFilters.collapsed=collapsed;try{localStorage.setItem(LIBRARY_FILTERS_KEY,JSON.stringify(libraryFilters));}catch{}return;}
   const libraryFilterTab=event.target.closest("[data-library-filter-tab]");
