@@ -890,3 +890,23 @@
 .detail-source-rating b{color:var(--text);font-size:10px;font-weight:700}
 
 .backup-toggle[hidden],#backup-choose-folder[hidden],#backup-download-json[hidden]{display:none!important}
+
+
+/* Precios de compra de Xbox Store: solo en tarjetas En deseados */
+.wishlist-price{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:5px 0;padding:5px 8px;border:1px solid var(--line);border-radius:8px;font-size:10px;font-variant-numeric:tabular-nums}
+.wishlist-price span{color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.04em}
+.wishlist-price strong{font-size:12px;color:var(--text)}
+.wishlist-price s{font-size:10px;color:var(--muted)}
+.wishlist-price b,.xbox-store-discount{font-size:10px;color:var(--accent);font-weight:750}
+.xbox-store-price-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.xbox-store-price-heading h3{margin:0 0 4px}
+.xbox-store-price-heading .muted-note{margin:0}
+.xbox-store-price-heading button{flex-shrink:0}
+.xbox-store-price-result{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface,transparent)}
+.xbox-store-price-values{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.xbox-store-price-values strong{font-size:22px;font-weight:800;color:var(--text)}
+.xbox-store-price-values s{font-size:13px;color:var(--muted)}
+.xbox-store-price-result a{font-size:12px;font-weight:650}
+.xbox-store-price-result small{width:100%;font-size:10px;color:var(--muted)}
+.xbox-store-price-status{margin:12px 0 0}
+@media(max-width:600px){.xbox-store-price-heading{align-items:flex-start;flex-direction:column}.xbox-store-price-heading button{width:100%}.xbox-store-price-result{gap:9px}}
