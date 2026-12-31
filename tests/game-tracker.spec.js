@@ -3553,3 +3553,75 @@ test("las fichas muestran en pequeño las notas de crítica e IGDB sin sustituir
   await expect(ratings).toContainText("87.4/100");
   await expect(page.locator('[data-detail-panel="play"]')).toContainText("8.5");
 });
+
+test("consulta precios Xbox en administración y solo los muestra en juegos deseados", async ({ page }) => {
+  let requests = 0;
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/store/price", async route => {
+    requests++;
+    const { title } = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        status: "ok",
+        title,
+        productId: "TEST-STORE-ID",
+        price: { currencyCode: "EUR", regularPrice: 14.99, currentPrice: 8.67, discountPercent: 42 },
+        storeUrl: "https://www.xbox.com/es-ES/games/store/juego-prueba/TEST-STORE-ID",
+        checkedAt: new Date().toISOString()
+      })
+    });
+  });
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("games", "readwrite");
+      const store = tx.objectStore("games");
+      store.clear();
+      store.put({
+        id: "wishlist-price-test", title: "Juego deseado precio", status: "wishlist",
+        platform: "Xbox Series X|S", platforms: ["Xbox Series X|S"]
+      });
+      store.put({
+        id: "completed-price-test", title: "Juego terminado sin precio visible", status: "completed",
+        platform: "Xbox Series X|S", platforms: ["Xbox Series X|S"]
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    localStorage.removeItem("gt-xbox-price-cache");
+  });
+  await page.reload();
+  await page.locator('button[data-view="admin"]').click();
+  await expect(page.locator("#xbox-price-sync-run")).toBeVisible();
+  await page.locator("#xbox-price-sync-run").click();
+  await expect(page.locator("#app-notice")).toContainText("2 con precio");
+  await expect(page.locator('[data-xbox-price-row="wishlist-price-test"]')).toContainText("8,67");
+  await expect(page.locator('[data-xbox-price-row="completed-price-test"]')).toBeVisible();
+  expect(requests).toBe(2);
+
+  await page.locator("#xbox-price-sync-run").click();
+  await expect(page.locator("#app-notice")).toContainText("últimas 6 horas");
+  expect(requests).toBe(2);
+
+  await page.locator('button[data-view="library"]').click();
+  const wishlist = page.locator('.game-card[data-game-card="wishlist-price-test"]');
+  const completed = page.locator('.game-card[data-game-card="completed-price-test"]');
+  await expect(wishlist.locator(".wishlist-price-badge")).toContainText("8,67");
+  await expect(completed.locator(".wishlist-price-badge")).toHaveCount(0);
+
+  await wishlist.click();
+  await page.locator('[data-detail-tab="xbox"]').click();
+  await expect(page.locator(".detail-xbox-price")).toContainText("8,67");
+  await page.locator("#detail-close").click();
+
+  await completed.click();
+  await page.locator('[data-detail-tab="xbox"]').click();
+  await expect(page.locator(".detail-xbox-price")).toHaveCount(0);
+});
