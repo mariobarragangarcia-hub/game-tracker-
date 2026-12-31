@@ -47,6 +47,89 @@ test("añade un juego y lo mantiene tras recargar", { tag: "@core" }, async ({ p
 });
 
 
+
+test("al añadir un juego desde IGDB consulta Game Pass y precio Xbox en segundo plano", async ({ page }) => {
+  let gamePassRequest = null;
+  let priceRequest = null;
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/search?q=*", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [{
+      igdbId: "igdb-new-9001", title: "Juego online Xbox - prueba", releaseYear: 2026,
+      platforms: ["Xbox Series X|S"], genres: ["Acción"], developers: ["Estudio de prueba"],
+      cover: "", summary: "Ficha de prueba"
+    }] }) });
+  });
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/gamepass/refresh", async route => {
+    gamePassRequest = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      market: "ES", checkedAt: "2026-12-31T19:00:00.000Z", totalGames: 1, includedGames: 1,
+      results: [{ id: gamePassRequest.games[0].id, included: true, platforms: ["console"], productIds: ["TEST-PRODUCT"] }]
+    }) });
+  });
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/store/price", async route => {
+    priceRequest = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      status: "ok", title: "Juego online Xbox - prueba",
+      price: { currentPrice: 19.99, regularPrice: 29.99, discountPercent: 33 },
+      storeUrl: "https://www.xbox.com/es-ES/games/store/test", checkedAt: "2026-12-31T19:00:00.000Z"
+    }) });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#igdb-query").fill("Juego online Xbox");
+  await page.locator("#igdb-search").click();
+  await page.locator("[data-igdb-index='0']").click();
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect.poll(() => gamePassRequest).not.toBeNull();
+  await expect.poll(() => priceRequest).not.toBeNull();
+  expect(gamePassRequest.games).toHaveLength(1);
+  expect(gamePassRequest.games[0].title).toBe("Juego online Xbox - prueba");
+  expect(priceRequest.title).toBe("Juego online Xbox - prueba");
+  await expect.poll(async () => page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("gt-db");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const result = await new Promise((resolve, reject) => {
+      const request = db.transaction("games", "readonly").objectStore("games").getAll();
+      request.onsuccess = () => resolve(request.result.find(item => item.igdbId === "igdb-new-9001"));
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return result?.gamePassCatalogIncluded;
+  })).toBe(true);
+  await expect.poll(() => page.evaluate(() => {
+    const cache = JSON.parse(localStorage.getItem("gt-xbox-price-cache-v2") || "{}");
+    const entry = Object.values(cache).find(item => item.libraryTitle === "Juego online Xbox - prueba");
+    return entry?.price?.currentPrice ?? null;
+  })).toBe(19.99);
+});
+
+test("si Game Pass o Microsoft Store fallan, el alta IGDB se conserva", async ({ page }) => {
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/search?q=*", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ results: [{
+      igdbId: "igdb-new-9002", title: "Juego sin servicios - prueba", releaseYear: 2026,
+      platforms: ["Xbox Series X|S"], genres: [], developers: ["Estudio"], cover: ""
+    }] })
+  }));
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/gamepass/refresh", route => route.fulfill({
+    status: 503, contentType: "application/json", body: JSON.stringify({ error: "Game Pass no disponible" })
+  }));
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/store/price", route => route.fulfill({
+    status: 503, contentType: "application/json", body: JSON.stringify({ error: "Store no disponible" })
+  }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#igdb-query").fill("Juego sin servicios");
+  await page.locator("#igdb-search").click();
+  await page.locator("[data-igdb-index='0']").click();
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await expect(page.locator("#dlg")).not.toBeVisible();
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator(".card .title", { hasText: "Juego sin servicios - prueba" })).toBeVisible();
+});
+
+
 test("actualiza una biblioteca antigua sin borrar juegos ni duplicar títulos", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {

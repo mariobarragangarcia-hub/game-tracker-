@@ -1110,10 +1110,73 @@ async function submit(event) {
     $("#dlg").close();
     render();
     showMessage("Juego guardado correctamente.");
+    if (!old && updated.igdbId) void enrichNewIGDBGame(updated);
   } catch (error) {
     games = previous;
     catalogs = previousCatalogs;
     showMessage(error.message);
+  }
+}
+
+
+async function enrichNewIGDBGame(game) {
+  const tasks = [];
+  tasks.push((async () => {
+    try {
+      const response = await fetch(IGDB_API_URL + "/gamepass/refresh", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ games: [{ id: String(game.id), title: String(game.title || "").trim() }] })
+      });
+      const data = await response.json();
+      const result = Array.isArray(data.results) ? data.results[0] : null;
+      if (!response.ok || data.totalGames !== 1 || !data.checkedAt || data.results.length !== 1 ||
+          String(result?.id) !== String(game.id) || typeof result.included !== "boolean" ||
+          !Array.isArray(result.platforms) || !Array.isArray(result.productIds)) {
+        throw new Error(data?.error || "Respuesta incompleta de Game Pass.");
+      }
+      const current = games.find(item => item.id === game.id);
+      if (!current || current.title !== game.title) return false;
+      const previous = games;
+      games = games.map(item => item.id === game.id ? {
+        ...item, gamePassCatalogIncluded: result.included,
+        gamePassCatalogPlatforms: result.platforms, gamePassCatalogProductIds: result.productIds,
+        gamePassCatalogCheckedAt: data.checkedAt
+      } : item);
+      try { await save(); } catch (error) { games = previous; throw error; }
+      return true;
+    } catch (error) {
+      console.warn("No se pudo consultar Game Pass para el juego recién añadido:", game.title, error);
+      return false;
+    }
+  })());
+
+  if (xboxPlatformSupport(game) === true) {
+    tasks.push((async () => {
+      const cache = readXboxPriceCache();
+      try {
+        const response = await fetch(IGDB_API_URL + "/store/price", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: String(game.title || "").trim() })
+        });
+        const data = await response.json();
+        if (!response.ok || !["ok", "not-found", "ambiguous", "price-unavailable"].includes(data?.status)) {
+          throw new Error(data?.error || "Respuesta incompleta de Microsoft Store.");
+        }
+        cache[String(game.id)] = { ...data, libraryTitle: game.title, checkedAt: data.checkedAt || new Date().toISOString() };
+      } catch (error) {
+        cache[String(game.id)] = { status: "error", libraryTitle: game.title, checkedAt: new Date().toISOString(), error: error.message || "No se pudo consultar Microsoft Store." };
+        console.warn("No se pudo consultar el precio Xbox del juego recién añadido:", game.title, error);
+      }
+      try { writeXboxPriceCache(cache); }
+      catch (error) { console.warn("No se pudo guardar la consulta de precio Xbox:", error); }
+      return true;
+    })());
+  }
+
+  const results = await Promise.all(tasks);
+  if (results.some(Boolean)) {
+    render();
+    showMessage("Ficha guardada y datos de Game Pass/precio consultados en segundo plano.");
   }
 }
 
