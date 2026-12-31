@@ -8,7 +8,7 @@ const GAMEPASS_LANGUAGE = "es-es";
 const GAMEPASS_CACHE_TTL_SECONDS = 21600;
 const XBOX_STORE_MARKET = "ES";
 const XBOX_STORE_LANGUAGE = "es-es";
-const XBOX_STORE_CACHE_TTL_SECONDS = 21600;
+const XBOX_STORE_CACHE_TTL_SECONDS = 1800;
 
 let cachedToken = null;
 let tokenExpiresAt = 0;
@@ -275,31 +275,45 @@ export function findExactXboxStoreProduct(title, products) {
 
 export function extractXboxStorePrice(product) {
   const skus = asArray(product?.DisplaySkuAvailabilities || product?.displaySkuAvailabilities);
-  const availabilities = skus.flatMap(sku => asArray(sku?.Availabilities || sku?.availabilities));
-  const price = availabilities
-    .map(availability => availability?.OrderManagementData?.Price || availability?.orderManagementData?.price)
-    .find(candidate => {
-      const currency = candidate?.CurrencyCode || candidate?.currencyCode || candidate?.WholesaleCurrencyCode || candidate?.wholesaleCurrencyCode;
-      const list = candidate?.ListPrice ?? candidate?.listPrice;
-      return candidate && String(currency || "").toUpperCase() === "EUR" &&
-        list !== null && list !== undefined && Number.isFinite(Number(list)) && Number(list) >= 0;
+  const candidates = skus.flatMap(sku => {
+    const skuData = sku?.Sku || sku?.sku || {};
+    const properties = skuData?.Properties || skuData?.properties || {};
+    if (properties?.IsTrial === true || properties?.isTrial === true) return [];
+    const rawSkuRank = properties?.SkuDisplayRank ?? properties?.skuDisplayRank;
+    const skuRank = rawSkuRank !== null && rawSkuRank !== undefined && rawSkuRank !== "" && Number.isFinite(Number(rawSkuRank)) ? Number(rawSkuRank) : Number.MAX_SAFE_INTEGER;
+    return asArray(sku?.Availabilities || sku?.availabilities).flatMap(availability => {
+      const conditions = availability?.Conditions || availability?.conditions || {};
+      const endDate = Date.parse(conditions?.EndDate || conditions?.endDate || "");
+      const startDate = Date.parse(conditions?.StartDate || conditions?.startDate || "");
+      const now = Date.now();
+      if (Number.isFinite(endDate) && endDate <= now) return [];
+      if (Number.isFinite(startDate) && startDate > now) return [];
+      const price = availability?.OrderManagementData?.Price || availability?.orderManagementData?.price;
+      const currency = price?.CurrencyCode || price?.currencyCode;
+      const list = price?.ListPrice ?? price?.listPrice;
+      if (!price || String(currency || "").toUpperCase() !== "EUR" ||
+          list === null || list === undefined || !Number.isFinite(Number(list)) || Number(list) < 0) return [];
+      const rawDisplayRank = availability?.DisplayRank ?? availability?.displayRank;
+      const displayRank = rawDisplayRank !== null && rawDisplayRank !== undefined && rawDisplayRank !== "" && Number.isFinite(Number(rawDisplayRank)) ? Number(rawDisplayRank) : Number.MAX_SAFE_INTEGER;
+      return [{ price, skuRank, displayRank }];
     });
-  if (!price) return null;
-  const listPrice = Number(price.ListPrice ?? price.listPrice);
-  const rawMsrp = price.MSRP ?? price.msrp;
+  });
+  candidates.sort((a, b) => a.skuRank - b.skuRank || a.displayRank - b.displayRank);
+  const selected = candidates[0]?.price;
+  if (!selected) return null;
+  // Microsoft documents ListPrice as the retail price and MSRP as the suggested
+  // regular price. WholesalePrice is not part of the public Store product schema
+  // and must never be shown as the consumer's sale price.
+  const currentPrice = Number(selected.ListPrice ?? selected.listPrice);
+  const rawMsrp = selected.MSRP ?? selected.msrp;
   const msrp = rawMsrp !== null && rawMsrp !== undefined && rawMsrp !== "" && Number.isFinite(Number(rawMsrp))
-    ? Number(rawMsrp) : listPrice;
-  const regularPrice = Math.max(listPrice, msrp);
-  const wholesale = price.WholesalePrice ?? price.wholesalePrice;
-  const currentPrice = wholesale !== null && wholesale !== undefined && wholesale !== "" && Number.isFinite(Number(wholesale))
-    ? Math.min(listPrice, Number(wholesale))
-    : listPrice;
+    ? Number(rawMsrp) : currentPrice;
+  const regularPrice = Math.max(currentPrice, msrp);
   const discountPercent = regularPrice > 0 && currentPrice < regularPrice
     ? Math.round((regularPrice - currentPrice) / regularPrice * 100)
     : 0;
   return { currencyCode: "EUR", regularPrice, currentPrice, discountPercent };
 }
-
 class XboxStoreUpstreamError extends Error {
   constructor(stage, status = null) {
     super("Xbox Store upstream request failed.");
