@@ -52,6 +52,37 @@ jobs:
           node - "$response_file" <<'NODE'
           const fs = require("node:fs");
           const payload = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const probes = [
+            { name: "current", params: { market: "ES", languages: "es-es", platformdependencyname: "windows.xbox", productFamilyNames: "Games,Apps", query: "Hollow Knight", topProducts: "10" } },
+            { name: "without-platform", params: { market: "ES", languages: "es-es", productFamilyNames: "Games,Apps", query: "Hollow Knight", topProducts: "10" } },
+            { name: "english-locale", params: { market: "ES", languages: "en-US", platformdependencyname: "windows.xbox", productFamilyNames: "Games,Apps", query: "Hollow Knight", topProducts: "10" } }
+          ];
+          for (const probe of probes) {
+            const url = new URL("https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/autosuggest");
+            Object.entries(probe.params).forEach(([key, value]) => url.searchParams.set(key, value));
+            try {
+              const upstream = await fetch(url);
+              const data = await upstream.json();
+              const groups = data.Results || data.results || [];
+              console.log("Microsoft autosuggest probe:", JSON.stringify({
+                name: probe.name,
+                httpStatus: upstream.status,
+                keys: Object.keys(data),
+                resultGroups: Array.isArray(groups) ? groups.length : null,
+                firstGroups: Array.isArray(groups) ? groups.slice(0, 3).map(group => ({
+                  family: group.ProductFamilyName || group.productFamilyName || group.product_family_name || null,
+                  count: (group.Products || group.products || []).length,
+                  products: (group.Products || group.products || []).slice(0, 5).map(product => ({
+                    id: product.ProductId || product.productId || product.product_id || null,
+                    title: product.Title || product.title || product.ProductTitle || null,
+                    type: product.Type || product.type || product.ProductType || null
+                  }))
+                })) : []
+              }));
+            } catch (error) {
+              console.log("Microsoft autosuggest probe failed:", probe.name, String(error));
+            }
+          }
           const results = Array.isArray(payload.results) ? payload.results : [];
           const found = results.some(game => String(game.title || "").trim().toLowerCase() === "hollow knight");
           if (!found) {
