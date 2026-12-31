@@ -1276,7 +1276,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Colecciones");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Capturas de pantalla");
   await expect(page.locator("#igdb-bulk-preview")).not.toContainText("Mi análisis personal");
-  await expect(page.locator("#igdb-bulk-preview")).not.toContainText("Traducción local");
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Traducción local");
   expect(requests).toBe(1);
   const beforeApply = await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
