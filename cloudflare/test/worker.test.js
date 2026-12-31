@@ -391,11 +391,14 @@ test("el endpoint de precio consulta Microsoft Store España y devuelve solo coi
   globalThis.fetch = async input => {
     const url = new URL(String(input));
     calls.push(url);
-    if (url.pathname === "/v7.0/productFamilies/Games/products") {
-      return new Response(JSON.stringify({ Products: [
-        { ProductId: "HK-STORE", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] },
-        { ProductId: "HK-EDITION", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Voidheart Edition" }] }
-      ] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    if (url.pathname === "/v7.0/productFamilies/autosuggest") {
+      return new Response(JSON.stringify({ Results: [{
+        ProductFamilyName: "Games",
+        Products: [
+          { ProductId: "HK-STORE", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] },
+          { ProductId: "HK-EDITION", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Voidheart Edition" }] }
+        ]
+      }] }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     if (url.pathname === "/v7.0/products") {
       return new Response(JSON.stringify({ Products: [{
@@ -427,6 +430,9 @@ test("el endpoint de precio consulta Microsoft Store España y devuelve solo coi
     assert.equal(calls[0].searchParams.get("market"), "ES");
     assert.equal(calls[0].searchParams.get("languages"), "es-es");
     assert.equal(calls[0].searchParams.get("platformdependencyname"), "windows.xbox");
+    assert.equal(calls[0].searchParams.get("productFamilyNames"), "Games,Apps");
+    assert.equal(calls[0].searchParams.get("topProducts"), "10");
+    assert.equal(calls[1].searchParams.get("actionFilter"), "Browse");
     assert.equal(calls[1].searchParams.get("bigIds"), "HK-STORE");
     assert.equal(calls[1].searchParams.get("market"), "ES");
   } finally {
