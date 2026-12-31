@@ -1,6 +1,8 @@
 const { test, expect } = require("@playwright/test");
 const XLSX = require("../vendor/xlsx.full.min.js");
 
+async function openAdminSection(page,key){await page.locator(`[data-admin-menu-open="${key}"]`).click();}
+
 test("edita un juego y conserva los cambios después de recargar", { tag: "@core" }, async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
@@ -191,6 +193,7 @@ test("guarda las fechas personales, las muestra en su sección y las recupera tr
 test("ordena alfabéticamente los listados de Administración y las opciones de catálogos", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"data");
 
   const catalogKeys = ["statuses", "platforms", "genres", "difficulties", "tags"];
   for (const key of catalogKeys) {
@@ -201,6 +204,8 @@ test("ordena alfabéticamente los listados de Administración y las opciones de 
     expect(labels).toEqual(sorted);
   }
 
+  await page.locator("[data-admin-menu-back]").click();
+  await openAdminSection(page,"updates");
   for (const selector of ["#igdb-bulk-filter-status", "#igdb-bulk-filter-platform", "#igdb-bulk-filter-genre"]) {
     const values = await page.locator(selector + " option").evaluateAll(options =>
       options.map(option => option.textContent.trim()).filter(Boolean)
@@ -243,6 +248,7 @@ test("normaliza plataformas duplicadas, alias de Xbox y conserva los datos de la
   });
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"data");
   const section = page.locator('[data-catalog-section="platforms"]');
   await section.locator("summary").click();
 
@@ -286,6 +292,7 @@ test("normaliza plataformas duplicadas, alias de Xbox y conserva los datos de la
 test("administra catálogos personalizados y los conserva al recargar", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Administración/ }).click();
+  await openAdminSection(page,"data");
 
   await page.locator('[data-catalog-section="platforms"] summary').click();
   page.once("dialog", dialog => dialog.accept("Steam Deck"));
@@ -500,7 +507,8 @@ test("rechaza URLs externas que no sean http o https", async ({ page }) => {
 
 test("tarjetas abren el detalle directamente",async({page})=>{await page.goto("/");await page.locator('button[data-view="library"]').click();const c=page.locator(".card").first();await expect(c.locator("[data-edit],[data-details]")).toHaveCount(0);await c.click();await expect(page.locator("#detail-dialog")).toBeVisible();});
 test("las filas de ranking abren el detalle",async({page})=>{await page.goto("/");await page.getByRole("button",{name:/Rankings/}).click();await page.locator("#ranking-name").fill("Ranking navegable");await page.locator("#ranking-mode").selectOption("manual");await page.getByRole("button",{name:"Crear ranking"}).click();const r=page.locator(".ranking-card",{hasText:"Ranking navegable"});await r.locator("[data-ranking-select]").selectOption("hollow-knight");await r.locator("[data-ranking-add-game]").click();await r.locator("[data-ranking-game='hollow-knight']").click();await expect(page.locator("#detail-content h2")).toHaveText("Hollow Knight");});
-test("exporta CSV e importa una fila CSV",async({page})=>{await page.goto("/");await page.locator('button[data-view="admin"]').click();const dp=page.waitForEvent("download");await page.locator("[data-export='csv']").click();expect((await dp).suggestedFilename()).toContain(".csv");const dialogPromise=page.waitForEvent("dialog");await page.locator("#import-file").setInputFiles({name:"games.csv",mimeType:"text/csv",buffer:Buffer.from('title,status,genres\n"Juego importado",playing,Metroidvania')});await (await dialogPromise).accept();await expect(page.locator("#app-notice")).toContainText("Importación completada");await page.locator('button[data-view="library"]').click();await expect(page.locator("#list .game-card",{hasText:"Juego importado"})).toBeVisible();});
+test("exporta CSV e importa una fila CSV",async({page})=>{await page.goto("/");await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");const dp=page.waitForEvent("download");await page.locator("[data-export='csv']").click();expect((await dp).suggestedFilename()).toContain(".csv");const dialogPromise=page.waitForEvent("dialog");await page.locator("#import-file").setInputFiles({name:"games.csv",mimeType:"text/csv",buffer:Buffer.from('title,status,genres\n"Juego importado",playing,Metroidvania')});await (await dialogPromise).accept();await expect(page.locator("#app-notice")).toContainText("Importación completada");await page.locator('button[data-view="library"]').click();await expect(page.locator("#list .game-card",{hasText:"Juego importado"})).toBeVisible();});
 
 
 test("importación y exportación solo aparecen en Administración",async({page})=>{
@@ -511,6 +519,7 @@ test("importación y exportación solo aparecen en Administración",async({page}
  await page.getByRole("button",{name:/Estadísticas/}).click();
  await expect(page.locator("[data-export],#import-btn,#import-file")).toHaveCount(0);
  await page.getByRole("button",{name:/Administración/}).click();
+  await openAdminSection(page,"import-export");
  await expect(page.locator("[data-export]")).toHaveCount(4);
  await expect(page.locator("#import-btn")).toBeVisible();
  await expect(page.locator("#import-file")).toHaveCount(1);
@@ -520,6 +529,7 @@ test("importación y exportación solo aparecen en Administración",async({page}
 test("importa una lista TXT con un juego por línea",async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
  const dialogPromise=page.waitForEvent("dialog");
  await page.locator("#import-file").setInputFiles({name:"lista.txt",mimeType:"text/plain",buffer:Buffer.from("Hollow Knight\n- Juego TXT Uno\n3. Juego TXT Dos")});
  await (await dialogPromise).accept();
@@ -534,6 +544,7 @@ test("importa una lista TXT con un juego por línea",async({page})=>{
 test("importa XML con campos traducidos y mapea título, estado y plataforma",async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
  const dialogPromise=page.waitForEvent("dialog");
  const xml='<games><game><nombre>Juego XML</nombre><estado>playing</estado><plataforma>Xbox Series S</plataforma><generos>Metroidvania;Acción</generos><nota>8.5</nota></game></games>';
  await page.locator("#import-file").setInputFiles({name:"biblioteca.xml",mimeType:"application/xml",buffer:Buffer.from(xml)});
@@ -552,6 +563,7 @@ test("importa XML con campos traducidos y mapea título, estado y plataforma",as
 test("importa CSV con separador punto y coma y encabezados alternativos",async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
  const dialogPromise=page.waitForEvent("dialog");
  await page.locator("#import-file").setInputFiles({name:"juegos.csv",mimeType:"text/csv",buffer:Buffer.from("Nombre;Estado;Plataforma;Género\nJuego CSV;playing;Xbox Series S;Metroidvania")});
  await (await dialogPromise).accept();
@@ -570,6 +582,7 @@ test("importa CSV con separador punto y coma y encabezados alternativos",async({
 test("edita correctamente fichas importadas con listas en texto plano",async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
  const dialogPromise=page.waitForEvent("dialog");
  const csv="title,gameModes,themes,playerPerspectives,platforms\nJuego con listas,Single-player|Co-op,Fantasy|Action,Side view|Third person,Xbox|PC";
  await page.locator("#import-file").setInputFiles({name:"listas.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
@@ -586,6 +599,7 @@ test("edita correctamente fichas importadas con listas en texto plano",async({pa
 test("mantenimiento elimina imágenes incrustadas pero conserva portadas online",async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
  const importDialog=page.waitForEvent("dialog");
  const backup={games:[
   {id:"embedded-cover",title:"Portada incrustada",cover:"data:image/png;base64,AAAA",status:"untracked"},
@@ -607,6 +621,7 @@ test("mantenimiento elimina imágenes incrustadas pero conserva portadas online"
 test("borrar todos los datos no vuelve a insertar los juegos de ejemplo",async({page})=>{
  await page.goto("/");
  await page.getByRole("button",{name:/Administración/}).click();
+  await openAdminSection(page,"maintenance");
  page.on("dialog",dialog=>dialog.type()==="prompt" ? dialog.accept("BORRAR") : dialog.accept());
  await page.locator('[data-maintenance="all"]').click();
  await expect(page.locator("#app-notice")).toContainText("Se han borrado todos los datos");
@@ -620,6 +635,7 @@ test("permite borrar la caché offline desde Administración",async({page})=>{
  await page.goto("/");
  await page.evaluate(async()=>{await caches.open("game-tracker-test-cache");});
  await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"maintenance");
  page.once("dialog",dialog=>dialog.accept());
  await page.locator('[data-maintenance="cache"]').click();
  await expect.poll(()=>page.evaluate(async()=>(await caches.keys()).includes("game-tracker-test-cache"))).toBe(false);
@@ -754,6 +770,7 @@ test("recupera la versión más reciente si IndexedDB falla y evita volver a una
 test("restaura una copia JSON completa sustituyendo exactamente la colección", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const backup = {
     version: 3,
     exportedAt: "2026-12-27T00:00:00.000Z",
@@ -805,6 +822,7 @@ test("rechaza valores numéricos fuera de rango sin modificar la biblioteca", { 
  await page.locator('button[data-view="library"]').click();
  const before=await page.locator("#list .game-card").count();
  await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
  await page.locator("#import-file").setInputFiles({name:"nota-invalida.csv",mimeType:"text/csv",buffer:Buffer.from("title,rating\nJuego inválido,99")});
  await expect(page.locator("#app-notice")).toContainText("fuera del rango permitido");
  await page.locator('button[data-view="library"]').click();
@@ -815,6 +833,7 @@ test("rechaza valores numéricos fuera de rango sin modificar la biblioteca", { 
 test("rechaza títulos duplicados dentro del mismo archivo antes de confirmar", { tag: "@core" }, async({page})=>{
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
  await page.locator("#import-file").setInputFiles({name:"duplicados.csv",mimeType:"text/csv",buffer:Buffer.from("title,rating\nJuego repetido,8\nJuego repetido,9")});
  await expect(page.locator("#app-notice")).toContainText("títulos repetidos");
  await page.locator('button[data-view="library"]').click();
@@ -827,6 +846,7 @@ test("la importación incremental actualiza por título sin duplicar y conserva 
   await page.locator('button[data-view="library"]').click();
   const before = await page.locator("#list .game-card").count();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "actualizacion.csv",
@@ -852,6 +872,7 @@ test("cancelar la restauración de una copia completa no modifica juegos ni conf
   await page.locator('button[data-view="library"]').click();
   const beforeTitles = await page.locator("#list .game-card .title").allTextContents();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const backup = {
     version: 3,
     exportedAt: "2026-12-27T00:00:00.000Z",
@@ -904,6 +925,7 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   // para evitar que setInputFiles la interprete como una cadena base64 inválida.
   const buffer = Buffer.from(XLSX.write(workbook, { bookType: "xlsx", type: "buffer" }));
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   // Acepta la confirmación de la vista previa. No dependemos del aviso temporal,
   // que puede desaparecer antes de que Playwright lo observe.
   page.on("dialog", dialog => dialog.accept());
@@ -957,6 +979,7 @@ test("exporta e importa una copia JSON completa conservando catálogo, ranking y
   await ranking.locator("[data-ranking-add-game]").click();
 
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const downloadPromise = page.waitForEvent("download");
   await page.locator("[data-export='json']").click();
   const download = await downloadPromise;
@@ -991,6 +1014,7 @@ test("rechaza XML mal formado y no altera la biblioteca", async ({ page }) => {
   await page.locator('button[data-view="library"]').click();
   const before = await page.locator("#list .game-card").count();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   await page.locator("#import-file").setInputFiles({
     name: "xml-roto.xml",
     mimeType: "application/xml",
@@ -1007,6 +1031,7 @@ test("rechaza campos complejos JSON mal formados sin modificar la biblioteca", a
   await page.locator('button[data-view="library"]').click();
   const before = await page.locator("#list .game-card").count();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   await page.locator("#import-file").setInputFiles({
     name: "objetivos-invalidos.csv",
     mimeType: "text/csv",
@@ -1024,6 +1049,7 @@ test("importa TXT con listas numeradas y viñetas sin crear entradas vacías", a
   await page.locator('button[data-view="library"]').click();
   const before = await page.locator("#list .game-card").count();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "lista-juegos.txt",
@@ -1042,6 +1068,7 @@ test("importa TXT con listas numeradas y viñetas sin crear entradas vacías", a
 test("importa XML válido con varios juegos y mapea sus campos", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "biblioteca.xml",
@@ -1064,6 +1091,7 @@ test("importa XML válido con varios juegos y mapea sus campos", async ({ page }
 test("CSV respeta comas, comillas escapadas y saltos de línea dentro de campos", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "campos-csv.csv",
@@ -1085,6 +1113,7 @@ test("rechaza identificadores duplicados en JSON sin modificar la biblioteca", a
   await page.locator('button[data-view="library"]').click();
   const before = await page.locator("#list .game-card").count();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const payload = [
     { id: "same-id", title: "Primer juego duplicado" },
     { id: "same-id", title: "Segundo juego duplicado" }
@@ -1106,6 +1135,7 @@ test("cancelar una importación incremental no modifica la biblioteca", async ({
   await page.locator('button[data-view="library"]').click();
   const beforeTitles = await page.locator("#list .game-card .title").allTextContents();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "importacion-cancelada.csv",
@@ -1164,6 +1194,7 @@ test("guarda y recupera metadatos IGDB ampliados", async ({ page }) => {
 test("incluye compañías y plataformas múltiples en las estadísticas", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "estadisticas-metadatos.json",
@@ -1201,6 +1232,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await page.goto("/");
   // Espera a que termine la carga inicial y el sembrado de datos antes de sustituir IndexedDB.
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"updates");
   await expect(page.locator("#igdb-bulk-games-list .igdb-bulk-game")).not.toHaveCount(0);
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
@@ -1297,6 +1329,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
 test("los filtros IGDB no seleccionan automáticamente y la selección se limita a los registros marcados", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"updates");
   await expect(page.locator("#igdb-bulk-selection-count")).toHaveText("0 seleccionados · 15 visibles");
   await page.locator("#igdb-bulk-filter-status").selectOption("playing");
   await page.locator("#igdb-bulk-filter-genre").selectOption("Metroidvania");
@@ -1337,6 +1370,7 @@ test("compañías y desarrolladoras IGDB se consultan en estadísticas, no se ad
 test("conserva los datos IGDB heredados y los muestra en el diagnóstico sin catálogos manuales", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "catalogos-iniciales.json",
@@ -1355,6 +1389,8 @@ test("conserva los datos IGDB heredados y los muestra en el diagnóstico sin cat
   for (const key of ["developers", "companies", "publishers"]) {
     await expect(page.locator('[data-admin-section="' + key + '"]')).toHaveCount(0);
   }
+  await page.locator("[data-admin-menu-back]").click();
+  await openAdminSection(page,"services");
   await page.locator("#catalog-diagnostics-run").click();
   const diagnostics = page.locator("#catalog-diagnostics-results");
   await expect(diagnostics).toContainText("Desarrolladoras");
@@ -1640,6 +1676,7 @@ test("la edición masiva muestra una vista previa exacta y conserva los demás d
   await page.reload();
   await expect(page.locator("#content > *").first()).toBeVisible();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"updates");
   await expect(page.locator("#igdb-bulk-filter-status")).toBeVisible();
   await page.locator("#igdb-bulk-filter-status").selectOption("backlog");
   await expect(page.locator('[data-igdb-bulk-game="bulk-edit-one"]')).toBeVisible();
@@ -1693,6 +1730,7 @@ test("la edición masiva muestra una vista previa exacta y conserva los demás d
 test("la edición manual usa la selección compartida y valida valores numéricos", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"updates");
   await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
   await page.locator('[data-igdb-bulk-game="hollow-knight"]').check();
   await page.locator("#bulk-update-mode").selectOption("manual");
@@ -1728,6 +1766,7 @@ test("los controles de edición usan iconos accesibles y solo los catálogos per
   await page.locator("#detail-close").click();
 
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"data");
   const sections = page.locator(".catalog-accordion");
   await expect(sections).toHaveCount(6);
   const platforms = page.locator('[data-catalog-section="platforms"]');
@@ -1787,7 +1826,10 @@ test("las distribuidoras IGDB siguen disponibles en diagnóstico y se conservan 
   await page.locator("#publisher").fill("Devolver Digital");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"data");
   await expect(page.locator('[data-catalog-section="publishers"]')).toHaveCount(0);
+  await page.locator("[data-admin-menu-back]").click();
+  await openAdminSection(page,"services");
   await page.locator("#catalog-diagnostics-run").click();
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Distribuidoras");
   await page.reload();
@@ -1818,6 +1860,7 @@ test("la edición masiva bloquea metadatos IGDB en juegos asociados", async ({ p
     await save();
   });
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"updates");
   await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
   await page.locator('[data-igdb-bulk-game="hollow-knight"]').check();
   await page.locator("#bulk-update-mode").selectOption("manual");
@@ -1849,6 +1892,7 @@ test("la edición masiva mantiene la edición manual de metadatos en juegos no v
   await page.locator("#title").fill("Juego manual para edición masiva");
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"updates");
   await page.locator("#igdb-bulk-filter-query").fill("Juego manual para edición masiva");
   await page.locator(".igdb-bulk-game", { hasText: "Juego manual para edición masiva" }).locator('input[type="checkbox"]').check();
   await page.locator("#bulk-update-mode").selectOption("manual");
@@ -1899,62 +1943,35 @@ test("estadísticas agrupa nombres con diferencias de mayúsculas y espacios y p
   await expect(page.locator("#app-notice")).toContainText("Biblioteca filtrada");
 });
 
-test("todos los bloques de Administración se pueden mover y el orden persiste", async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!sessionStorage.getItem("gt-admin-order-test-seeded")) {
-      localStorage.setItem("gt-admin-section-order", JSON.stringify(["platforms", "statuses", "genres", "developers", "companies", "publishers", "difficulties", "tags"]));
-      sessionStorage.setItem("gt-admin-order-test-seeded", "1");
-    }
-  });
+test("Administración muestra siete secciones ordenadas, contraídas y con navegación de vuelta", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
-  const sections = page.locator("#admin-sections > [data-admin-section]");
-  await expect(sections).toHaveCount(13);
-  await expect(sections.nth(0)).toHaveAttribute("data-admin-section", "gamepass-sync");
-  await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "bulk-update");
-  await expect(sections.nth(2)).toHaveAttribute("data-admin-section", "backup-manager");
-  await expect(sections.nth(3)).toHaveAttribute("data-admin-section", "import-export");
-  await expect(sections.nth(4)).toHaveAttribute("data-admin-section", "maintenance");
-  await expect(sections.nth(5)).toHaveAttribute("data-admin-section", "duplicates");
-  await expect(sections.nth(6)).toHaveAttribute("data-admin-section", "catalog-diagnostics");
-  await expect(sections.nth(7)).toHaveAttribute("data-admin-section", "platforms");
-  await expect(sections.nth(8)).toHaveAttribute("data-admin-section", "statuses");
-
-  // Los controles táctiles están integrados en la cabecera y siguen visibles con el acordeón cerrado.
-  const bulkSection = page.locator('#admin-sections > [data-admin-section="bulk-update"]');
-  await expect(bulkSection.locator("details.admin-section-accordion")).toBeVisible();
-  await expect(bulkSection.locator(".admin-section-body")).toBeVisible();
-  await bulkSection.locator("summary.admin-section-summary h2").click();
-  await expect(bulkSection.locator(".admin-section-body")).toBeHidden();
-  await bulkSection.locator("summary.admin-section-summary h2").click();
-  await expect(bulkSection.locator(".admin-section-body")).toBeVisible();
-
-  const statusSection = page.locator('#admin-sections > [data-admin-section="statuses"]');
-  const statusHeader = statusSection.locator(".catalog-summary");
-  await expect(statusHeader).toBeVisible();
-  await expect(statusHeader.locator("[data-admin-move]")).toHaveCount(2);
-  await expect(statusHeader.locator('[data-admin-move="down"]')).toBeVisible();
-  await statusSection.locator('[data-admin-move="down"]').click();
-  await expect(sections.nth(8)).toHaveAttribute("data-admin-section", "genres");
-  await expect(sections.nth(9)).toHaveAttribute("data-admin-section", "statuses");
-
-  // También se pueden mover los bloques no pertenecientes a catálogos.
-  await bulkSection.locator('[data-admin-move="down"]').click();
-  await expect(sections.nth(1)).toHaveAttribute("data-admin-section", "backup-manager");
-  await expect(sections.nth(2)).toHaveAttribute("data-admin-section", "bulk-update");
-
-  await page.reload();
-  await page.locator('button[data-view="admin"]').click();
-  const reloaded = page.locator("#admin-sections > [data-admin-section]");
-  await expect(reloaded).toHaveCount(13);
-  await expect(reloaded.nth(0)).toHaveAttribute("data-admin-section", "gamepass-sync");
-  await expect(reloaded.nth(1)).toHaveAttribute("data-admin-section", "backup-manager");
-  await expect(reloaded.nth(2)).toHaveAttribute("data-admin-section", "bulk-update");
-  await expect(reloaded.nth(8)).toHaveAttribute("data-admin-section", "genres");
-  await expect(reloaded.nth(9)).toHaveAttribute("data-admin-section", "statuses");
-});
-
-test("Partida aparece como primera pestaña y se abre por defecto", async ({ page }) => {
+  const menu = page.locator("[data-admin-menu-open]");
+  await expect(menu).toHaveCount(7);
+  const labels = await menu.allTextContents();
+  expect(labels[0]).toContain("Configuración de aplicación");
+  expect(labels[1]).toContain("Administración de datos");
+  expect(labels[2]).toContain("Importación y exportación");
+  expect(labels[3]).toContain("Actualizaciones");
+  expect(labels[4]).toContain("Servicios e integraciones");
+  expect(labels[5]).toContain("Copias de seguridad");
+  expect(labels[6]).toContain("Mantenimiento");
+  await expect(page.locator("[data-admin-menu-content]")).toHaveCount(0);
+  await openAdminSection(page,"data");
+  await expect(page.locator('[data-catalog-section="statuses"]')).toBeVisible();
+  await expect(page.locator('[data-catalog-section="statuses"]')).not.toHaveAttribute("open","");
+  await expect(page.locator("#backup-manager-panel")).toHaveCount(0);
+  await page.locator("[data-admin-menu-back]").click();
+  await expect(page.locator("[data-admin-menu-open]")).toHaveCount(7);
+  await openAdminSection(page,"backups");
+  await expect(page.locator("#backup-manager-panel")).toBeVisible();
+  await page.locator("[data-admin-menu-back]").click();
+  await openAdminSection(page,"services");
+  await expect(page.locator("#catalog-diagnostics-run")).toBeVisible();
+  await page.locator("[data-admin-menu-back]").click();
+  await openAdminSection(page,"updates");
+  await expect(page.locator("#igdb-bulk-start")).toBeVisible();
+});test("Partida aparece como primera pestaña y se abre por defecto", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   await page.locator("#title").fill("Juego para comprobar pestañas");
@@ -2027,6 +2044,7 @@ test("todas las categorías principales de estadísticas ofrecen filtros acciona
 test("restaura backups completos con vídeos en formato URL antiguo o lista de objetos", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const backup = {
     version: 3,
     exportedAt: "2026-12-28T12:00:00.000Z",
@@ -2162,6 +2180,7 @@ test("detecta variantes de numeración romana y fusiona solo con confirmación p
   expect(seededRankings).toEqual([{ id: "ranking-a", name: "Favoritos", mode: "manual", gameIds: ["blasphemous-secondary"] }]);
 
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"maintenance");
 
   const candidate = page.locator('[data-duplicate-review][data-duplicate-a="blasphemous-primary"], [data-duplicate-review][data-duplicate-b="blasphemous-primary"]');
   await expect(candidate).toBeVisible();
@@ -2233,6 +2252,7 @@ test("detecta duplicados por ID IGDB aunque el título esté escrito de forma di
   });
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"maintenance");
   await expect(page.locator(".duplicate-candidate")).toHaveCount(1);
   await expect(page.locator(".duplicate-candidate")).toContainText("Mismo identificador IGDB");
   await expect(page.locator("#duplicate-review-detail")).toBeEmpty();
@@ -2285,6 +2305,7 @@ test("diagnóstico local de catálogos detecta incidencias sin modificar datos",
   });
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"services");
 
   const before = await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
@@ -2493,6 +2514,7 @@ test("usa el icono actualizado en el manifest y como icono de inicio de iOS", as
 test("conserva y muestra todas las compañías IGDB, incluidas las que no tienen rol developer o publisher", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "companias-igdb.json",
@@ -2543,26 +2565,16 @@ test("la búsqueda IGDB está al inicio y no hay campos manuales de Game Pass", 
   await page.keyboard.press("Escape");
 });
 
-test("los controles de ordenación están dentro de la cabecera de cada bloque de Administración", async ({ page }) => {
+test("la navegación de Administración vuelve al menú sin dejar secciones abiertas", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
-  const blocks = page.locator("#admin-sections > [data-admin-section]");
-  const count = await blocks.count();
-  expect(count).toBeGreaterThan(0);
-  for (let index = 0; index < count; index++) {
-    const block = blocks.nth(index);
-    await expect(block.locator('[data-admin-move="up"]')).toHaveCount(1);
-    await expect(block.locator('[data-admin-move="down"]')).toHaveCount(1);
-    if (await block.locator(".catalog-summary").count()) {
-      await expect(block.locator(".catalog-summary [data-admin-move]")).toHaveCount(2);
-    } else {
-      await expect(block.locator(".admin-panel-heading [data-admin-move]")).toHaveCount(2);
-    }
-  }
-});
-
-
-test("CSV conserva la personalización de géneros y los campos de traducción", async ({ page }) => {
+  await openAdminSection(page,"import-export");
+  await expect(page.locator("[data-export]")).toHaveCount(4);
+  await page.locator("[data-admin-menu-back]").click();
+  await expect(page.locator("[data-admin-menu-content]")).toHaveCount(0);
+  await openAdminSection(page,"app-settings");
+  await expect(page.locator("#admin-appearance")).toBeVisible();
+});test("CSV conserva la personalización de géneros y los campos de traducción", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(() => {
     const original = {
@@ -2608,6 +2620,7 @@ test("el parser CSV rechaza comillas mal colocadas y conserva comillas escapadas
 test("rechaza CSV con comillas sin cerrar sin modificar la biblioteca", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const before = await page.evaluate(() => games.length);
   await page.locator("#import-file").setInputFiles({
     name: "malformado.csv",
@@ -2884,6 +2897,7 @@ test("Administración conserva los datos heredados de IGDB pero ya no ofrece cat
   await expect(page.locator("#content")).not.toBeEmpty();
   await expect.poll(() => page.evaluate(() => catalogs?.developers?.some(item => item.id === "legacy-dev") === true)).toBe(true);
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"services");
   for (const key of ["developers", "companies", "publishers"]) {
     await expect(page.locator('[data-admin-section="' + key + '"]')).toHaveCount(0);
   }
@@ -3132,6 +3146,7 @@ test("Administración permite crear tipos de notas y decidir si tienen estado", 
   });
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"data");
   const noteTypes = page.locator('[data-catalog-section="noteTypes"]');
   await noteTypes.locator("summary").click();
   const addType = page.locator('[data-catalog-add="noteTypes"]');
@@ -3506,6 +3521,7 @@ test("en Safari de iPhone las copias son manuales y se pueden restaurar desde JS
   });
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"backups");
   const backup = page.locator('[data-admin-section="backup-manager"]');
   await expect(backup).toContainText("En iPhone/iPad con Safari no se pueden seleccionar carpetas");
   await expect(backup.locator("#backup-choose-folder")).toBeHidden();
