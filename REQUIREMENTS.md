@@ -604,7 +604,7 @@ Se divide la antigua tarea genérica «Integración Xbox» en dos funcionalidade
 | BAK-003 | Comparar contenido con SHA-256 y descartar duplicados | IMPLEMENTACIÓN INICIAL | Si el hash coincide con la última copia válida del destino, no se escribe archivo ni se consume retención. |
 | BAK-004 | Rotación de copias locales | IMPLEMENTACIÓN INICIAL | Eliminar las más antiguas al superar la retención configurada. |
 | BAK-005 | Copias en nube privadas | BLOQUEADO POR ACTIVACIÓN DE R2 | No habilitar endpoint remoto hasta que R2 esté activado y el almacenamiento esté protegido por credencial de alta entropía. |
-| BAK-006 | Restauración desde historial local | PENDIENTE | Reutilizar importación completa y generar copia preventiva antes de sustituir datos. |
+| BAK-006 | Restauración desde historial local | IMPLEMENTACIÓN INICIAL | Reutiliza importación completa y genera una copia preventiva del estado actual antes de sustituir datos. |
 | BAK-007 | Historial de intentos descartados por no haber cambios | PENDIENTE | No deben contabilizarse como copias válidas. |
 
 La comprobación automática del navegador solo puede ejecutarse cuando Game Tracker está abierto o vuelve a primer plano; los navegadores móviles pueden suspender temporizadores y no garantizan escrituras silenciosas en segundo plano.
