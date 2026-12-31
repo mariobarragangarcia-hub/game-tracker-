@@ -1270,6 +1270,8 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await expect(page.locator("#igdb-bulk-preview")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Desarrolladora");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Sinopsis original");
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Traducción al español");
+  await expect(page.locator("#igdb-bulk-preview")).toContainText("Origen de la traducción");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Franquicias");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Colecciones");
   await expect(page.locator("#igdb-bulk-preview")).toContainText("Capturas de pantalla");
@@ -2288,7 +2290,7 @@ test("diagnóstico local de catálogos detecta incidencias sin modificar datos",
         title: "Juego de diagnóstico",
         status: "untracked",
         platform: "Xbox Series S",
-        platforms: ["Xbox Series S", "PC"],
+        platforms: ["Xbox Series S", "PC", "Unknown Retro Box"],
         developer: "Studio Example",
         company: "Acme Studio",
         publisher: "Acme Publishing"
@@ -2334,7 +2336,8 @@ test("diagnóstico local de catálogos detecta incidencias sin modificar datos",
 
   await page.locator("#catalog-diagnostics-run").click();
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Plataforma principal: 1");
-  await expect(page.locator("#catalog-diagnostics-results")).not.toContainText("Plataformas IGDB");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Plataformas compatibles IGDB: 3");
+  await expect(page.locator("#catalog-diagnostics-results")).toContainText("Referencias sin correspondencia (1)");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Desarrolladoras");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Nombres duplicados en el catálogo (1)");
   await expect(page.locator("#catalog-diagnostics-results")).toContainText("Compañías");
