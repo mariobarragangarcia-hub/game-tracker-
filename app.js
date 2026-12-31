@@ -497,18 +497,24 @@ function statusIcon(status) { return statusIcons[status] || "🎮"; }
 
 function card(game) {
   const cover = game.cover
-    ? '<div class="cover"><img src="' + esc(game.cover) + '" alt="Portada de ' + esc(game.title) + '" loading="lazy" onerror="this.parentElement.textContent=\'Sin portada\'"></div>'
+    ? '<div class="cover"><img src="' + esc(game.cover) + '" alt="Portada de ' + esc(game.title) + '" loading="lazy" onerror="this.parentElement.textContent=\\'Sin portada\\'"></div>'
     : '<div class="cover">' + esc(game.title.slice(0, 2).toUpperCase()) + "</div>";
   const meta = [
     asList(game.genres).join(" · "),
     game.company || ""
   ].filter(Boolean).join(" · ");
+  const noteText = (Array.isArray(game.noteEntries) ? game.noteEntries : [])
+    .map(note => [note?.title, note?.text].map(value => String(value || "").trim()).filter(Boolean).join(" — "))
+    .filter(Boolean).join(" · ") || String(game.notes || "").trim();
+  const notesPreview = noteText
+    ? '<div class="card-notes" title="' + esc(noteText) + '" aria-label="Notas del juego"><span aria-hidden="true">📝</span><span>' + esc(noteText) + '</span></div>'
+    : "";
   const progressValue = Math.max(0,Math.min(100,Number(game.progress)||0));
   const progress = '<div class="game-progress"><div class="progress-label"><span>Avance</span><b>' + progressValue + '%</b></div><div class="progress-track"><span style="width:' + progressValue + '%"></span></div></div>';
   const statusKey=game.status||"untracked",statusLabel=names[game.status]||"Sin estado";
   return '<article class="card game-card status-' + esc(statusKey) + '" data-game-card="' + esc(game.id) + '" tabindex="0" role="link" aria-label="Abrir ficha de ' + esc(game.title) + '">' + cover +
     '<div class="info"><div class="title">' + esc(game.title) + '</div>' +
-    '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div>' +
+    '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div>' + notesPreview +
     '<div class="bottom">' + (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : '<span></span>') + '</div>' + gamePassBadge(game) + wishlistPriceBadge(game) + progress +
     '<div class="bottom card-footer"><span class="meta hours-value">⏱ ' + (Number(game.hours)||0).toFixed(1) + ' h</span>' +
     '<span class="card-footer-actions"><button class="small danger" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button>' +
