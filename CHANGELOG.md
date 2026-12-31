@@ -183,3 +183,19 @@ A partir de ahora, cada entrega funcional debe:
 - Los tipos predeterminados se ofrecen desde el módulo de notas y se copian a la configuración únicamente cuando el usuario los administra.
 - Los tipos personalizados guardados siguen cargándose desde la configuración.
 - **Estado:** integrada mediante PR #81 y desplegada en GitHub Pages. La suite completa de PR #82 pasó 113/113 pruebas; la ejecución final de `main` (#52605128169) pasó las comprobaciones seleccionadas, el test del Worker IGDB y la validación JavaScript, y completó el despliegue.
+
+
+---
+
+## 2026-12-31 — Actualización de estado y entregas recientes
+
+- **PR #109:** integración del catálogo público Xbox Game Pass España, sin autenticación personal.
+- **PR #112:** corrección de sincronización/condición de carrera en pruebas de inicialización y recarga.
+- **PR #113:** filtros avanzados de Biblioteca y simplificación del tratamiento de Game Pass.
+- **PR #114:** copias de seguridad locales programadas, deduplicación SHA-256, retención, historial y restauración; adaptación manual JSON para Safari iOS.
+- **PR #144:** reorganización de Administración en siete secciones.
+- **PR #146:** corrección de selección de SKU y precios de Xbox Store; `ListPrice` como precio actual, `MSRP` como referencia y exclusión de `WholesalePrice` como precio de venta. Caché reducida a 30 minutos.
+- **PR #147:** diagnóstico temporal de SKU/precios, ejecutado para validar la selección de precios.
+- **PR #148:** retirada del diagnóstico temporal, manteniendo los smoke tests de producción.
+- **Validación CI del 31-12:** workflow principal #52953729487 con 133/133 pruebas Playwright superadas y despliegue de Pages correcto; workflow Worker #52953729493 con pruebas, validación de bundle y smoke tests IGDB, Game Pass España y Xbox Store correctos.
+- Se crea documentación consolidada del estado actual para distinguir funcionalidades publicadas de trabajo pendiente. La issue #102 de histórico personal Xbox continúa abierta y aplazada por decisión expresa del usuario.

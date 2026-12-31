@@ -2,7 +2,7 @@
 
 > Documento maestro del proyecto. Sirve para consultar qué debe hacer la aplicación, qué está implementado, qué se ha verificado y qué queda pendiente.
 >
-> **Última revisión:** 29-12-2026 (rediseño y propiedad de datos)  
+> **Última revisión:** 31-12-2026 (estado consolidado de producción)  
 > **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)
 
 ## Cómo leer este documento
@@ -19,6 +19,8 @@ Los estados distinguen implementación de validación real:
 | **APLAZADO** | Idea aceptada para el futuro, fuera de las prioridades actuales. |
 
 Una funcionalidad no se considera verificada solo porque exista código. Las pruebas automatizadas tampoco sustituyen siempre una comprobación con datos reales.
+
+> **Estado vigente:** consulta [docs/PROJECT_STATUS_2026-12-31.md](docs/PROJECT_STATUS_2026-12-31.md). Este documento consolidado actualiza los estados que quedaron obsoletos en apartados históricos de este archivo. La fecha y el resultado de cada entrega se contrastan con sus PR, workflows y despliegues.
 
 ## Resumen ejecutivo
 

@@ -5,7 +5,8 @@ PWA personal para gestionar una colección de videojuegos. Se publica gratuitame
 ## Documentación del proyecto
 
 - **[CHANGELOG.md](CHANGELOG.md):** historial cronológico de las entregas integradas, con el detalle de qué incorpora cada Pull Request y enlaces a GitHub.
-- **[REQUIREMENTS.md](REQUIREMENTS.md):** requisitos, estado, decisiones técnicas y hoja de ruta.
+- **[REQUIREMENTS.md](REQUIREMENTS.md):** catálogo detallado de requisitos y decisiones históricas.
+- **[docs/PROJECT_STATUS_2026-12-31.md](docs/PROJECT_STATUS_2026-12-31.md):** estado consolidado vigente, entregas verificadas y tareas pendientes.
 
 Consulta el changelog para distinguir cambios integrados en el repositorio de cambios realmente publicados en GitHub Pages o desplegados en Cloudflare.
 
