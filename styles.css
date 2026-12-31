@@ -881,3 +881,10 @@
 
 .backup-history-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .backup-history-actions .small{white-space:nowrap}
+
+
+/* Valoraciones externas compactas en la cabecera de las fichas */
+.detail-source-ratings{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 7px}
+.detail-source-rating{display:inline-flex;align-items:baseline;gap:4px;padding:3px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:10px;font-variant-numeric:tabular-nums}
+.detail-source-rating small{color:var(--muted);font-size:9px}
+.detail-source-rating b{color:var(--text);font-size:10px;font-weight:700}
