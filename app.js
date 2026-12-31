@@ -1896,9 +1896,20 @@ async function createLocalBackup({manual=false,requestPermission=false}={}){
  const hash=await sha256Hex(backupHashPayload());
  const latest=await getLatestBackupRecord("local");
  if(latest?.hash===hash){
-  config.lastLocalCheckAt=new Date().toISOString();await writeBackupConfig(config);
-  if(manual)showMessage("No se ha creado una copia: los datos son idénticos a la última copia. No ocupa una plaza.");
-  return {status:"unchanged"};
+  let latestFileMatches=false;
+  try{
+   const previousHandle=await config.directoryHandle.getFileHandle(latest.fileName);
+   const previousFile=await previousHandle.getFile();
+   const previousPayload=JSON.parse(await previousFile.text());
+   const previousHash=await sha256Hex(JSON.stringify({version:3,games:previousPayload.games,catalogs:previousPayload.catalogs,rankings:previousPayload.rankings}));
+   latestFileMatches=previousHash===hash;
+  }catch{latestFileMatches=false;}
+  if(latestFileMatches){
+   config.lastLocalCheckAt=new Date().toISOString();await writeBackupConfig(config);
+   if(manual)showMessage("No se ha creado una copia: los datos son idénticos a la última copia. No ocupa una plaza.");
+   return {status:"unchanged"};
+  }
+  await deleteBackupRecord(latest.id);
  }
  const now=new Date(),date=backupDatePrefix(now),base=backupSafeBaseName(config.baseName);
  let fileName=backupFileName(base,now);
@@ -1930,6 +1941,7 @@ async function saveBackupSettingsFromForm(){
  config.frequency=$("#backup-frequency").value;
  config.retention=Math.max(1,Math.min(50,Math.floor(Number($("#backup-retention").value)||10)));
  config.localEnabled=$("#backup-local-enabled").checked;
+ if(config.localEnabled&&!config.directoryHandle)throw new Error("Selecciona una carpeta local antes de activar las copias automáticas.");
  await writeBackupConfig(config);render();showMessage("Configuración de copias guardada.");
 }
 async function renderBackupHistory(){
