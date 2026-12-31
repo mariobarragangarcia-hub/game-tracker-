@@ -368,6 +368,12 @@ test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exa
     type: "Game",
     _productFamilyName: "Games"
   }]), { status: "matched", productId: "HK-SEARCH", title: "Hollow Knight" });
+  assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [{
+    productId: "HK-SEARCH",
+    title: "Hollow Knight",
+    type: "Product",
+    _productFamilyName: "Games"
+  }]), { status: "matched", productId: "HK-SEARCH", title: "Hollow Knight" });
 });
 
 test("extrae precio y descuento en euros desde las disponibilidades de Microsoft Store", () => {
