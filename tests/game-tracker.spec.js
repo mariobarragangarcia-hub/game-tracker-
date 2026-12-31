@@ -3437,7 +3437,9 @@ test("las fichas pequeñas muestran crítica e IGDB discretas junto a la valorac
   const alignment = await ratingLine.evaluate(element => {
     const personal = element.querySelector(".rating").getBoundingClientRect();
     const external = element.querySelector(".card-notes").getBoundingClientRect();
-    return Math.abs(personal.top - external.top) < 3 && external.left >= personal.right;
+    const personalCenter = personal.top + personal.height / 2;
+    const externalCenter = external.top + external.height / 2;
+    return Math.abs(personalCenter - externalCenter) < 3 && external.left >= personal.right;
   });
   expect(alignment).toBe(true);
 });
