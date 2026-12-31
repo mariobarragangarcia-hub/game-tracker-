@@ -261,11 +261,14 @@ export function extractXboxStorePrice(product) {
       candidate.ListPrice !== null && candidate.ListPrice !== undefined &&
       Number.isFinite(Number(candidate.ListPrice)) && Number(candidate.ListPrice) >= 0);
   if (!price) return null;
-  const regularPrice = Number(price.ListPrice);
+  const listPrice = Number(price.ListPrice);
+  const msrp = price.MSRP !== null && price.MSRP !== undefined && price.MSRP !== "" && Number.isFinite(Number(price.MSRP))
+    ? Number(price.MSRP) : listPrice;
+  const regularPrice = Math.max(listPrice, msrp);
   const wholesale = price.WholesalePrice;
   const currentPrice = wholesale !== null && wholesale !== undefined && wholesale !== "" && Number.isFinite(Number(wholesale))
-    ? Math.min(regularPrice, Number(wholesale))
-    : regularPrice;
+    ? Math.min(listPrice, Number(wholesale))
+    : listPrice;
   const discountPercent = regularPrice > 0 && currentPrice < regularPrice
     ? Math.round((regularPrice - currentPrice) / regularPrice * 100)
     : 0;
