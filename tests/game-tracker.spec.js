@@ -1246,7 +1246,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open("gt-db"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     await new Promise((resolve, reject) => {
       const tx = db.transaction("games", "readwrite"); const store = tx.objectStore("games"); store.clear();
-      store.put({ id: "bulk-test", igdbId: "12345", title: "Hollow Knight", status: "playing", platform: "Xbox Series S", rating: 9.5, hours: 42, progress: 77, difficulty: "hard", startedAt: "2026-02-01", completedAt: "", notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }], gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"], genresCustomized: true, summaryEs: "Traducción local", summaryTranslatedFrom: "Sinopsis antigua" });
+      store.put({ id: "bulk-test", igdbId: "12345", title: "Hollow Knight", status: "playing", platform: "Xbox Series S", rating: 9.5, hours: 42, progress: 77, difficulty: "hard", startedAt: "2026-02-01", completedAt: "", notes: "Mi análisis personal", objectives: [{ id: "obj-1", title: "Derrotar al jefe", done: true }], gamePassStatus: "unchecked", developer: "Estudio antiguo", genres: ["Acción"], genresCustomized: true, summary: "Sinopsis antigua", summaryEs: "Traducción local", summaryTranslatedFrom: "Sinopsis antigua" });
       store.put({ id: "not-selected", title: "Juego no seleccionado", status: "completed", platform: "PC", genres: ["RPG"], developer: "Otro estudio" });
       tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
     }); db.close();
