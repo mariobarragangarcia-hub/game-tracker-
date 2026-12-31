@@ -878,3 +878,6 @@
 :root[data-theme="light"] .backup-status-pill{background:#e5f5ec;color:#216342;border-color:#a6d8ba}
 :root[data-theme="light"] .backup-pending{background:#f0f1f6;color:#667085;border-color:var(--line)}
 :root[data-theme="light"] .backup-settings-grid input,:root[data-theme="light"] .backup-settings-grid select{background:#fff;color:var(--text)}
+
+.backup-history-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.backup-history-actions .small{white-space:nowrap}
