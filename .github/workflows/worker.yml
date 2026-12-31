@@ -98,7 +98,7 @@ jobs:
           response_file="$(mktemp)"
           http_status=""
           for attempt in $(seq 1 10); do
-            http_status="$(curl --silent --output "$response_file" --write-out "%{http_code}" --max-time 30 -X POST "$WORKER_URL/store/price" -H "Content-Type: application/json" --data '{"title":"Hollow Knight"}' || true)"
+            http_status="$(curl --silent --output "$response_file" --write-out "%{http_code}" --max-time 30 -X POST "$WORKER_URL/store/price" -H "Content-Type: application/json" --data '{"title":"Hollow Knight: Voidheart Edition"}' || true)"
             if [[ "$http_status" == "200" ]]; then
               break
             fi
@@ -124,7 +124,7 @@ jobs:
           if (payload.status !== "ok" || payload.price?.currencyCode !== "EUR" ||
               !Number.isFinite(payload.price.currentPrice) || !payload.productId ||
               !String(payload.storeUrl || "").startsWith("https://www.xbox.com/es-ES/games/store/")) {
-            console.error("Production Xbox Store price smoke test returned no valid Hollow Knight EUR price.");
+            console.error("Production Xbox Store price smoke test returned no valid Hollow Knight: Voidheart Edition EUR price.");
             process.exit(1);
           }
           console.log("Production Xbox Store Spain price smoke test passed.");
