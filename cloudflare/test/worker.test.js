@@ -345,19 +345,19 @@ test("el endpoint Game Pass rechaza bibliotecas vacías o solicitudes GET", asyn
 test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exacta", () => {
   assert.equal(normalizeXboxStoreTitle("Café: Acción & Aventura"), "cafe accion aventura");
   const products = [
-    { ProductId: "HK-STORE", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] },
-    { ProductId: "HK-EDITION", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Voidheart Edition" }] },
-    { ProductId: "HK-DLC", ProductType: "Durable", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Gods & Nightmares" }] }
+    { product_id: "HK-STORE", type: "Game", title: "Hollow Knight", _productFamilyName: "Games" },
+    { product_id: "HK-EDITION", type: "Game", title: "Hollow Knight: Voidheart Edition", _productFamilyName: "Games" },
+    { product_id: "HK-DLC", type: "Durable", title: "Hollow Knight: Gods & Nightmares", _productFamilyName: "Games" }
   ];
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", products), {
     status: "matched", productId: "HK-STORE", title: "Hollow Knight"
   });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight: Silksong", products), { status: "not-found" });
   assert.deepEqual(findExactXboxStoreProduct("Untyped Game", [
-    { ProductId: "UNTYPED", _productFamilyName: "Games", LocalizedProperties: [{ ProductTitle: "Untyped Game" }] }
+    { product_id: "UNTYPED", _productFamilyName: "Games", title: "Untyped Game" }
   ]), { status: "matched", productId: "UNTYPED", title: "Untyped Game" });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [
-    { ProductId: "DLC", ProductType: "Durable", _productFamilyName: "Games", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] }
+    { product_id: "DLC", type: "Durable", _productFamilyName: "Games", title: "Hollow Knight" }
   ]), { status: "not-found" });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [
     products[0], { ...products[0], ProductId: "HK-STORE-2" }
@@ -406,7 +406,7 @@ test("el endpoint de precio consulta Microsoft Store España y devuelve solo coi
         LocalizedProperties: [{ ProductTitle: "Hollow Knight" }],
         DisplaySkuAvailabilities: [{
           Availabilities: [{
-            OrderManagementData: { Price: { CurrencyCode: "EUR", ListPrice: 14.99, WholesalePrice: 7.49 } }
+            OrderManagementData: { Price: { CurrencyCode: "EUR", ListPrice: 14.99, MSRP: 14.99, WholesalePrice: 7.49 } }
           }]
         }]
       }] }), { status: 200, headers: { "Content-Type": "application/json" } });
