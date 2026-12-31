@@ -316,6 +316,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
   await openAdminSection(page,"data");
   await page.locator('[data-catalog-section="platforms"] summary').click();
   await expect(page.locator(".catalog-item", { hasText: "Steam Deck" })).toBeVisible();
+  await page.locator('[data-catalog-section="statuses"] summary').click();
   await expect(page.locator(".catalog-item", { hasText: "En espera externa" })).toBeVisible();
 
   await page.locator('button[data-view="library"]').click();
