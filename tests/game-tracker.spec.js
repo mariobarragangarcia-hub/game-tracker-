@@ -624,7 +624,7 @@ test("importa una lista TXT con un juego por línea",async({page})=>{
  for (const title of ["Hollow Knight","Juego TXT Uno","Juego TXT Dos"]) {
   await expect(page.locator("#list .game-card",{hasText:title})).toBeVisible();
  }
- await expect(page.locator("#list .game-card",{hasText:"Hollow Knight"}).locator(".info > .meta")).toContainText("Metroidvania");
+ await expect(page.locator("#list .game-card",{hasText:"Hollow Knight"}).locator(".info .card-heading > .meta")).toContainText("Metroidvania");
 });
 
 test("importa XML con campos traducidos y mapea título, estado y plataforma",async({page})=>{
@@ -749,7 +749,7 @@ test("muestra la compañía en tarjeta y guarda el progreso al cambiarlo",async(
  await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
  await page.locator("#title").fill("Juego con compañía");await page.locator("#developer").fill("Estudio de prueba");await page.locator("#company").fill("Compañía de prueba");
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
- const card=page.locator(".card",{hasText:"Juego con compañía"});await expect(card.locator(".info > .meta")).toContainText("Compañía de prueba");await card.click();
+ const card=page.locator(".card",{hasText:"Juego con compañía"});await expect(card.locator(".info .card-heading > .meta")).toContainText("Compañía de prueba");await card.click();
  await page.locator('[data-detail-tab="play"]').click();await page.locator("#detail-progress").evaluate(el=>{el.value="73";el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));});
  await page.reload();await page.locator('button[data-view="library"]').click();await page.locator(".card",{hasText:"Juego con compañía"}).click();await page.locator('[data-detail-tab="play"]').click();await expect(page.locator("#detail-progress")).toHaveValue("73");
 });
@@ -826,7 +826,7 @@ test("permite seleccionar varios géneros, añadir uno nuevo y filtrar desde est
  await page.goto("/");await page.getByRole("button",{name:"Añadir juego"}).click();
  await page.locator("#title").fill("Juego multigénero");await page.locator('input[name="game-genre"][value="Metroidvania"]').check();await page.locator("#genre-new-name").fill("Prueba género");await page.locator("[data-genre-add]").click();await page.locator('input[name="game-genre"][value="Prueba género"]').check();
  await page.getByRole("button",{name:"Guardar juego"}).click();await page.locator('button[data-view="library"]').click();
- const card=page.locator(".game-card",{hasText:"Juego multigénero"});await expect(card.locator(".info > .meta").first()).toContainText("Metroidvania");await expect(card.locator(".info > .meta").first()).toContainText("Prueba género");
+ const card=page.locator(".game-card",{hasText:"Juego multigénero"});await expect(card.locator(".info .card-heading > .meta").first()).toContainText("Metroidvania");await expect(card.locator(".info .card-heading > .meta").first()).toContainText("Prueba género");
  await page.locator('button[data-view="statistics"]').click();await page.locator('[data-genre-filter="Prueba género"]').click();
  await expect(page.locator("#heading")).toHaveText("Mi biblioteca");await expect(page.locator("#list .game-card")).toHaveCount(1);await expect(page.locator("#list .game-card")).toContainText("Juego multigénero");
 });
@@ -3368,7 +3368,7 @@ test("importa, muestra y conserva relaciones IGDB, metadatos completos y galerí
 });
 
 
-test("las fichas pequeñas muestran la nota personal estructurada y la nota antigua", async ({ page }) => {
+test("las fichas pequeñas no muestran notas personales", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#content > *").first()).toBeVisible();
   await page.evaluate(async () => {
@@ -3382,14 +3382,10 @@ test("las fichas pequeñas muestran la nota personal estructurada y la nota anti
       const store = tx.objectStore("games");
       store.put({
         id: "card-structured-notes", title: "Juego con notas estructuradas", status: "completed",
-        genres: ["Metroidvania"], company: "Estudio", hours: 2,
-        noteEntries: [
-          { id: "note-1", type: "personal", title: "Ruta secreta", text: "Buscar la llave antes de entrar al jefe." },
-        ]
+        noteEntries: [{ id: "note-1", type: "personal", title: "Ruta secreta", text: "Buscar la llave antes de entrar al jefe." }]
       });
       store.put({
         id: "card-legacy-notes", title: "Juego con nota antigua", status: "playing",
-        genres: ["Acción"], company: "Estudio", hours: 1,
         notes: "Probar otra combinación de habilidades."
       });
       tx.oncomplete = resolve;
@@ -3399,16 +3395,11 @@ test("las fichas pequeñas muestran la nota personal estructurada y la nota anti
   });
   await page.reload();
   await page.locator('button[data-view="library"]').click();
-
-  const structured = page.locator('[data-game-card="card-structured-notes"]');
-  await expect(structured.locator(".card-notes")).toContainText("Ruta secreta");
-  await expect(structured.locator(".card-notes")).toContainText("Buscar la llave antes de entrar al jefe.");
-
-  const legacy = page.locator('[data-game-card="card-legacy-notes"]');
-  await expect(legacy.locator(".card-notes")).toContainText("Probar otra combinación de habilidades.");
+  await expect(page.locator('[data-game-card="card-structured-notes"] .card-notes')).toHaveCount(0);
+  await expect(page.locator('[data-game-card="card-legacy-notes"] .card-notes')).toHaveCount(0);
 });
 
-test("las fichas pequeñas muestran nota personal, crítica e IGDB", async ({ page }) => {
+test("las fichas pequeñas muestran solo crítica e IGDB alineadas a la derecha", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#content > *").first()).toBeVisible();
   await page.evaluate(async () => {
@@ -3433,8 +3424,10 @@ test("las fichas pequeñas muestran nota personal, crítica e IGDB", async ({ pa
   await page.reload();
   await page.locator('button[data-view="library"]').click();
   const card = page.locator('[data-game-card="card-three-ratings"]');
-  await expect(card.locator(".card-notes")).toContainText("Personal");
-  await expect(card.locator(".card-notes")).toContainText("Combate excelente.");
+  await expect(card.locator(".card-notes")).not.toContainText("Personal");
+  await expect(card.locator(".card-notes")).not.toContainText("Combate excelente.");
+  await expect(card.locator(".card-notes")).toHaveCSS("text-align", "right");
+  await expect(card.locator(".card-note-row").first()).toHaveCSS("flex-direction", "column");
   await expect(card.locator(".card-notes")).toContainText("Crítica");
   await expect(card.locator(".card-notes")).toContainText("87.5/100");
   await expect(card.locator(".card-notes")).toContainText("IGDB");
@@ -3728,7 +3721,7 @@ test("en Safari de iPhone las copias son manuales y se pueden restaurar desde JS
   expect(fileChooser.isMultiple()).toBe(false);
 });
 
-test("las fichas muestran en pequeño las notas de crítica e IGDB sin sustituir la nota personal", async ({ page }) => {
+test("la ficha detallada conserva visibles las notas de crítica e IGDB", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="library"]').click();
   await expect(page.locator(".game-card").first()).toBeVisible();
