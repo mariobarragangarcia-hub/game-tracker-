@@ -362,6 +362,18 @@ test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exa
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [
     products[0], { ...products[0], ProductId: "HK-STORE-2" }
   ]), { status: "ambiguous" });
+  assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [{
+    productId: "HK-SEARCH",
+    title: "Hollow Knight",
+    type: "Game",
+    _productFamilyName: "Games"
+  }]), { status: "matched", productId: "HK-SEARCH", title: "Hollow Knight" });
+  assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [{
+    productId: "HK-SEARCH",
+    title: "Hollow Knight",
+    type: "Product",
+    _productFamilyName: "Games"
+  }]), { status: "matched", productId: "HK-SEARCH", title: "Hollow Knight" });
 });
 
 test("extrae precio y descuento en euros desde las disponibilidades de Microsoft Store", () => {
@@ -383,6 +395,11 @@ test("extrae precio y descuento en euros desde las disponibilidades de Microsoft
   assert.equal(extractXboxStorePrice({
     DisplaySkuAvailabilities: [{ Availabilities: [{ OrderManagementData: { Price: { CurrencyCode: "USD", ListPrice: 9.99 } } }] }]
   }), null);
+  assert.deepEqual(extractXboxStorePrice({
+    DisplaySkuAvailabilities: [{ Availabilities: [{ OrderManagementData: { Price: {
+      CurrencyCode: "EUR", ListPrice: 9.99, MSRP: 19.99
+    } } }] }]
+  }), { currencyCode: "EUR", regularPrice: 19.99, currentPrice: 9.99, discountPercent: 50 });
 });
 
 test("el endpoint de precio consulta Microsoft Store España y devuelve solo coincidencias exactas", async () => {
