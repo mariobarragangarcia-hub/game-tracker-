@@ -237,16 +237,17 @@ export function findExactXboxStoreProduct(title, products) {
   const wanted = normalizeXboxStoreTitle(title);
   if (!wanted) return { status: "not-found" };
   const exact = asArray(products).filter(product => {
-    const productType = String(product?.ProductType || product?.ProductKind || "");
-    const isGame = productType ? productType === "Game" : product?._productFamilyName === "Games";
-    return product?.ProductId && isGame &&
+    const productType = String(product?.ProductType || product?.ProductKind || product?.type || "");
+    const isGame = productType ? productType.toLowerCase() === "game" : product?._productFamilyName === "Games";
+    const productId = product?.ProductId || product?.productId || product?.product_id;
+    return productId && isGame &&
       normalizeXboxStoreTitle(xboxStoreProductTitle(product)) === wanted;
   });
   if (!exact.length) return { status: "not-found" };
   if (exact.length > 1) return { status: "ambiguous" };
   return {
     status: "matched",
-    productId: String(exact[0].ProductId),
+    productId: String(exact[0].ProductId || exact[0].productId || exact[0].product_id),
     title: xboxStoreProductTitle(exact[0])
   };
 }
