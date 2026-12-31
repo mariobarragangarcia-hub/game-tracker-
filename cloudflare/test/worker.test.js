@@ -350,7 +350,7 @@ test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exa
     { ProductId: "HK-DLC", ProductType: "Durable", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Gods & Nightmares" }] }
   ];
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", products), {
-    status: "matched", productId: "HK-STORE", title: "Hollow Knight"
+    status: "matched", matchedBy: "exact", productId: "HK-STORE", title: "Hollow Knight"
   });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight: Silksong", products), { status: "not-found" });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [{
@@ -364,7 +364,7 @@ test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exa
   ]), { status: "ambiguous" });
   assert.deepEqual(findExactXboxStoreProduct("Untyped Game", [
     { ProductId: "UNTYPED", _productFamilyName: "Games", LocalizedProperties: [{ ProductTitle: "Untyped Game" }] }
-  ]), { status: "matched", productId: "UNTYPED", title: "Untyped Game" });
+  ]), { status: "matched", matchedBy: "exact", productId: "UNTYPED", title: "Untyped Game" });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [
     { ProductId: "DLC", ProductType: "Durable", _productFamilyName: "Games", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] }
   ]), { status: "not-found" });
@@ -376,7 +376,7 @@ test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exa
     title: "Hollow Knight",
     type: "Game",
     _productFamilyName: "Games"
-  }]), { status: "matched", productId: "HK-SEARCH", title: "Hollow Knight" });
+  }]), { status: "matched", matchedBy: "exact", productId: "HK-SEARCH", title: "Hollow Knight" });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [{
     productId: "HK-SEARCH",
     title: "Hollow Knight",
