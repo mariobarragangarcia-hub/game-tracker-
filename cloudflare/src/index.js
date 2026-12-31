@@ -221,10 +221,12 @@ export function normalizeXboxStoreTitle(value) {
 }
 
 function flattenXboxStoreSearchProducts(data) {
-  if (Array.isArray(data?.Products)) return data.Products.map(product => ({ ...product, _productFamilyName: "Games" }));
-  return asArray(data?.Results).flatMap(group => asArray(group?.Products).map(product => ({
+  const directProducts = Array.isArray(data?.Products) ? data.Products : data?.products;
+  if (Array.isArray(directProducts)) return directProducts.map(product => ({ ...product, _productFamilyName: "Games" }));
+  const groups = Array.isArray(data?.Results) ? data.Results : data?.results;
+  return asArray(groups).flatMap(group => asArray(group?.Products || group?.products).map(product => ({
     ...product,
-    _productFamilyName: group?.ProductFamilyName || ""
+    _productFamilyName: group?.ProductFamilyName || group?.productFamilyName || group?.product_family_name || ""
   })));
 }
 
@@ -233,11 +235,20 @@ function xboxStoreProductTitle(product) {
     || product?.ProductTitle || product?.Title || product?.title || "";
 }
 
+function xboxStoreCandidates(products) {
+  return asArray(products).slice(0, 10).map(product => ({
+    title: xboxStoreProductTitle(product),
+    productId: String(product?.ProductId || product?.productId || product?.product_id || ""),
+    type: String(product?.ProductType || product?.ProductKind || product?.type || product?.Type || ""),
+    family: String(product?._productFamilyName || "")
+  })).filter(item => item.title);
+}
+
 export function findExactXboxStoreProduct(title, products) {
   const wanted = normalizeXboxStoreTitle(title);
   if (!wanted) return { status: "not-found" };
   const exact = asArray(products).filter(product => {
-    const productType = String(product?.ProductType || product?.ProductKind || product?.type || "");
+    const productType = String(product?.ProductType || product?.ProductKind || product?.type || product?.Type || "");
     const familyName = String(product?._productFamilyName || "");
     const normalizedType = productType.toLowerCase();
     const isNonGame = ["durable", "addon", "add-on", "dlc", "application", "app"].includes(normalizedType);
@@ -288,58 +299,29 @@ class XboxStoreUpstreamError extends Error {
 }
 
 async function fetchXboxStoreSearchProducts(title) {
-  const endpoints = [
-    {
-      path: "/v7.0/productFamilies/Games/products",
-      params: {
-        query: title,
-        market: XBOX_STORE_MARKET,
-        languages: XBOX_STORE_LANGUAGE,
-        platformdependencyname: "windows.xbox",
-        fieldsTemplate: "Details",
-        top: "10"
-      }
-    },
-    {
-      path: "/v7.0/productFamilies/autosuggest",
-      params: {
-        query: title,
-        market: XBOX_STORE_MARKET,
-        languages: XBOX_STORE_LANGUAGE,
-        platformdependencyname: "windows.xbox",
-        productFamilyNames: "Games",
-        topProducts: "10"
-      }
-    }
-  ];
-  let lastStatus = null;
-  let networkFailure = false;
-  for (const endpoint of endpoints) {
-    const url = new URL("https://displaycatalog.mp.microsoft.com" + endpoint.path);
-    Object.entries(endpoint.params).forEach(([key, value]) => url.searchParams.set(key, value));
-    let response;
-    try {
-      response = await fetch(url, { cf: { cacheTtl: XBOX_STORE_CACHE_TTL_SECONDS } });
-    } catch {
-      networkFailure = true;
-      continue;
-    }
-    lastStatus = response.status;
-    if (response.status === 429) throw new XboxStoreUpstreamError("search_http", 429);
-    if (!response.ok) continue;
-    let data;
-    try { data = await response.json(); }
-    catch { continue; }
-    const products = flattenXboxStoreSearchProducts(data);
-    if (products.length) return products;
+  const url = new URL("https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/autosuggest");
+  url.searchParams.set("languages", XBOX_STORE_LANGUAGE);
+  url.searchParams.set("market", XBOX_STORE_MARKET);
+  url.searchParams.set("platformdependencyname", "windows.xbox");
+  url.searchParams.set("productFamilyNames", "Games,Apps");
+  url.searchParams.set("query", title);
+  url.searchParams.set("topProducts", "10");
+  let response;
+  try {
+    response = await fetch(url, { cf: { cacheTtl: XBOX_STORE_CACHE_TTL_SECONDS } });
+  } catch {
+    throw new XboxStoreUpstreamError("search_network");
   }
-  if (networkFailure && lastStatus === null) throw new XboxStoreUpstreamError("search_network");
-  if (lastStatus !== null && lastStatus >= 400) throw new XboxStoreUpstreamError("search_http", lastStatus);
-  return [];
+  if (response.status === 429) throw new XboxStoreUpstreamError("search_http", 429);
+  if (!response.ok) throw new XboxStoreUpstreamError("search_http", response.status);
+  let data;
+  try { data = await response.json(); }
+  catch { throw new XboxStoreUpstreamError("search_invalid_json", response.status); }
+  return flattenXboxStoreSearchProducts(data);
 }
-
 async function fetchXboxStoreProduct(productId) {
   const url = new URL("https://displaycatalog.mp.microsoft.com/v7.0/products");
+  url.searchParams.set("actionFilter", "Browse");
   url.searchParams.set("bigIds", productId);
   url.searchParams.set("market", XBOX_STORE_MARKET);
   url.searchParams.set("languages", XBOX_STORE_LANGUAGE);
@@ -375,8 +357,8 @@ async function handleXboxStorePrice(request, origin) {
   try {
     const products = await fetchXboxStoreSearchProducts(title);
     const match = findExactXboxStoreProduct(title, products);
-    if (match.status === "not-found") return json({ status: "not-found", title }, 200, origin);
-    if (match.status === "ambiguous") return json({ status: "ambiguous", title }, 200, origin);
+    if (match.status === "not-found") return json({ status: "not-found", title, candidates: xboxStoreCandidates(products) }, 200, origin);
+    if (match.status === "ambiguous") return json({ status: "ambiguous", title, candidates: xboxStoreCandidates(products) }, 200, origin);
     const product = await fetchXboxStoreProduct(match.productId);
     if (!product) throw new XboxStoreUpstreamError("product_missing");
     const price = extractXboxStorePrice(product);
