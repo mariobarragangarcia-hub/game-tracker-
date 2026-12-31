@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { matchGamePassGames, normalizeGamePassTitle, normalizeGame, normalizeGameType, rankResults, normalizeXboxStoreTitle, findExactXboxStoreProduct, extractXboxStorePrice } from "../src/index.js";
+import worker, { matchGamePassGames, normalizeGamePassTitle, normalizeGame, normalizeGameType, rankResults, normalizeXboxStoreTitle, normalizeXboxStoreBaseTitle, findExactXboxStoreProduct, extractXboxStorePrice } from "../src/index.js";
 
 const env = { TWITCH_CLIENT_ID: "test-client-id", TWITCH_CLIENT_SECRET: "test-client-secret" };
 const request = (path, options = {}) => new Request(`https://worker.test${path}`, options);
@@ -344,6 +344,8 @@ test("el endpoint Game Pass rechaza bibliotecas vacías o solicitudes GET", asyn
 
 test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exacta", () => {
   assert.equal(normalizeXboxStoreTitle("Café: Acción & Aventura"), "cafe accion aventura");
+  assert.equal(normalizeXboxStoreBaseTitle("Hollow Knight: Voidheart Edition"), "hollow knight");
+  assert.equal(normalizeXboxStoreBaseTitle("Hollow Knight: Silksong"), "hollow knight silksong");
   const products = [
     { ProductId: "HK-STORE", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] },
     { ProductId: "HK-EDITION", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Voidheart Edition" }] },
