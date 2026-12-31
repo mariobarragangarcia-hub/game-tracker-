@@ -3721,7 +3721,7 @@ test("en Safari de iPhone las copias son manuales y se pueden restaurar desde JS
   expect(fileChooser.isMultiple()).toBe(false);
 });
 
-test("las fichas muestran en pequeño las notas de crítica e IGDB en el lateral derecho", async ({ page }) => {
+test("la ficha detallada conserva visibles las notas de crítica e IGDB", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="library"]').click();
   await expect(page.locator(".game-card").first()).toBeVisible();
