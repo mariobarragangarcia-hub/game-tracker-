@@ -312,6 +312,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
 
   await page.reload();
   await page.getByRole("button", { name: /Administración/ }).click();
+  await openAdminSection(page,"data");
   await page.locator('[data-catalog-section="platforms"] summary').click();
   await expect(page.locator(".catalog-item", { hasText: "Steam Deck" })).toBeVisible();
   await expect(page.locator(".catalog-item", { hasText: "En espera externa" })).toBeVisible();
@@ -688,6 +689,7 @@ test("la actualización masiva de Game Pass marca solo coincidencias exactas y p
  });
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
+ await openAdminSection(page,"services");
  await expect(page.locator("#gamepass-sync-run")).toBeVisible();
  await page.locator("#gamepass-sync-run").click();
  await expect(page.locator("#app-notice")).toContainText("1 de");
@@ -711,6 +713,7 @@ test("un fallo del catálogo Game Pass conserva la biblioteca sin cambios",async
  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/gamepass/refresh",route=>route.fulfill({status:502,contentType:"application/json",body:JSON.stringify({error:"Catálogo temporalmente no disponible"})}));
  await page.goto("/");
  await page.locator('button[data-view="admin"]').click();
+ await openAdminSection(page,"services");
  await page.locator("#gamepass-sync-run").click();
  await expect(page.locator("#app-notice")).toContainText("Catálogo temporalmente no disponible");
  await page.locator('button[data-view="library"]').click();
@@ -963,6 +966,7 @@ test("importa un Excel XLSX real y conserva campos básicos y multigénero", asy
   await page.keyboard.press("Escape");
   await expect(page.locator("#dlg")).not.toBeVisible();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const downloadPromise = page.waitForEvent("download");
   await page.locator('[data-export="xlsx"]').click();
   expect((await downloadPromise).suggestedFilename()).toBe("game-tracker-games.xlsx");
@@ -996,6 +1000,7 @@ test("exporta e importa una copia JSON completa conservando catálogo, ranking y
   await page.locator('button[data-view="library"]').click();
   const before = await page.locator("#list .game-card").count();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"import-export");
   const confirmation = page.waitForEvent("dialog");
   await page.locator("#import-file").setInputFiles({
     name: "backup-roundtrip.json",
@@ -1248,6 +1253,7 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   let requests = 0;
   await page.route("**/search**", route => { requests++; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [{ igdbId: "12345", title: "Hollow Knight", cover: "https://images.example.test/hollow-knight.jpg", releaseYear: 2017, releaseDate: "2017-02-24", genres: ["Metroidvania", "Acción"], developers: ["Team Cherry"], company: "Team Cherry", publisher: "Team Cherry", summary: "Sinopsis actualizada desde IGDB", igdbRating: 90, igdbRatingCount: 1000, platforms: ["PC", "Xbox Series S"], gameModes: ["Single player"], franchises: ["Hollow Knight Universe", "Hallownest"], franchise: "Hollow Knight Universe", collections: ["Hollow Knight Collection", "Team Cherry Collection"], gameSeries: "Hollow Knight Collection", ageRatings: [{ system: "PEGI", rating: "PEGI 12", synopsis: "Violencia fantástica", coverUrl: "https://images.igdb.com/igdb/image/upload/t_thumb/pegi-12.jpg" }], websites: [{ name: "Web oficial", url: "https://example.test/hk", category: "Official" }], videos: [{ name: "Tráiler oficial", videoId: "hk-trailer", url: "https://www.youtube.com/watch?v=hk-trailer" }], screenshots: [{ imageId: "hk-bulk-shot", url: "https://images.igdb.com/igdb/image/upload/t_screenshot_huge/hk-bulk-shot.jpg", width: 1920, height: 1080 }] }] }) }); });
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"updates");
   await expect(page.locator("#igdb-bulk-selection-count")).toHaveText(/^0 seleccionados · \d+ visibles$/);
   await expect(page.locator("#igdb-bulk-start")).toBeDisabled();
   await page.locator("#igdb-bulk-filter-query").fill("Hollow Knight");
@@ -2561,6 +2567,7 @@ test("la búsqueda IGDB está al inicio y no hay campos manuales de Game Pass", 
   await expect(page.locator("#gamepass-status, #gamepass-plan, #gamepass-last-checked")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"services");
   await expect(page.locator("#gamepass-sync-run")).toBeVisible();
   await page.keyboard.press("Escape");
 });
@@ -3376,6 +3383,7 @@ test("los rankings permiten combinar filtros IGDB y rangos de notas externas", a
 test("Administración permite elegir y conservar el modo de apariencia", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"app-settings");
   const selector = page.locator("#appearance-mode");
   await expect(selector).toBeVisible();
   await expect(selector.locator("option")).toHaveCount(4);
@@ -3385,6 +3393,7 @@ test("Administración permite elegir y conservar el modo de apariencia", async (
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"app-settings");
   await page.locator("#appearance-mode").selectOption("system");
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -3615,6 +3624,7 @@ test("consulta precios Xbox en administración y solo los muestra en juegos dese
   });
   await page.reload();
   await page.locator('button[data-view="admin"]').click();
+  await openAdminSection(page,"services");
   await expect(page.locator("#xbox-price-sync-run")).toBeVisible();
   await page.locator("#xbox-price-sync-run").click();
   await expect(page.locator("#app-notice")).toContainText("2 con precio");
