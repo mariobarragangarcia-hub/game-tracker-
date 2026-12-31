@@ -220,6 +220,12 @@ export function normalizeXboxStoreTitle(value) {
   return String(value || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+export function normalizeXboxStoreBaseTitle(value) {
+  return normalizeXboxStoreTitle(value)
+    .replace(/\s+(?:voidheart edition|directors cut|definitive edition|remastered|remake|complete edition|ultimate edition|enhanced edition|game of the year edition|goty edition)$/i, "")
+    .trim();
+}
+
 function flattenXboxStoreSearchProducts(data) {
   if (Array.isArray(data?.Products || data?.products)) {
     return (data.Products || data.products).map(product => ({ ...product, _productFamilyName: "Games" }));
@@ -239,22 +245,31 @@ function xboxStoreProductTitle(product) {
 export function findExactXboxStoreProduct(title, products) {
   const wanted = normalizeXboxStoreTitle(title);
   if (!wanted) return { status: "not-found" };
-  const exact = asArray(products).filter(product => {
+  const eligible = asArray(products).filter(product => {
     const productType = String(product?.ProductType || product?.ProductKind || product?.type || "");
-    const familyName = String(product?._productFamilyName || "");
+    const familyName = String(product?._productFamilyName || product?.ProductFamilyName || product?.productFamilyName || "");
     const normalizedType = productType.toLowerCase();
     const isNonGame = ["durable", "addon", "add-on", "dlc", "application", "app"].includes(normalizedType);
     const isGame = !isNonGame && (familyName.toLowerCase() === "games" || normalizedType === "game");
     const productId = product?.ProductId || product?.productId || product?.product_id;
-    return productId && isGame &&
-      normalizeXboxStoreTitle(xboxStoreProductTitle(product)) === wanted;
+    return productId && isGame;
   });
+  const titleOf = product => xboxStoreProductTitle(product);
+  let exact = eligible.filter(product => normalizeXboxStoreTitle(titleOf(product)) === wanted);
+  let matchedBy = "exact";
+  if (!exact.length) {
+    const baseWanted = normalizeXboxStoreBaseTitle(title);
+    if (!baseWanted) return { status: "not-found" };
+    exact = eligible.filter(product => normalizeXboxStoreBaseTitle(titleOf(product)) === baseWanted);
+    matchedBy = "edition-variant";
+  }
   if (!exact.length) return { status: "not-found" };
   if (exact.length > 1) return { status: "ambiguous" };
   return {
     status: "matched",
+    matchedBy,
     productId: String(exact[0].ProductId || exact[0].productId || exact[0].product_id),
-    title: xboxStoreProductTitle(exact[0])
+    title: titleOf(exact[0])
   };
 }
 
