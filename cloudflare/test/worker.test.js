@@ -382,7 +382,7 @@ test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exa
     title: "Hollow Knight",
     type: "Product",
     _productFamilyName: "Games"
-  }]), { status: "matched", productId: "HK-SEARCH", title: "Hollow Knight" });
+  }]), { status: "matched", matchedBy: "exact", productId: "HK-SEARCH", title: "Hollow Knight" });
 });
 
 test("extrae precio y descuento en euros desde las disponibilidades de Microsoft Store", () => {
