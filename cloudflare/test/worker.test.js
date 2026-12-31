@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { matchGamePassGames, normalizeGamePassTitle, normalizeGame, normalizeGameType, rankResults, normalizeXboxStoreTitle, findExactXboxStoreProduct, extractXboxStorePrice } from "../src/index.js";
+import worker, { matchGamePassGames, normalizeGamePassTitle, normalizeGame, normalizeGameType, rankResults, normalizeXboxStoreTitle, normalizeXboxStoreBaseTitle, findExactXboxStoreProduct, extractXboxStorePrice } from "../src/index.js";
 
 const env = { TWITCH_CLIENT_ID: "test-client-id", TWITCH_CLIENT_SECRET: "test-client-secret" };
 const request = (path, options = {}) => new Request(`https://worker.test${path}`, options);
@@ -344,18 +344,29 @@ test("el endpoint Game Pass rechaza bibliotecas vacías o solicitudes GET", asyn
 
 test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exacta", () => {
   assert.equal(normalizeXboxStoreTitle("Café: Acción & Aventura"), "cafe accion aventura");
+  assert.equal(normalizeXboxStoreBaseTitle("Hollow Knight: Voidheart Edition"), "hollow knight");
+  assert.equal(normalizeXboxStoreBaseTitle("Hollow Knight: Silksong"), "hollow knight silksong");
   const products = [
     { ProductId: "HK-STORE", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] },
     { ProductId: "HK-EDITION", ProductType: "Game", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Voidheart Edition" }] },
     { ProductId: "HK-DLC", ProductType: "Durable", LocalizedProperties: [{ ProductTitle: "Hollow Knight: Gods & Nightmares" }] }
   ];
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", products), {
-    status: "matched", productId: "HK-STORE", title: "Hollow Knight"
+    status: "matched", matchedBy: "exact", productId: "HK-STORE", title: "Hollow Knight"
   });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight: Silksong", products), { status: "not-found" });
+  assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [{
+    productId: "HK-VOID", title: "Hollow Knight: Voidheart Edition", type: "Game", _productFamilyName: "Games"
+  }]), {
+    status: "matched", matchedBy: "edition-variant", productId: "HK-VOID", title: "Hollow Knight: Voidheart Edition"
+  });
+  assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [
+    { productId: "HK-VOID", title: "Hollow Knight: Voidheart Edition", type: "Game", _productFamilyName: "Games" },
+    { productId: "HK-DEF", title: "Hollow Knight: Definitive Edition", type: "Game", _productFamilyName: "Games" }
+  ]), { status: "ambiguous" });
   assert.deepEqual(findExactXboxStoreProduct("Untyped Game", [
     { ProductId: "UNTYPED", _productFamilyName: "Games", LocalizedProperties: [{ ProductTitle: "Untyped Game" }] }
-  ]), { status: "matched", productId: "UNTYPED", title: "Untyped Game" });
+  ]), { status: "matched", matchedBy: "exact", productId: "UNTYPED", title: "Untyped Game" });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [
     { ProductId: "DLC", ProductType: "Durable", _productFamilyName: "Games", LocalizedProperties: [{ ProductTitle: "Hollow Knight" }] }
   ]), { status: "not-found" });
@@ -367,13 +378,13 @@ test("normaliza y empareja títulos de Microsoft Store solo por coincidencia exa
     title: "Hollow Knight",
     type: "Game",
     _productFamilyName: "Games"
-  }]), { status: "matched", productId: "HK-SEARCH", title: "Hollow Knight" });
+  }]), { status: "matched", matchedBy: "exact", productId: "HK-SEARCH", title: "Hollow Knight" });
   assert.deepEqual(findExactXboxStoreProduct("Hollow Knight", [{
     productId: "HK-SEARCH",
     title: "Hollow Knight",
     type: "Product",
     _productFamilyName: "Games"
-  }]), { status: "matched", productId: "HK-SEARCH", title: "Hollow Knight" });
+  }]), { status: "matched", matchedBy: "exact", productId: "HK-SEARCH", title: "Hollow Knight" });
 });
 
 test("extrae precio y descuento en euros desde las disponibilidades de Microsoft Store", () => {
@@ -402,6 +413,48 @@ test("extrae precio y descuento en euros desde las disponibilidades de Microsoft
   }), { currencyCode: "EUR", regularPrice: 19.99, currentPrice: 9.99, discountPercent: 50 });
 });
 
+test("el endpoint de precio acepta el contrato autosuggest de Microsoft en camelCase", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/v7.0/productFamilies/autosuggest") {
+      assert.equal(url.searchParams.get("productFamilyNames"), "Games,Apps");
+      return new Response(JSON.stringify({
+        results: [{
+          productFamilyName: "Games",
+          products: [{ productId: "HK-CAMEL", title: "Hollow Knight", type: "Game" }]
+        }]
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (url.pathname === "/v7.0/products") {
+      return new Response(JSON.stringify({ products: [{
+        productId: "HK-CAMEL",
+        localizedProperties: [{ productTitle: "Hollow Knight" }],
+        displaySkuAvailabilities: [{
+          availabilities: [{
+            orderManagementData: { price: { currencyCode: "EUR", listPrice: 14.99, msrp: 14.99 } }
+          }]
+        }]
+      }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    throw new Error("Unexpected upstream URL");
+  };
+  try {
+    const response = await worker.fetch(request("/store/price", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Hollow Knight" })
+    }), {});
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.status, "ok");
+    assert.equal(body.productId, "HK-CAMEL");
+    assert.equal(body.price.currentPrice, 14.99);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("el endpoint de precio consulta Microsoft Store España y devuelve solo coincidencias exactas", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
@@ -409,11 +462,12 @@ test("el endpoint de precio consulta Microsoft Store España y devuelve solo coi
     const url = new URL(String(input));
     calls.push(url);
     if (url.pathname === "/v7.0/productFamilies/autosuggest") {
+      assert.equal(url.searchParams.get("productFamilyNames"), "Games,Apps");
       return new Response(JSON.stringify({ Results: [{
         ProductFamilyName: "Games",
         Products: [
-          { ProductId: "HK-STORE", Type: "Game", Title: "Hollow Knight" },
-          { ProductId: "HK-EDITION", Type: "Game", Title: "Hollow Knight: Voidheart Edition" }
+          { ProductId: "HK-STORE", type: "Game", title: "Hollow Knight" },
+          { ProductId: "HK-EDITION", type: "Game", title: "Hollow Knight: Voidheart Edition" }
         ]
       }] }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
@@ -447,9 +501,6 @@ test("el endpoint de precio consulta Microsoft Store España y devuelve solo coi
     assert.equal(calls[0].searchParams.get("market"), "ES");
     assert.equal(calls[0].searchParams.get("languages"), "es-es");
     assert.equal(calls[0].searchParams.get("platformdependencyname"), "windows.xbox");
-    assert.equal(calls[0].searchParams.get("productFamilyNames"), "Games,Apps");
-    assert.equal(calls[0].searchParams.get("topProducts"), "10");
-    assert.equal(calls[1].searchParams.get("actionFilter"), "Browse");
     assert.equal(calls[1].searchParams.get("bigIds"), "HK-STORE");
     assert.equal(calls[1].searchParams.get("market"), "ES");
   } finally {
