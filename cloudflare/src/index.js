@@ -238,7 +238,8 @@ export function findExactXboxStoreProduct(title, products) {
   if (!wanted) return { status: "not-found" };
   const exact = asArray(products).filter(product => {
     const productType = String(product?.ProductType || product?.ProductKind || product?.type || "");
-    const isGame = productType ? productType.toLowerCase() === "game" : product?._productFamilyName === "Games";
+    const familyName = String(product?._productFamilyName || "");
+    const isGame = familyName ? familyName.toLowerCase() === "games" : productType.toLowerCase() === "game";
     const productId = product?.ProductId || product?.productId || product?.product_id;
     return productId && isGame &&
       normalizeXboxStoreTitle(xboxStoreProductTitle(product)) === wanted;
