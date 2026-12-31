@@ -2652,7 +2652,7 @@ test("la biblioteca dispone de filtros avanzados combinables y persistentes", as
   await page.locator('button[data-view="library"]').click();
   await page.locator('[data-library-filter-tab="catalog"]').click();
   await page.locator('[data-library-advanced-filter="genre"]').selectOption({ label: "Metroidvania" });
-  await expect(page.locator("#list .game-card")).toContainText("Hollow Knight");
+  await expect(page.locator('#list .game-card[data-game-card="hollow-knight"]')).toBeVisible();
   await page.reload();
   await page.locator('button[data-view="library"]').click();
   await expect(page.locator('[data-library-advanced-filter="genre"]')).toHaveValue("Metroidvania");
