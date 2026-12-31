@@ -191,7 +191,7 @@ A partir de ahora, cada entrega funcional debe:
 
 **Fecha de corte:** 31-12-2026  
 **Rama:** `main`  
-**Último commit:** [`d501e0a`](https://github.com/mariobarragangarcia-hub/game-tracker-/commit/d501e0addaf1f663bd230db1911ba016cdd24000)  
+**Commit de la última entrega funcional:** [`d501e0a`](https://github.com/mariobarragangarcia-hub/game-tracker-/commit/d501e0addaf1f663bd230db1911ba016cdd24000)  
 **Última ejecución de Pages:** [workflow #636](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53023431049), finalizado correctamente.
 
 | PR | Entrega | Alcance y validación |

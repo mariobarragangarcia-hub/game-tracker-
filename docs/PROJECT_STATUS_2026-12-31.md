@@ -3,7 +3,7 @@
 **Fecha de corte:** 31 de diciembre de 2026  
 **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)  
 **Rama principal revisada:** `main`  
-**Último commit conocido de main:** `d501e0addaf1f663bd230db1911ba016cdd24000`  
+**Commit de la última entrega funcional revisada (PR #154):** `d501e0addaf1f663bd230db1911ba016cdd24000`  
 **Aplicación:** https://mariobarragangarcia-hub.github.io/game-tracker-/  
 **Cloudflare Worker:** https://game-tracker-api.mario-barragan-garcia.workers.dev
 
