@@ -233,11 +233,20 @@ function xboxStoreProductTitle(product) {
     || product?.ProductTitle || product?.title || product?.Title || "";
 }
 
+function xboxStoreCandidates(products) {
+  return asArray(products).slice(0, 10).map(product => ({
+    title: xboxStoreProductTitle(product),
+    productId: String(product?.ProductId || product?.productId || product?.product_id || ""),
+    type: String(product?.ProductType || product?.ProductKind || product?.type || product?.Type || ""),
+    family: String(product?._productFamilyName || "")
+  })).filter(item => item.title);
+}
+
 export function findExactXboxStoreProduct(title, products) {
   const wanted = normalizeXboxStoreTitle(title);
   if (!wanted) return { status: "not-found" };
   const exact = asArray(products).filter(product => {
-    const productType = String(product?.ProductType || product?.ProductKind || product?.type || "");
+    const productType = String(product?.ProductType || product?.ProductKind || product?.type || product?.Type || "");
     const isGame = productType ? productType === "Game" : product?._productFamilyName === "Games";
     const productId = product?.ProductId || product?.productId || product?.product_id;
     return productId && isGame &&
@@ -344,8 +353,8 @@ async function handleXboxStorePrice(request, origin) {
   try {
     const products = await fetchXboxStoreSearchProducts(title);
     const match = findExactXboxStoreProduct(title, products);
-    if (match.status === "not-found") return json({ status: "not-found", title }, 200, origin);
-    if (match.status === "ambiguous") return json({ status: "ambiguous", title }, 200, origin);
+    if (match.status === "not-found") return json({ status: "not-found", title, candidates: xboxStoreCandidates(products) }, 200, origin);
+    if (match.status === "ambiguous") return json({ status: "ambiguous", title, candidates: xboxStoreCandidates(products) }, 200, origin);
     const product = await fetchXboxStoreProduct(match.productId);
     if (!product) throw new XboxStoreUpstreamError("product_missing");
     const price = extractXboxStorePrice(product);
