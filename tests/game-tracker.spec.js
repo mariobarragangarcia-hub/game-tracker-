@@ -319,6 +319,7 @@ test("administra catálogos personalizados y los conserva al recargar", async ({
 
 test("muestra la valoración personal y las notas IGDB y crítica en los rankings", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator("#heading")).toHaveText("Resumen");
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
@@ -686,7 +687,7 @@ test("la actualización masiva de Game Pass marca solo coincidencias exactas y p
  await page.locator("#detail-close").click();
  await page.locator('[data-library-gamepass="included"]').click();
  await expect(page.locator("#list .game-card")).toHaveCount(1);
- await expect(page.locator("#list .game-card")).toContainText("Hollow Knight");
+ await expect(page.locator('#list .game-card[data-game-card="hollow-knight"]')).toBeVisible();
 });
 
 test("un fallo del catálogo Game Pass conserva la biblioteca sin cambios",async({page})=>{
@@ -1259,7 +1260,6 @@ test("la actualización masiva IGDB actualiza solo los juegos seleccionados y co
   await expect(page.locator("#startedAt")).toHaveValue("2026-02-01");
   await expect(page.locator("#notes")).toHaveValue("Mi análisis personal");
   await expect(page.locator("#objectives")).toHaveValue("✓ Derrotar al jefe");
-  await expect(page.locator("#gamepass-status")).toHaveValue("unchecked");
   const unselectedGame = await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
@@ -2527,23 +2527,15 @@ test("conserva y muestra todas las compañías IGDB, incluidas las que no tienen
 });
 
 
-test("la búsqueda IGDB está al inicio y Game Pass tiene sección Xbox propia", async ({ page }) => {
+test("la búsqueda IGDB está al inicio y no hay campos manuales de Game Pass", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
   const search = page.locator('[data-form-section="search"]');
-  const personal = page.locator('[data-form-section="personal"]');
-  const igdb = page.locator('[data-form-section="igdb"]');
-  const xbox = page.locator('[data-form-section="xbox"]');
   await expect(search).toBeVisible();
   await expect(search.locator("#igdb-query")).toBeVisible();
   expect(await search.evaluate(node => Boolean(node.compareDocumentPosition(document.querySelector('[data-form-section="personal"]')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBeTruthy();
-  await expect(igdb.locator("#igdb-query")).toHaveCount(0);
-  await expect(page.locator('[data-form-section="other"]')).toHaveCount(0);
-  await expect(xbox).toContainText("Xbox");
-  await expect(xbox).toContainText("Xbox Game Pass");
-  await expect(xbox.locator("#gamepass-status")).toBeHidden();
-  await expect(xbox.locator("#gamepass-plan")).toBeHidden();
-  await expect(xbox.locator("#gamepass-last-checked")).toBeHidden();
+  await expect(page.locator('[data-form-section="xbox"]')).toHaveCount(0);
+  await expect(page.locator("#gamepass-status, #gamepass-plan, #gamepass-last-checked")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.locator('button[data-view="admin"]').click();
   await expect(page.locator("#gamepass-sync-run")).toBeVisible();
@@ -2655,25 +2647,30 @@ test("Estadísticas usa un icono de desplegar en lugar de Mostrar u Ocultar", as
   await expect(page.locator("#stats-body-genres")).toBeHidden();
 });
 
-test("los campos heredados manuales no muestran una etiqueta Game Pass sin sincronización de catálogo", async ({ page }) => {
+
+test("la biblioteca dispone de filtros avanzados combinables y persistentes", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('button[data-view="library"]').click();
+  await page.locator('[data-library-filter-tab="catalog"]').click();
+  await page.locator('[data-library-advanced-filter="genre"]').selectOption({ label: "Metroidvania" });
+  await expect(page.locator('#list .game-card[data-game-card="hollow-knight"]')).toBeVisible();
+  await page.reload();
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator('[data-library-advanced-filter="genre"]')).toHaveValue("Metroidvania");
+});
+
+test("Game Pass se presenta como indicador automático y no como campo editable", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Añadir juego" }).click();
-  await page.locator("#title").fill("Juego de prueba Game Pass manual");
-  await page.evaluate(() => {
-    document.querySelector("#gamepass-status").value = "included";
-    document.querySelector("#gamepass-plan").value = "Ultimate";
-    document.querySelector("#gamepass-last-checked").value = "2026-12-29";
-  });
+  await page.locator("#title").fill("Juego sin Game Pass confirmado");
+  await expect(page.locator("#gamepass-status, #gamepass-plan, #gamepass-last-checked")).toHaveCount(0);
   await page.getByRole("button", { name: "Guardar juego" }).click();
   await page.locator('button[data-view="library"]').click();
-  await page.locator(".game-card", { hasText: "Juego de prueba Game Pass manual" }).click();
+  await page.locator(".game-card", { hasText: "Juego sin Game Pass confirmado" }).click();
   await expect(page.locator(".detail-title .gamepass-badge")).toHaveCount(0);
-  await expect(page.locator('[data-detail-tab="other"]')).toHaveCount(0);
   await page.locator('[data-detail-tab="xbox"]').click();
-  const xboxPanel = page.locator('[data-detail-panel="xbox"]');
-  await expect(page.locator('[data-detail-tab="xbox"]')).toHaveText("Xbox");
-  await expect(xboxPanel.locator(".xbox-profile-section")).toContainText("Xbox");
-  await expect(xboxPanel.locator(".gamepass-detail-section")).toHaveCount(0);
+  await expect(page.locator('[data-detail-panel="xbox"] .gamepass-availability-section')).toContainText("Xbox Game Pass");
+  await expect(page.locator('[data-detail-panel="xbox"] .xbox-profile-section')).toContainText("Perfil Xbox");
 });
 
 
