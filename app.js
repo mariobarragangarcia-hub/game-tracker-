@@ -519,8 +519,8 @@ function card(game) {
   const statusKey=game.status||"untracked",statusLabel=names[game.status]||"Sin estado";
   return '<article class="card game-card status-' + esc(statusKey) + '" data-game-card="' + esc(game.id) + '" tabindex="0" role="link" aria-label="Abrir ficha de ' + esc(game.title) + '">' + cover +
     '<div class="info"><div class="card-topline"><div class="card-heading"><div class="title">' + esc(game.title) + '</div>' +
-    '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div></div>' + notesPreview + '</div>' +
-    '<div class="bottom">' + (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : '<span></span>') + '</div>' + gamePassBadge(game) + wishlistPriceBadge(game) + progress +
+    '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div></div></div>' +
+    '<div class="bottom card-rating-line">' + (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : '<span></span>') + notesPreview + '</div>' + gamePassBadge(game) + wishlistPriceBadge(game) + progress +
     '<div class="bottom card-footer"><span class="meta hours-value">⏱ ' + (Number(game.hours)||0).toFixed(1) + ' h</span>' +
     '<span class="card-footer-actions"><button class="small danger" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button>' +
     '<span class="card-status-icon status-' + esc(statusKey) + '" role="img" aria-label="Estado: ' + esc(statusLabel) + '" title="Estado: ' + esc(statusLabel) + '">' + statusIcon(statusKey) + '</span></span></div></div></article>';
