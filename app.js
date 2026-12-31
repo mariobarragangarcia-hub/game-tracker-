@@ -673,7 +673,7 @@ function render() {
     else button.removeAttribute("aria-current");
   });
   if(view!=="admin")activeAdminMenuSection="";
-  if(view==="admin"){refreshBackupPanel();}
+  if(view==="admin"){refreshBackupPanel();if(activeAdminMenuSection==="maintenance")refreshCacheDiagnostics();}
   if(view==="statistics"){applyStatsPanelOrder();syncStatsMoveButtons();}
 }
 
@@ -686,10 +686,56 @@ async function removeEmbeddedImages(){
  try{await save();render();showMessage("Se han eliminado "+affected+" imágenes incrustadas.");}
  catch(error){games=previous;showMessage("No se pudieron eliminar las imágenes: "+error.message);}
 }
+async function readCacheDiagnostics(){
+ const cacheNames="caches" in window?(await caches.keys()).filter(key=>key.startsWith("game-tracker-")):[];
+ const cacheEntries=await Promise.all(cacheNames.map(async name=>(await caches.open(name)).keys().then(keys=>keys.length)));
+ let storage=null;
+ try{storage=await navigator.storage?.estimate?.()||null;}catch{}
+ let registrations=[];
+ try{
+  if(navigator.serviceWorker?.getRegistrations){
+   const appPath=new URL("./",location.href).pathname;
+   registrations=(await navigator.serviceWorker.getRegistrations()).filter(registration=>{
+    const scope=new URL(registration.scope);
+    return scope.origin===location.origin&&(scope.pathname===appPath||scope.pathname.startsWith(appPath));
+   });
+  }
+ }catch{}
+ return {cacheNames,cacheEntries:cacheEntries.reduce((sum,count)=>sum+count,0),registrations:registrations.length,usage:storage?.usage,quota:storage?.quota};
+}
+async function refreshCacheDiagnostics(){
+ const target=$("#cache-diagnostics");if(!target)return;
+ target.textContent="Consultando cachés y almacenamiento…";
+ try{
+  const info=await readCacheDiagnostics();
+  const storageText=Number.isFinite(info.usage)?"Uso estimado del almacenamiento del sitio: "+formatBytes(info.usage)+(Number.isFinite(info.quota)?" de "+formatBytes(info.quota):"")+".":"El navegador no facilita una estimación del almacenamiento.";
+  target.innerHTML='<p><b>'+info.cacheNames.length+' cachés técnicas</b> · '+info.cacheEntries+' recursos offline · '+info.registrations+' registro(s) de Service Worker.</p><p>'+esc(storageText)+'</p><p class="field-help">'+(info.cacheNames.length?info.cacheNames.map(esc).join(" · "):"No hay cachés de Game Tracker detectadas.")+'</p>';
+ }catch(error){target.textContent="No se pudo consultar la caché: "+error.message;}
+}
+async function clearAndRefreshApp(){
+ if(!confirm("Se borrarán las cachés técnicas de Game Tracker y se retirará su Service Worker para forzar una instalación limpia al recargar. No se borrarán juegos, catálogos, rankings ni preferencias. Necesitarás conexión para descargar de nuevo los archivos. ¿Continuar?"))return;
+ try{
+  const keys="caches" in window?await caches.keys():[];
+  const owned=keys.filter(key=>key.startsWith("game-tracker-"));
+  await Promise.all(owned.map(key=>caches.delete(key)));
+  let unregistered=0;
+  if(navigator.serviceWorker?.getRegistrations){
+   const appPath=new URL("./",location.href).pathname;
+   const registrations=(await navigator.serviceWorker.getRegistrations()).filter(registration=>{
+    const scope=new URL(registration.scope);
+    return scope.origin===location.origin&&(scope.pathname===appPath||scope.pathname.startsWith(appPath));
+   });
+   const results=await Promise.all(registrations.map(registration=>registration.unregister()));
+   unregistered=results.filter(Boolean).length;
+  }
+  showMessage("Caché técnica limpiada ("+owned.length+" cachés) y "+unregistered+" Service Worker retirados. Recargando…");
+  window.setTimeout(()=>window.location.reload(),700);
+ }catch(error){showMessage("No se pudo completar la limpieza: "+error.message);await refreshCacheDiagnostics();}
+}
 async function clearAppCache(){
  if(!("caches" in window))return showMessage("Este navegador no permite gestionar la caché de la aplicación.");
  if(!confirm("Se borrarán las copias offline de Game Tracker. La aplicación volverá a descargarlas al navegar con conexión. ¿Continuar?"))return;
- try{const keys=await caches.keys(),owned=keys.filter(key=>key.startsWith("game-tracker-"));await Promise.all(owned.map(key=>caches.delete(key)));showMessage("Caché offline borrada. Se reconstruirá al usar la aplicación online.");}
+ try{const keys=await caches.keys(),owned=keys.filter(key=>key.startsWith("game-tracker-"));await Promise.all(owned.map(key=>caches.delete(key)));await refreshCacheDiagnostics();showMessage("Caché offline borrada. Se reconstruirá al usar la aplicación online.");}
  catch(error){showMessage("No se pudo borrar la caché: "+error.message);}
 }
 async function clearAllData(){
@@ -2090,7 +2136,7 @@ function administration(){
   updates:()=>adminContentBlock("bulk-update",igdbBulkPanel()),
   services:()=>'<div class="admin-subsection-stack">'+adminContentBlock("gamepass-sync",gamePassSyncPanel())+adminContentBlock("catalog-diagnostics",catalogDiagnosticsPanel())+'</div>',
   backups:()=>adminContentBlock("backup-manager",backupManagerPanel()),
-  maintenance:()=>'<div class="admin-subsection-stack">'+adminContentBlock("duplicates",duplicateReviewPanel())+adminContentBlock("maintenance",'<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div class="toolbar"><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">Las portadas alojadas en Internet se conservan. La limpieza de imágenes solo elimina imágenes incrustadas en los datos. Borrar todos los datos elimina también catálogos y rankings de este dispositivo.</p></section>')+'</div>'
+  maintenance:()=>'<div class="admin-subsection-stack">'+adminContentBlock("duplicates",duplicateReviewPanel())+adminContentBlock("maintenance",'<section class="panel maintenance-panel"><h2>Mantenimiento y almacenamiento</h2><p class="muted-note">Tamaño estimado de los datos: <b>'+formatBytes(storageBytes())+'</b> · Juegos: '+games.length+' · Imágenes incrustadas: '+embeddedImageCount()+'</p><div id="cache-diagnostics" class="cache-diagnostics" aria-live="polite">Consultando cachés y almacenamiento…</div><div class="toolbar"><button class="secondary" data-maintenance="diagnostics">Actualizar diagnóstico</button><button class="secondary" data-maintenance="images">Eliminar imágenes incrustadas</button><button class="secondary" data-maintenance="cache">Borrar caché offline</button><button class="primary" data-maintenance="refresh">Limpiar caché y actualizar aplicación</button><button class="danger" data-maintenance="all">Borrar todos los datos</button></div><p class="field-help">La limpieza técnica elimina únicamente cachés de Game Tracker y su registro de Service Worker. No borra juegos, catálogos, rankings ni preferencias. Necesita conexión para descargar de nuevo los archivos. Las portadas alojadas en Internet se conservan.</p></section>')+'</div>'
  };
  return '<div class="admin-section-view"><button type="button" class="secondary admin-back-button" data-admin-menu-back>← Volver a Administración</button><header class="admin-section-heading"><div><h2>'+selected.label+'</h2><p>'+selected.description+'</p></div></header><div class="admin-section-content" data-admin-menu-content="'+selected.key+'">'+content[selected.key]()+'</div></div>';
 }
@@ -2823,7 +2869,7 @@ document.addEventListener("click", async (event) => {
   if(event.target.closest("#backup-download-json")){const config=await readBackupConfig();downloadBlob(new Blob([JSON.stringify(createFullBackupPayload(),null,2)],{type:"application/json"}),backupFileName(config.baseName));showMessage("Copia JSON descargada.");return;}
   if(event.target.closest("#backup-import-json")){$("#import-file").click();return;}
   const maintenance=event.target.closest("[data-maintenance]");
-  if(maintenance){if(maintenance.dataset.maintenance==="images")await removeEmbeddedImages();else if(maintenance.dataset.maintenance==="cache")await clearAppCache();else if(maintenance.dataset.maintenance==="all")await clearAllData();return;}
+  if(maintenance){if(maintenance.dataset.maintenance==="images")await removeEmbeddedImages();else if(maintenance.dataset.maintenance==="cache")await clearAppCache();else if(maintenance.dataset.maintenance==="diagnostics")await refreshCacheDiagnostics();else if(maintenance.dataset.maintenance==="refresh")await clearAndRefreshApp();else if(maintenance.dataset.maintenance==="all")await clearAllData();return;}
   const exportButton=event.target.closest("[data-export]"); if(exportButton){exportData(exportButton.dataset.export);return;}
   if (event.target.closest("#import-btn")) $("#import-file").click();
 });
