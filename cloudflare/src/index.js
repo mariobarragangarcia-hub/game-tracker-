@@ -259,19 +259,23 @@ export function findExactXboxStoreProduct(title, products) {
 }
 
 export function extractXboxStorePrice(product) {
-  const availabilities = asArray(product?.DisplaySkuAvailabilities).flatMap(sku => asArray(sku?.Availabilities));
+  const skus = asArray(product?.DisplaySkuAvailabilities || product?.displaySkuAvailabilities);
+  const availabilities = skus.flatMap(sku => asArray(sku?.Availabilities || sku?.availabilities));
   const price = availabilities
-    .map(availability => availability?.OrderManagementData?.Price)
-    .find(candidate => candidate &&
-      String(candidate.CurrencyCode || candidate.WholesaleCurrencyCode || "").toUpperCase() === "EUR" &&
-      candidate.ListPrice !== null && candidate.ListPrice !== undefined &&
-      Number.isFinite(Number(candidate.ListPrice)) && Number(candidate.ListPrice) >= 0);
+    .map(availability => availability?.OrderManagementData?.Price || availability?.orderManagementData?.price)
+    .find(candidate => {
+      const currency = candidate?.CurrencyCode || candidate?.currencyCode || candidate?.WholesaleCurrencyCode || candidate?.wholesaleCurrencyCode;
+      const list = candidate?.ListPrice ?? candidate?.listPrice;
+      return candidate && String(currency || "").toUpperCase() === "EUR" &&
+        list !== null && list !== undefined && Number.isFinite(Number(list)) && Number(list) >= 0;
+    });
   if (!price) return null;
-  const listPrice = Number(price.ListPrice);
-  const msrp = price.MSRP !== null && price.MSRP !== undefined && price.MSRP !== "" && Number.isFinite(Number(price.MSRP))
-    ? Number(price.MSRP) : listPrice;
+  const listPrice = Number(price.ListPrice ?? price.listPrice);
+  const rawMsrp = price.MSRP ?? price.msrp;
+  const msrp = rawMsrp !== null && rawMsrp !== undefined && rawMsrp !== "" && Number.isFinite(Number(rawMsrp))
+    ? Number(rawMsrp) : listPrice;
   const regularPrice = Math.max(listPrice, msrp);
-  const wholesale = price.WholesalePrice;
+  const wholesale = price.WholesalePrice ?? price.wholesalePrice;
   const currentPrice = wholesale !== null && wholesale !== undefined && wholesale !== "" && Number.isFinite(Number(wholesale))
     ? Math.min(listPrice, Number(wholesale))
     : listPrice;
