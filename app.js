@@ -503,32 +503,23 @@ function card(game) {
     asList(game.genres).join(" · "),
     game.company || ""
   ].filter(Boolean).join(" · ");
-  const personalNotes = (Array.isArray(game.noteEntries) ? game.noteEntries : [])
-    .filter(note => note?.type === "personal")
-    .map(note => [note?.title, note?.text].map(value => String(value || "").trim()).filter(Boolean).join(" — "))
-    .filter(Boolean);
-  if (!personalNotes.length && typeof game.notes === "string" && game.notes.trim()) personalNotes.push(game.notes.trim());
   const cardRatings = [
     game.aggregatedRating != null && game.aggregatedRating !== "" && Number.isFinite(Number(game.aggregatedRating))
       ? { label: "Crítica", value: Number(game.aggregatedRating) } : null,
     game.igdbRating != null && game.igdbRating !== "" && Number.isFinite(Number(game.igdbRating))
       ? { label: "IGDB", value: Number(game.igdbRating) } : null
   ].filter(Boolean);
-  const noteRows = [
-    ...personalNotes.map(text => ({ label: "Personal", text })),
-    ...cardRatings.map(rating => ({ label: rating.label, text: rating.value.toFixed(1) + "/100" }))
-  ];
-  const notesPreview = noteRows.length
-    ? '<div class="card-notes" aria-label="Notas personales y valoraciones externas">' + noteRows.map(row =>
-        '<div class="card-note-row" title="' + esc(row.label + ": " + row.text) + '"><b>' + esc(row.label) + '</b><span>' + esc(row.text) + '</span></div>'
+  const notesPreview = cardRatings.length
+    ? '<div class="card-notes" aria-label="Valoraciones externas">' + cardRatings.map(rating =>
+        '<div class="card-note-row" title="' + esc(rating.label + ": " + rating.value.toFixed(1) + "/100") + '"><b>' + esc(rating.label) + '</b><span>' + esc(rating.value.toFixed(1) + "/100") + '</span></div>'
       ).join("") + '</div>'
     : "";
   const progressValue = Math.max(0,Math.min(100,Number(game.progress)||0));
   const progress = '<div class="game-progress"><div class="progress-label"><span>Avance</span><b>' + progressValue + '%</b></div><div class="progress-track"><span style="width:' + progressValue + '%"></span></div></div>';
   const statusKey=game.status||"untracked",statusLabel=names[game.status]||"Sin estado";
   return '<article class="card game-card status-' + esc(statusKey) + '" data-game-card="' + esc(game.id) + '" tabindex="0" role="link" aria-label="Abrir ficha de ' + esc(game.title) + '">' + cover +
-    '<div class="info"><div class="title">' + esc(game.title) + '</div>' +
-    '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div>' + notesPreview +
+    '<div class="info"><div class="card-topline"><div class="card-heading"><div class="title">' + esc(game.title) + '</div>' +
+    '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div></div>' + notesPreview + '</div>' +
     '<div class="bottom">' + (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : '<span></span>') + '</div>' + gamePassBadge(game) + wishlistPriceBadge(game) + progress +
     '<div class="bottom card-footer"><span class="meta hours-value">⏱ ' + (Number(game.hours)||0).toFixed(1) + ' h</span>' +
     '<span class="card-footer-actions"><button class="small danger" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button>' +
