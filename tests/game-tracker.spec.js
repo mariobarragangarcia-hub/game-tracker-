@@ -3957,6 +3957,25 @@ test("el asistente vuelve a las consultas locales cuando Workers AI no está act
 });
 
 
+test("el historial del asistente persiste tras recargar y permite iniciar una conversación nueva", async ({ page }) => {
+ const api="https://game-tracker-api.mario-barragan-garcia.workers.dev";
+ const appOrigin="http://127.0.0.1:4173";
+ await page.context().route(api+"/ai/bridge*",route=>route.fulfill({status:200,contentType:"text/html",body:`<script>window.opener.postMessage({type:"gt-ai-bridge-ready"},${JSON.stringify(appOrigin)});window.addEventListener("message",event=>{if(event.data?.type==="gt-ai-bridge-request")window.opener.postMessage({type:"gt-ai-bridge-response",requestId:event.data.requestId,ok:true,data:{message:{role:"assistant",content:"Respuesta persistente de prueba"}}},${JSON.stringify(appOrigin)});});</script>`}));
+ await page.goto("/");
+ await page.locator('[data-view="assistant"]').click();
+ await page.locator('[data-agent-prompt="Hazme un resumen de mi biblioteca"]').click();
+ await expect(page.locator(".agent-answer").last()).toContainText("Respuesta persistente de prueba");
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("gt-ai-conversation-v1")||"{}").conversation?.length||0)).toBe(2);
+ await page.reload();
+ await page.locator('[data-view="assistant"]').click();
+ await expect(page.locator(".agent-user")).toContainText("Hazme un resumen de mi biblioteca");
+ await expect(page.locator(".agent-answer").last()).toContainText("Respuesta persistente de prueba");
+ await expect(page.locator("[data-agent-clear]")).toBeVisible();
+ await page.locator("[data-agent-clear]").click();
+ await expect(page.locator(".agent-user")).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>localStorage.getItem("gt-ai-conversation-v1"))).toBeNull();
+});
+
 test("el puente IA mantiene la sesión entre preguntas sin volver a navegar a about:blank", async ({ page }) => {
   const api = "https://game-tracker-api.mario-barragan-garcia.workers.dev";
   const appOrigin = "http://127.0.0.1:4173";
