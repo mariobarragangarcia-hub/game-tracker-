@@ -3356,13 +3356,14 @@ function agentBridgeSend(messages){
  });
 }
 async function agentRemoteAsk(question){
- const messages=[...agentRemoteMessages.slice(-6),{role:"user",content:question}];
- for(let turn=0;turn<3;turn++){
+ const messages=[...agentRemoteMessages.slice(-4),{role:"user",content:question}];
+ for(let turn=0;turn<2;turn++){
   const result=await agentBridgeSend(messages);
   const message=result?.message;
   if(!message)throw new Error("Respuesta IA vacía.");
   const calls=Array.isArray(message.tool_calls)?message.tool_calls:[];
   if(calls.length){
+   if(turn===1)throw new Error("La consulta necesita demasiadas operaciones internas. Prueba a dividirla en dos preguntas.");
    messages.push(message);
    for(const call of calls.slice(0,2)){
     const name=call?.function?.name;
@@ -3379,7 +3380,7 @@ async function agentRemoteAsk(question){
   }
   const answer=String(message.content||"").trim()||"No he podido generar una respuesta con esos datos.";
   agentRemoteMessages.push({role:"user",content:question},{role:"assistant",content:answer});
-  while(agentRemoteMessages.length>6)agentRemoteMessages.shift();
+  while(agentRemoteMessages.length>4)agentRemoteMessages.shift();
   return answer;
  }
  throw new Error("Se ha alcanzado el límite de consultas internas del asistente.");
