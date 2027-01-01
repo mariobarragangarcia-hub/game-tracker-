@@ -3839,6 +3839,7 @@ test("consulta precios Xbox en administración y solo los muestra en juegos dese
 
 test("las herramientas locales del agente consultan datos reales y no exponen texto personal", async ({ page }) => {
   await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
   const overview = await page.evaluate(() => window.GameTrackerAgentTools.execute("get_library_overview"));
   expect(overview.source).toBe("biblioteca_local");
   expect(overview.data.totalGames).toBeGreaterThan(0);
@@ -3859,6 +3860,7 @@ test("las herramientas locales del agente consultan datos reales y no exponen te
 
 test("las herramientas del agente validan argumentos y limitan resultados", async ({ page }) => {
   await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
   const result = await page.evaluate(() => {
     const api=window.GameTrackerAgentTools;
     const capture=fn=>{try{fn();return null;}catch(error){return error.message;}};
@@ -3877,6 +3879,7 @@ test("las herramientas del agente validan argumentos y limitan resultados", asyn
 
 test("las herramientas de lectura no alteran biblioteca, catálogos ni rankings", async ({ page }) => {
   await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
   const readState = async () => page.evaluate(async () => {
     const db=await new Promise((resolve,reject)=>{const request=indexedDB.open("gt-db");request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
     const read=(store)=>new Promise((resolve,reject)=>{const request=db.transaction(store,"readonly").objectStore(store).getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
