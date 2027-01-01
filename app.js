@@ -3332,10 +3332,6 @@ function agentBridgeMessage(event){
 window.addEventListener("message",agentBridgeMessage);
 async function agentEnsureBridge(popup){
  if(agentBridgeState.popup&&!agentBridgeState.popup.closed){if(agentBridgeState.ready)return;if(agentBridgeState.readyPromise)return agentBridgeState.readyPromise;}
- const statusResponse=await fetch(IGDB_API_URL+"/ai/status",{cache:"no-store"});
- if(!statusResponse.ok)throw new Error("No se pudo comprobar la disponibilidad de la IA.");
- const status=await statusResponse.json();
- if(!status.available){popup?.close();throw new Error("La conexión IA protegida todavía no está activada. Puedes seguir usando las consultas locales.");}
  agentBridgeState.popup=popup||window.open("about:blank","game-tracker-ai-bridge","popup,width=480,height=680");
  if(!agentBridgeState.popup)throw new Error("El navegador ha bloqueado la ventana de autenticación.");
  agentBridgeState.ready=false;
