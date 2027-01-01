@@ -3301,9 +3301,9 @@ function runGameTrackerAgentTool(name, args = {}) {
 const agentConversation=[];
 function agentAssistantView(){
  const messages=agentConversation.map(item=>'<article class="agent-message '+(item.role==="user"?"agent-user":"agent-answer")+'"><small>'+(item.role==="user"?"TÚ":"GAME TRACKER · CONSULTA LOCAL")+'</small><div>'+esc(item.text).replace(/\n/g,"<br>")+'</div>'+(item.items?.length?'<div class="agent-result-list">'+item.items.map(game=>'<button type="button" class="agent-game-result" data-agent-game="'+esc(game.id)+'"><b>'+esc(game.title)+'</b><span>'+esc(game.statusLabel||"Sin estado")+(game.rating!=null?" · ★ "+game.rating:"")+'</span></button>').join("")+'</div>':"")+'</article>').join("");
- return '<section class="agent-shell"><div class="agent-hero"><div class="agent-orb">✦</div><div><span class="agent-kicker">TU COMPAÑERO DE COLECCIÓN</span><h2>Game Tracker AI</h2><p>Consulta y analiza tu biblioteca con herramientas locales. No se envían tus datos a ningún modelo externo.</p></div></div><div class="agent-capabilities"><span>Biblioteca</span><span>Estadísticas</span><span>Rankings</span><span>Recomendaciones</span></div><div class="agent-prompts"><b>Prueba a preguntarme</b><div><button type="button" data-agent-prompt="Hazme un resumen de mi biblioteca">Resumen de mi biblioteca</button><button type="button" data-agent-prompt="¿Qué juegos tengo en curso?">Juegos en curso</button><button type="button" data-agent-prompt="¿Cuáles son mis juegos mejor valorados?">Mis mejor valorados</button><button type="button" data-agent-prompt="Recomiéndame juegos de mi colección">Recomendaciones</button><button type="button" data-agent-prompt="Dame estadísticas por género">Estadísticas por género</button></div></div><div class="agent-conversation" aria-live="polite">'+(messages||'<div class="agent-empty"><span>✦</span><b>¿Qué quieres saber de tu colección?</b><p>Empieza con una de las consultas sugeridas o escribe tu pregunta.</p></div>')+'</div><form id="agent-chat-form" class="agent-chat-form"><label class="sr-only" for="agent-chat-input">Pregunta al asistente</label><input id="agent-chat-input" maxlength="300" autocomplete="off" placeholder="Pregunta sobre tus juegos…"><button class="primary" type="submit">Consultar</button></form><p class="agent-disclaimer">Modo local de consulta · Solo lectura · Sin conexión a un modelo generativo externo</p></section>';
+ return '<section class="agent-shell"><div class="agent-hero"><div class="agent-orb">✦</div><div><span class="agent-kicker">TU COMPAÑERO DE COLECCIÓN</span><h2>Game Tracker AI</h2><p>Consulta tu colección con IA conversacional. Solo se comparten la pregunta y los resultados mínimos de las herramientas locales; si la IA segura no está disponible, se mantiene el modo local.</p></div></div><div class="agent-capabilities"><span>Biblioteca</span><span>Estadísticas</span><span>Rankings</span><span>Recomendaciones</span></div><div class="agent-prompts"><b>Prueba a preguntarme</b><div><button type="button" data-agent-prompt="Hazme un resumen de mi biblioteca">Resumen de mi biblioteca</button><button type="button" data-agent-prompt="¿Qué juegos tengo en curso?">Juegos en curso</button><button type="button" data-agent-prompt="¿Cuáles son mis juegos mejor valorados?">Mis mejor valorados</button><button type="button" data-agent-prompt="Recomiéndame juegos de mi colección">Recomendaciones</button><button type="button" data-agent-prompt="Dame estadísticas por género">Estadísticas por género</button></div></div><div class="agent-conversation" aria-live="polite">'+(messages||'<div class="agent-empty"><span>✦</span><b>¿Qué quieres saber de tu colección?</b><p>Empieza con una de las consultas sugeridas o escribe tu pregunta.</p></div>')+'</div><form id="agent-chat-form" class="agent-chat-form"><label class="sr-only" for="agent-chat-input">Pregunta al asistente</label><input id="agent-chat-input" maxlength="300" autocomplete="off" placeholder="Pregunta sobre tus juegos…"><button class="primary" type="submit">Consultar</button></form><p class="agent-disclaimer">Solo lectura · Conexión IA protegida cuando esté habilitada · Modo local disponible como alternativa</p></section>';
 }
-function agentAsk(raw){
+function agentAskLocal(raw){
  const question=String(raw||"").trim();if(!question)return;agentConversation.push({role:"user",text:question});
  const q=normalizeLibrarySearch(question);let answer="Puedo consultar tu biblioteca, fichas, estadísticas, rankings y sugerir juegos según los datos guardados. Prueba «resumen de mi biblioteca», «juegos en curso» o «estadísticas por género».";let items=[];
  try{
@@ -3316,6 +3316,89 @@ function agentAsk(raw){
  }catch(error){answer="No he podido completar la consulta: "+error.message;}
  agentConversation.push({role:"assistant",text:answer,items});render();
 }
+
+const agentRemoteMessages=[];
+const agentBridgeState={popup:null,ready:false,readyPromise:null,resolveReady:null,rejectReady:null,requests:new Map(),sequence:0};
+function agentBridgeMessage(event){
+ if(event.origin!==new URL(IGDB_API_URL).origin||event.source!==agentBridgeState.popup)return;
+ const data=event.data||{};
+ if(data.type==="gt-ai-bridge-ready"&&agentBridgeState.resolveReady){agentBridgeState.ready=true;agentBridgeState.resolveReady();agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;agentBridgeState.readyPromise=null;return;}
+ if(data.type==="gt-ai-bridge-error"&&agentBridgeState.rejectReady){agentBridgeState.rejectReady(new Error(data.message||"No se pudo autenticar el asistente."));agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;agentBridgeState.readyPromise=null;return;}
+ if(data.type==="gt-ai-bridge-response"&&agentBridgeState.requests.has(data.requestId)){
+  const pending=agentBridgeState.requests.get(data.requestId);agentBridgeState.requests.delete(data.requestId);
+  if(data.ok)pending.resolve(data.data);else pending.reject(new Error(data.data?.error||"El asistente no pudo responder."));
+ }
+}
+window.addEventListener("message",agentBridgeMessage);
+async function agentEnsureBridge(popup){
+ if(agentBridgeState.popup&&!agentBridgeState.popup.closed){if(agentBridgeState.ready)return;if(agentBridgeState.readyPromise)return agentBridgeState.readyPromise;}
+ const statusResponse=await fetch(IGDB_API_URL+"/ai/status",{cache:"no-store"});
+ if(!statusResponse.ok)throw new Error("No se pudo comprobar la disponibilidad de la IA.");
+ const status=await statusResponse.json();
+ if(!status.available){popup?.close();throw new Error("La conexión IA protegida todavía no está activada. Puedes seguir usando las consultas locales.");}
+ agentBridgeState.popup=popup||window.open("about:blank","game-tracker-ai-bridge","popup,width=480,height=680");
+ if(!agentBridgeState.popup)throw new Error("El navegador ha bloqueado la ventana de autenticación.");
+ agentBridgeState.ready=false;
+ agentBridgeState.readyPromise=new Promise((resolve,reject)=>{
+  agentBridgeState.resolveReady=resolve;agentBridgeState.rejectReady=reject;
+  setTimeout(()=>{if(agentBridgeState.rejectReady){agentBridgeState.rejectReady(new Error("Tiempo de espera agotado al autenticar el asistente."));agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;agentBridgeState.readyPromise=null;}},45000);
+ });
+ agentBridgeState.popup.location.href=IGDB_API_URL+"/ai/bridge?origin="+encodeURIComponent(window.location.origin);
+ await agentBridgeState.readyPromise;
+}
+function agentBridgeSend(messages){
+ return new Promise((resolve,reject)=>{
+  if(!agentBridgeState.popup||agentBridgeState.popup.closed||!agentBridgeState.ready){reject(new Error("La conexión segura del asistente está cerrada."));return;}
+  const requestId="gt-ai-"+(++agentBridgeState.sequence);
+  const timeout=setTimeout(()=>{agentBridgeState.requests.delete(requestId);reject(new Error("El asistente ha tardado demasiado en responder."));},45000);
+  agentBridgeState.requests.set(requestId,{resolve:value=>{clearTimeout(timeout);resolve(value);},reject:error=>{clearTimeout(timeout);reject(error);}});
+  agentBridgeState.popup.postMessage({type:"gt-ai-bridge-request",requestId,messages},new URL(IGDB_API_URL).origin);
+ });
+}
+async function agentRemoteAsk(question){
+ const messages=[...agentRemoteMessages.slice(-4),{role:"user",content:question}];
+ for(let turn=0;turn<2;turn++){
+  const result=await agentBridgeSend(messages);
+  const message=result?.message;
+  if(!message)throw new Error("Respuesta IA vacía.");
+  const calls=Array.isArray(message.tool_calls)?message.tool_calls:[];
+  if(calls.length){
+   if(turn===1)throw new Error("La consulta necesita demasiadas operaciones internas. Prueba a dividirla en dos preguntas.");
+   messages.push(message);
+   for(const call of calls.slice(0,2)){
+    const name=call?.function?.name;
+    if(!["get_library_overview","search_games","get_game_details","get_statistics","get_rankings","recommend_from_library"].includes(name))throw new Error("El asistente ha solicitado una herramienta no permitida.");
+    let args;
+    try{args=JSON.parse(call.function.arguments||"{}");}catch{throw new Error("Argumentos de herramienta no válidos.");}
+    let output;
+    try{output=window.GameTrackerAgentTools.execute(name,args);}catch(error){output={error:String(error?.message||"Consulta no válida.")};}
+    let content=JSON.stringify(output);
+    if(content.length>4800)content=JSON.stringify({truncated:true,message:"El resultado supera el tamaño permitido. Repite la consulta con un filtro o límite más concreto."});
+    messages.push({role:"tool",tool_call_id:call.id,content});
+   }
+   continue;
+  }
+  const answer=String(message.content||"").trim()||"No he podido generar una respuesta con esos datos.";
+  agentRemoteMessages.push({role:"user",content:question},{role:"assistant",content:answer});
+  while(agentRemoteMessages.length>4)agentRemoteMessages.shift();
+  return answer;
+ }
+ throw new Error("Se ha alcanzado el límite de consultas internas del asistente.");
+}
+async function agentAsk(raw){
+ const question=String(raw||"").trim();if(!question)return;
+ const popup=agentBridgeState.popup&&!agentBridgeState.popup.closed?agentBridgeState.popup:window.open("about:blank","game-tracker-ai-bridge","popup,width=480,height=680");
+ try{
+  await agentEnsureBridge(popup);
+  const answer=await agentRemoteAsk(question);
+  agentConversation.push({role:"user",text:question},{role:"assistant",text:answer});
+  render();
+ }catch(error){
+  if(popup&&!popup.closed&&(!agentBridgeState.ready||agentBridgeState.popup!==popup))popup.close();
+  agentAskLocal(question);
+ }
+}
+
 function helpCenterMarkup(){
  const base="https://github.com/mariobarragangarcia-hub/game-tracker-/blob/main/";
  const cards=[["▤","Guía de usuario","Cómo gestionar tu biblioteca, fichas, estados y valoraciones.",base+"README.md"],["▦","Catálogo de funcionalidades","Resumen de funciones disponibles y sus límites.",base+"README.md#funcionalidades"],["▶","Tutoriales","Pasos para importar, exportar, hacer copias y mantener la app.",base+"docs/PROJECT_STATUS_2027-01-01.md"],["?","Preguntas frecuentes","Almacenamiento local, instalación, copias y uso sin conexión.",base+"docs/PROJECT_STATUS_2027-01-01.md"],["✦","Documentación del agente IA","Capacidades, herramientas locales, privacidad y fases.",base+"docs/AI_AGENT_ARCHITECTURE.md"],["⌘","Información técnica","Arquitectura, integraciones, versiones, pruebas y decisiones.",base+"docs/PROJECT_STATUS_2027-01-01.md"]];

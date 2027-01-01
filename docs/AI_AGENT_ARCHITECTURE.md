@@ -238,3 +238,10 @@ La PR #165 añadió Documentación y ayuda a Administración. Las guías y tutor
 - No enviar biblioteca completa ni campos personales al modelo por defecto.
 - No habilitar llamadas remotas a un endpoint IA hasta disponer de autenticación real y controles de uso.
 - La conexión futura se sigue en [issue #166](https://github.com/mariobarragangarcia-hub/game-tracker-/issues/166).
+
+
+## Integración conversacional remota — enero de 2027
+
+El Worker incorpora el binding Workers AI y endpoints preparados para el modelo Granite 4.0 H Micro. La interfaz abre un puente de primer nivel en el origen del Worker para evitar depender de cookies de terceros en Safari. El puente solo funciona tras autenticación Cloudflare Access; el Worker comprueba la identidad contra un hash SHA-256 autorizado y aplica límites de tamaño y frecuencia.
+
+El endpoint no acepta llamadas de herramientas arbitrarias: expone únicamente seis herramientas locales de lectura, que se ejecutan en el navegador y no en Cloudflare. La biblioteca completa, notas personales, objetivos, anexos y texto libre no se envían al modelo. El endpoint permanece cerrado mientras no se complete la aplicación/política Access y los secretos de activación. En ese estado la interfaz conserva el motor local.
