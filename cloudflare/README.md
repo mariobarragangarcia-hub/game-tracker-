@@ -38,3 +38,21 @@ El Worker activo es `game-tracker-api`. **Esta PR no despliega ni modifica Cloud
 ## Seguridad y límites conocidos
 
 CORS permite la aplicación publicada en GitHub Pages y `http://localhost:8788`; esto restringe el acceso desde navegadores, pero no sustituye autenticación ni evita llamadas HTTP directas. La limitación de peticiones y cualquier autenticación adicional se mantienen como trabajo de hardening separado, no se mezclan con esta consolidación.
+
+
+## Agente IA seguro
+
+El Worker incluye un endpoint de Workers AI con el modelo `@cf/ibm-granite/granite-4.0-h-micro` y seis herramientas de lectura. El navegador ejecuta las herramientas sobre IndexedDB local y solo devuelve al modelo el resultado mínimo de cada consulta.
+
+- `GET /ai/status`: informa si la conexión protegida está activada.
+- `GET /ai/bridge`: puente de autenticación en ventana de primer nivel, protegido por Cloudflare Access.
+- `POST /ai/chat`: inferencia conversacional, exige identidad de Access y coincidencia con el hash autorizado.
+- Límite de 20 inferencias por 5 minutos por usuario y por instancia, 8 mensajes y 10.000 caracteres.
+- No se almacenan conversaciones, prompts ni resultados en el Worker.
+- Si Access no está configurado, la función IA permanece cerrada y la aplicación usa sus consultas locales.
+
+### Activación
+
+El Worker necesita el binding `AI` y los secretos `AI_ALLOWED_EMAIL_SHA256` y `AI_ACCESS_READY=true`. No deben añadirse al repositorio. Antes de activar la IA hay que crear una aplicación Cloudflare Access para `game-tracker-api.mario-barragan-garcia.workers.dev/ai/*` y una política Allow con el correo autorizado. El endpoint permanece deshabilitado hasta que se complete esta configuración.
+
+Workers AI en Free tiene una cuota diaria limitada. No se habilita facturación ni Workers Paid; al agotar la cuota, la app conserva el modo local.

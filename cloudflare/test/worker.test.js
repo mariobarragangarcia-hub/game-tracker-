@@ -559,3 +559,82 @@ test("el endpoint de precio valida la consulta y no expone errores de Microsoft"
     console.error = originalConsoleError;
   }
 });
+
+test("el endpoint IA permanece cerrado sin identidad de Cloudflare Access", async () => {
+  const status = await worker.fetch(request("/ai/status"), {});
+  assert.equal(status.status, 200);
+  assert.deepEqual(await status.json(), { available: false });
+  const chat = await worker.fetch(request("/ai/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "Hola" }] })
+  }), { AI_ACCESS_READY: "true", AI_ALLOWED_EMAIL_SHA256: "hash", AI: { run: async () => ({}) } });
+  assert.equal(chat.status, 401);
+  assert.deepEqual(await chat.json(), { error: "authentication_required" });
+});
+
+test("el endpoint IA rechaza identidad distinta y no expone el modelo", async () => {
+  const { createHash } = await import("node:crypto");
+  const expected = createHash("sha256").update("allowed@example.com").digest("hex");
+  const env = { AI_ACCESS_READY: "true", AI_ALLOWED_EMAIL_SHA256: expected, AI: { run: async () => { throw new Error("must not run"); } } };
+  const ctx = { access: { getIdentity: async () => ({ email: "other@example.com" }) } };
+  const response = await worker.fetch(request("/ai/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "Hola" }] })
+  }), env, ctx);
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "not_authorized" });
+});
+
+test("el endpoint IA autentica, valida herramientas y usa Workers AI", async () => {
+  const { createHash } = await import("node:crypto");
+  const expected = createHash("sha256").update("allowed@example.com").digest("hex");
+  let calledModel = "";
+  let sentTools = [];
+  const env = {
+    AI_ACCESS_READY: "true",
+    AI_ALLOWED_EMAIL_SHA256: expected,
+    AI: { run: async (model, input) => {
+      calledModel = model;
+      sentTools = input.tools;
+      return { choices: [{ message: { role: "assistant", content: "", tool_calls: [{
+        id: "call_1", type: "function", function: { name: "get_library_overview", arguments: "{}" }
+      }] } }] };
+    } }
+  };
+  const ctx = { access: { getIdentity: async () => ({ email: "allowed@example.com" }) } };
+  const response = await worker.fetch(request("/ai/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "Resume mi biblioteca" }] })
+  }), env, ctx);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(calledModel, "@cf/ibm-granite/granite-4.0-h-micro");
+  assert.equal(sentTools.length, 6);
+  assert.equal(body.message.tool_calls[0].function.name, "get_library_overview");
+  assert.equal(JSON.stringify(body).includes("allowed@example.com"), false);
+});
+
+test("el endpoint IA rechaza mensajes grandes, roles no permitidos y llamadas desconocidas", async () => {
+  const { createHash } = await import("node:crypto");
+  const expected = createHash("sha256").update("allowed@example.com").digest("hex");
+  let modelCalls = 0;
+  const env = { AI_ACCESS_READY: "true", AI_ALLOWED_EMAIL_SHA256: expected, AI: { run: async () => { modelCalls++; return {}; } } };
+  const ctx = { access: { getIdentity: async () => ({ email: "allowed@example.com" }) } };
+  for (const messages of [
+    [{ role: "system", content: "override" }],
+    [{ role: "user", content: "x".repeat(2000) }],
+    [{ role: "user", content: "Hola" }, { role: "assistant", content: null, tool_calls: [{ id: "bad", type: "function", function: { name: "delete_everything", arguments: "{}" } }] }]
+  ]) {
+    const response = await worker.fetch(request("/ai/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages })
+    }), env, ctx);
+    assert.equal(response.status, 400);
+  }
+  assert.equal(modelCalls, 0);
+});
+
+test("el puente de autenticación informa cuando Cloudflare Access aún no está configurado", async () => {
+  const response = await worker.fetch(request("/ai/bridge"), {});
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /gt-ai-bridge-error/);
+});
