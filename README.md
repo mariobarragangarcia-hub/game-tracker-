@@ -7,7 +7,12 @@ PWA personal para gestionar una colección de videojuegos. Se publica gratuitame
 - **[CHANGELOG.md](CHANGELOG.md):** historial cronológico de las entregas integradas, con el detalle de qué incorpora cada Pull Request y enlaces a GitHub.
 - **[REQUIREMENTS.md](REQUIREMENTS.md):** catálogo detallado de requisitos y decisiones históricas.
 - **[docs/PROJECT_STATUS_2027-01-01.md](docs/PROJECT_STATUS_2027-01-01.md):** estado consolidado vigente, entregas verificadas y tareas pendientes.
-- **[docs/AI_AGENT_ARCHITECTURE.md](docs/AI_AGENT_ARCHITECTURE.md):** auditoría técnica y especificación inicial del agente IA, todavía sin implementación.
+- **[docs/USER_GUIDE.md](docs/USER_GUIDE.md):** guía de uso de la aplicación.
+- **[docs/FEATURES.md](docs/FEATURES.md):** catálogo de funcionalidades y limitaciones.
+- **[docs/TUTORIALS.md](docs/TUTORIALS.md):** procedimientos paso a paso.
+- **[docs/FAQ.md](docs/FAQ.md):** preguntas frecuentes.
+- **[docs/AI_AGENT_ARCHITECTURE.md](docs/AI_AGENT_ARCHITECTURE.md):** arquitectura y estado del agente IA.
+- **[docs/TECHNICAL_OVERVIEW.md](docs/TECHNICAL_OVERVIEW.md):** arquitectura, almacenamiento, integraciones y seguridad.
 
 Consulta el changelog para distinguir cambios integrados en el repositorio de cambios realmente publicados en GitHub Pages o desplegados en Cloudflare.
 
@@ -26,6 +31,8 @@ Consulta el changelog para distinguir cambios integrados en el repositorio de ca
 - Importación de JSON, CSV, Excel, TXT y XML.
 - Exportación JSON, CSV, Excel y vista imprimible para PDF.
 - PWA instalable y caché de recursos para uso sin conexión.
+- Asistente Game Tracker AI con consultas locales de solo lectura; el modelo generativo externo todavía está pendiente.
+- Centro de ayuda integrado en Administración con documentación y accesos rápidos.
 
 ## Publicación
 
@@ -75,12 +82,12 @@ Playwright ejecuta pruebas funcionales con el service worker bloqueado y un conj
 
 ## Estado y pendientes
 
-La auditoría local de catálogos se ejecutó sobre 200 juegos y no detectó grupos con incidencias. Las PR #157–#160 completaron los ajustes de valoraciones en fichas compactas; la PR #160 está fusionada y publicada, con CI posterior al merge correcto.
+La auditoría local de catálogos se ejecutó sobre 200 juegos y no detectó grupos con incidencias. Las PR #157–#160 completaron los ajustes de valoraciones en fichas compactas. La PR #165 añadió la interfaz local del asistente IA y el centro de ayuda; su CI posterior al merge y despliegue de Pages terminó correctamente en el workflow [#661](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53147598576).
 
 Pendiente:
 - Sincronización segura entre dispositivos y miembros de la familia.
 - Backend compartido y control de acceso.
-- Implementación del agente IA de solo lectura (arquitectura documentada en docs/AI_AGENT_ARCHITECTURE.md).
+- Conectar un modelo generativo al agente IA, una vez resueltos autenticación, privacidad, cuota gratuita y límites (issue #166).
 - Detección de cambios IGDB y mejoras adicionales de recuperación, validación de importaciones y experiencia móvil.
 - Histórico personal Xbox (issue #102), aplazado por decisión del usuario.
 

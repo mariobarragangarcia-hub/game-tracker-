@@ -1,6 +1,6 @@
 # Agente IA de Game Tracker — arquitectura y especificación inicial
 
-**Estado:** diseño técnico inicial; sin implementación ni proveedor seleccionado.  
+**Estado:** auditoría, herramientas locales e interfaz básica implementadas y publicadas; modelo generativo y autenticación pendientes (issue #166).  
 **Fecha:** 1 de enero de 2027.  
 **Alcance de esta especificación:** primera versión conversacional, de solo lectura y basada en los datos locales de Game Tracker.
 
@@ -213,3 +213,28 @@ El usuario puede formular consultas de lectura sobre datos locales; las cifras c
 - cloudflare/test/worker.test.js: pruebas del contrato y de los endpoints actuales.
 - .github/workflows/pages.yml: pruebas frontend/Worker y despliegue Pages.
 - cloudflare/README.md: límites actuales de CORS y ausencia de autenticación general.
+
+
+## 10. Implementación completada — 1 de enero de 2027
+
+### Fase 2: herramientas locales
+
+La PR #164 implementó seis herramientas locales de solo lectura y las publicó. Se exponen mediante `window.GameTrackerAgentTools.execute(name,args)` después de que `init()` termine. Las herramientas leen el estado cargado en memoria, validan una lista cerrada de nombres y argumentos, limitan los resultados a 25 y excluyen campos personales de texto libre por defecto.
+
+Herramientas disponibles: `get_library_overview`, `search_games`, `get_game_details`, `get_statistics`, `get_rankings` y `recommend_from_library`.
+
+### Fase 3: interfaz local
+
+La PR #165 implementó la pantalla propia Game Tracker AI, el chat local con consultas deterministas y accesos contextuales desde Biblioteca, Estadísticas, Rankings y fichas. La conversación se conserva solo en memoria de la página. La UI informa que no existe modelo generativo externo.
+
+### Centro de ayuda
+
+La PR #165 añadió Documentación y ayuda a Administración. Las guías y tutoriales se mantienen como documentos Markdown del repositorio y se enlazan desde la aplicación.
+
+### Estado y límites
+
+- Implementado: interfaz, accesos contextuales, consultas locales y presentación de resultados.
+- No implementado: modelo generativo externo, ciclo de tool calling con proveedor, autenticación de IA, memoria persistente, escritura de datos.
+- No enviar biblioteca completa ni campos personales al modelo por defecto.
+- No habilitar llamadas remotas a un endpoint IA hasta disponer de autenticación real y controles de uso.
+- La conexión futura se sigue en [issue #166](https://github.com/mariobarragangarcia-hub/game-tracker-/issues/166).
