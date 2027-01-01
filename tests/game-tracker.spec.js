@@ -3952,3 +3952,32 @@ test("el asistente vuelve a las consultas locales cuando Workers AI no está act
   await expect(page.locator(".agent-answer")).toContainText("Tu biblioteca contiene");
   await expect(page.locator(".agent-disclaimer")).toContainText("Modo local disponible como alternativa");
 });
+
+
+test("el puente IA mantiene la sesión entre preguntas sin volver a navegar a about:blank", async ({ page }) => {
+  const api = "https://game-tracker-api.mario-barragan-garcia.workers.dev";
+  const appOrigin = "https://mariobarragangarcia-hub.github.io";
+  await page.context().route(api + "/ai/status", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    headers: { "Access-Control-Allow-Origin": appOrigin },
+    body: JSON.stringify({ available: true })
+  }));
+  await page.context().route(api + "/ai/bridge", route => route.fulfill({
+    status: 200, contentType: "text/html",
+    body: `<!doctype html><script>
+      const appOrigin = ${JSON.stringify(appOrigin)};
+      window.opener.postMessage({type:"gt-ai-bridge-ready"},appOrigin);
+      window.addEventListener("message", event => {
+        if(event.origin!==appOrigin || event.data?.type!=="gt-ai-bridge-request") return;
+        window.opener.postMessage({type:"gt-ai-bridge-response",requestId:event.data.requestId,ok:true,data:{message:{role:"assistant",content:"Respuesta IA de prueba"}}},appOrigin);
+      });
+    </script>`
+  }));
+  await page.goto("/");
+  await page.locator('[data-view="assistant"]').click();
+  await page.locator('[data-agent-prompt="Hazme un resumen de mi biblioteca"]').click();
+  await expect(page.locator(".agent-answer")).toContainText("Respuesta IA de prueba");
+  await page.locator('[data-agent-prompt="Recomiéndame juegos de mi colección"]').click();
+  await expect(page.locator(".agent-answer")).toHaveCount(2);
+  await expect(page.locator(".agent-answer").last()).toContainText("Respuesta IA de prueba");
+});
