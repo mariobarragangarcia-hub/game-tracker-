@@ -31,7 +31,7 @@ Consulta el changelog para distinguir cambios integrados en el repositorio de ca
 - Importación de JSON, CSV, Excel, TXT y XML.
 - Exportación JSON, CSV, Excel y vista imprimible para PDF.
 - PWA instalable y caché de recursos para uso sin conexión.
-- Asistente Game Tracker AI con consultas locales de solo lectura; el modelo generativo externo todavía está pendiente.
+- Asistente Game Tracker AI con seis herramientas locales de solo lectura y soporte para Workers AI; el modo generativo remoto está desplegado pero permanece desactivado hasta habilitar Cloudflare Access.
 - Centro de ayuda integrado en Administración con documentación y accesos rápidos.
 
 ## Publicación

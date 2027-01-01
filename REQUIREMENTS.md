@@ -2,7 +2,7 @@
 
 > Documento maestro del proyecto. Sirve para consultar qué debe hacer la aplicación, qué está implementado, qué se ha verificado y qué queda pendiente.
 >
-> **Última revisión:** 01-01-2027 (PR #157–#160 fusionadas; PR #160 desplegada y validada visualmente por el usuario)  
+> **Última revisión:** 01-01-2027 (PR #168 fusionada; interfaz, backend Workers AI y documentación actualizados)  
 > **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)
 
 ## Estado vigente — 01-01-2027
@@ -18,9 +18,9 @@
 
 ### Estado de proyecto y siguientes bloques
 
-- No hay Pull Requests abiertas en el repositorio al cierre de esta revisión.
+- La PR #168 está fusionada y desplegada. La activación remota del agente IA continúa en la issue #166, bloqueada por la necesidad de habilitar Zero Trust / Access en la cuenta.
 - La auditoría local de catálogos continúa cerrada: 200 juegos analizados y 0 grupos con incidencias en plataformas, desarrolladoras, compañías y distribuidoras.
-- El siguiente trabajo recomendado es mantener la documentación y diseñar el agente IA en modo inicial de solo lectura.
+- El agente IA ya tiene herramientas locales, interfaz y backend Workers AI desplegados; el siguiente paso es habilitar Cloudflare Zero Trust / Access y crear la política de acceso para activar la inferencia remota. Issue #166.
 - La sincronización multidispositivo/familiar requiere un diseño separado de autenticación, permisos, persistencia compartida, modo offline y resolución de conflictos; todavía no está implementada.
 - El histórico personal Xbox (issue #102) continúa aplazado por decisión del usuario.
 - Se mantiene el objetivo de coste cero y no se activarán servicios de pago sin autorización específica.
@@ -668,3 +668,12 @@ La comprobación automática del navegador solo puede ejecutarse cuando Game Tra
 | AI-008 | Mantener la aplicación operativa sin IA | REQUISITO | El resto de Game Tracker debe seguir funcionando offline o cuando el proveedor no esté disponible. |
 
 **Decisiones:** IndexedDB/localStorage siguen siendo la fuente de verdad; las herramientas de lectura se ejecutarán en el navegador; el Worker será un adaptador de proveedor y no accederá directamente a la biblioteca local. No se selecciona proveedor hasta verificar API, cuotas, privacidad y control de acceso.
+
+
+## Agente IA — actualización 01-01-2027 (PR #168)
+
+- Se integró la interfaz, el puente first-party y el backend Workers AI con el modelo Granite 4.0 H Micro.
+- Las seis herramientas disponibles son de solo lectura y se ejecutan en el navegador sobre la biblioteca local.
+- El Worker verifica la identidad Cloudflare Access y el hash de correo autorizado. El secreto de activación `AI_ACCESS_READY` no está configurado porque Zero Trust / Access aún no está habilitado.
+- El modelo remoto permanece desactivado; la app usa el motor local hasta completar la activación. No hay persistencia de conversación ni modificación de la biblioteca.
+- Sin plan de pago ni método de pago activado. La cuota gratuita de Workers AI es el límite previsto.

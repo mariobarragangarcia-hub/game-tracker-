@@ -3,7 +3,7 @@
 **Fecha de corte:** 1 de enero de 2027  
 **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)  
 **Rama principal revisada:** `main`  
-**Última entrega funcional revisada:** PR #165 (merge `1514624f99a04d8c19288e3907896ceab73167f4`)  
+**Última entrega funcional revisada:** PR #168 (merge `5cc72b60ce00beba66d4df4d973d08e05b9722f2`)  
 **Aplicación:** https://mariobarragangarcia-hub.github.io/game-tracker-/  
 **Cloudflare Worker:** https://game-tracker-api.mario-barragan-garcia.workers.dev
 
@@ -11,7 +11,7 @@
 
 ## 1. Resumen ejecutivo
 
-Game Tracker está publicado y funcional. El usuario confirmó el 1-1-2027 que el ajuste final de las valoraciones en fichas compactas se visualiza correctamente. La PR #160 fue validada por el usuario. La PR #165 añadió la interfaz del asistente local y el centro de ayuda; CI post-merge y despliegue terminaron correctamente en el workflow [#661](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53147598576).
+Game Tracker está publicado y funcional. El usuario confirmó el 1-1-2027 que el ajuste final de las valoraciones en fichas compactas se visualiza correctamente. La PR #160 fue validada por el usuario. La PR #165 añadió la interfaz del asistente local y el centro de ayuda. La PR #168 añadió el backend seguro de Workers AI y se publicó en Pages; el Worker se desplegó por separado. CI post-merge: [Pages #668](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53156869529) y [Worker #667](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53156869456).
 
 | Área | Estado actual |
 |---|---|
@@ -26,10 +26,10 @@ Game Tracker está publicado y funcional. El usuario confirmó el 1-1-2027 que e
 | Sincronización entre dispositivos/familia | Pendiente de arquitectura e implementación |
 | Copias remotas en nube | No implementadas; bloqueadas por decisión de evitar servicios con riesgo de coste |
 | Histórico personal Xbox | Aplazado por decisión del usuario; issue #102 |
-| Agente de IA integrado | Herramientas locales de solo lectura e interfaz conversacional básica publicadas; proveedor generativo y autenticación pendientes (issue #166) |
+| Agente de IA integrado | Seis herramientas locales, interfaz y endpoints Workers AI desplegados. El modelo remoto permanece desactivado hasta habilitar Cloudflare Access (issue #166); modo local disponible. |
 | Auditoría local de catálogos y referencias | Validada: 200 juegos analizados y 0 grupos con incidencias; no se modificaron datos |
 
-La PR #165 está fusionada y desplegada. La issue #102 del histórico personal Xbox continúa abierta y aplazada. La issue #166 registra la integración futura de Workers AI y Cloudflare Access.
+La PR #168 está fusionada y desplegada. La issue #102 del histórico personal Xbox continúa abierta y aplazada. La issue #166 sigue el último paso de activación de Cloudflare Access; el Worker está fail-closed mientras no exista la aplicación/política.
 
 ## 2. Arquitectura actual
 
@@ -38,7 +38,7 @@ La PR #165 está fusionada y desplegada. La issue #102 del histórico personal X
 - **PWA:** instalable; Service Worker y caché de recursos para uso offline.
 - **Persistencia principal:** IndexedDB en cada navegador/dispositivo.
 - **Respaldo local:** localStorage como mecanismo de recuperación ante determinados fallos de IndexedDB.
-- **Servicios externos:** IGDB y consultas Xbox a través de un único Cloudflare Worker.
+- **Servicios externos:** IGDB y consultas Xbox a través de un único Cloudflare Worker; el mismo Worker dispone del binding Workers AI para el agente, aún desactivado por falta de Access.
 - **Pruebas:** Playwright en GitHub Actions; pruebas del Worker y validación JavaScript.
 - **Credenciales IGDB:** secretos `TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET` configurados como secretos del Worker; sus valores no se leen ni se exponen.
 - **Coste:** objetivo de 0 €. No activar servicios de pago ni añadir métodos de pago sin autorización específica.
@@ -46,6 +46,17 @@ La PR #165 está fusionada y desplegada. La issue #102 del histórico personal X
 ### Límite estructural importante
 
 La biblioteca es local a cada navegador. La app publicada no implica que iPhone y Mac compartan automáticamente los mismos datos. Tampoco hay todavía cuentas, usuarios familiares, permisos compartidos ni sincronización de cambios.
+
+## 2.1 Agente IA — estado de integración
+
+- Interfaz propia y accesos contextuales desde Biblioteca, Estadísticas, Rankings y fichas.
+- Seis herramientas de solo lectura ejecutadas en el navegador sobre los datos locales; el Worker nunca consulta IndexedDB.
+- Modelo configurado: `@cf/ibm-granite/granite-4.0-h-micro`, con function calling.
+- Puente first-party en ventana emergente para no depender de cookies de terceros en Safari.
+- Worker desplegado con binding `AI`; secreto `AI_ALLOWED_EMAIL_SHA256` creado sin almacenar el correo en el código. Los secretos IGDB existentes se conservaron.
+- El endpoint exige `ctx.access`, identidad permitida y `AI_ACCESS_READY=true`. Este último secreto no se ha creado porque Zero Trust / Access todavía no está habilitado en la cuenta. Por tanto, `/ai/status` debe permanecer `available: false` y las consultas siguen en modo local.
+- No se almacenan conversaciones, no se envía la biblioteca completa y no se transmiten notas personales, objetivos, anexos ni texto libre por defecto.
+- No se ha habilitado facturación ni Workers Paid. La cuota gratuita se mantiene como límite operativo; si se agota, se conserva el modo local.
 
 ## 3. Funcionalidades implementadas y publicadas
 
