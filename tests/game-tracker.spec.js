@@ -3919,3 +3919,20 @@ test("Administración incluye el centro de documentación y accesos rápidos", a
   await expect(page.locator(".help-card")).toHaveCount(6);
   await expect(page.locator('.help-shortcuts [data-view="assistant"]')).toBeVisible();
 });
+
+
+test("Biblioteca, estadísticas, rankings y fichas ofrecen acceso contextual al asistente", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("[data-view=library]").click();
+  await expect(page.locator(".agent-context-shortcut")).toBeVisible();
+  await page.locator("[data-view=statistics]").click();
+  await expect(page.locator(".agent-context-shortcut")).toBeVisible();
+  await page.locator("[data-view=rankings]").click();
+  await expect(page.locator(".agent-context-shortcut")).toBeVisible();
+  await page.locator("[data-view=library]").click();
+  await page.locator("[data-game-card]").first().click();
+  await expect(page.locator(".detail-agent-shortcut")).toBeVisible();
+  await page.locator(".detail-agent-shortcut").click();
+  await expect(page.locator(".agent-answer")).toBeVisible();
+  await expect(page.locator(".agent-hero h2")).toHaveText("Game Tracker AI");
+});
