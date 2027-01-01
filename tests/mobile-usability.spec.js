@@ -3,7 +3,7 @@ const { test, expect } = require("@playwright/test");
 test("la navegación inferior móvil mantiene objetivos táctiles y no desborda la pantalla", async ({ page }) => {
   await page.goto("/");
   const nav = page.locator(".sidebar nav button[data-view]");
-  await expect(nav).toHaveCount(5);
+  await expect(nav).toHaveCount(6);
   for (const button of await nav.all()) {
     const box = await button.boundingBox();
     expect(box).not.toBeNull();

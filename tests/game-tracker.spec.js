@@ -2053,11 +2053,11 @@ test("estadísticas agrupa nombres con diferencias de mayúsculas y espacios y p
   await expect(page.locator("#app-notice")).toContainText("Biblioteca filtrada");
 });
 
-test("Administración muestra siete secciones ordenadas, contraídas y con navegación de vuelta", async ({ page }) => {
+test("Administración muestra ocho secciones ordenadas, contraídas y con navegación de vuelta", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const menu = page.locator("[data-admin-menu-open]");
-  await expect(menu).toHaveCount(7);
+  await expect(menu).toHaveCount(8);
   const labels = await menu.allTextContents();
   expect(labels[0]).toContain("Configuración de aplicación");
   expect(labels[1]).toContain("Administración de datos");
@@ -2066,13 +2066,14 @@ test("Administración muestra siete secciones ordenadas, contraídas y con naveg
   expect(labels[4]).toContain("Servicios e integraciones");
   expect(labels[5]).toContain("Copias de seguridad");
   expect(labels[6]).toContain("Mantenimiento");
+  expect(labels[7]).toContain("Documentación y ayuda");
   await expect(page.locator("[data-admin-menu-content]")).toHaveCount(0);
   await openAdminSection(page,"data");
   await expect(page.locator('[data-catalog-section="statuses"]')).toBeVisible();
   await expect(page.locator('[data-catalog-section="statuses"]')).not.toHaveAttribute("open","");
   await expect(page.locator("#backup-manager-panel")).toHaveCount(0);
   await page.locator("[data-admin-menu-back]").click();
-  await expect(page.locator("[data-admin-menu-open]")).toHaveCount(7);
+  await expect(page.locator("[data-admin-menu-open]")).toHaveCount(8);
   await openAdminSection(page,"backups");
   await expect(page.locator("#backup-manager-panel")).toBeVisible();
   await page.locator("[data-admin-menu-back]").click();
@@ -3916,5 +3917,5 @@ test("Administración incluye el centro de documentación y accesos rápidos", a
   await page.locator('[data-admin-menu-open="help"]').click();
   await expect(page.locator(".help-intro h2")).toHaveText("Documentación de Game Tracker");
   await expect(page.locator(".help-card")).toHaveCount(6);
-  await expect(page.locator('[data-view="assistant"]')).toBeVisible();
+  await expect(page.locator('.help-shortcuts [data-view="assistant"]')).toBeVisible();
 });
