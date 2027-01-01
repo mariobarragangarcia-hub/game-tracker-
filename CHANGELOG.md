@@ -2,9 +2,9 @@
 
 Este documento registra las entregas integradas en el repositorio. Cada entrada enlaza a su Pull Request (PR) original y resume qué se incorporó.
 
-> **Fecha de corte:** 31-12-2026  
+> **Fecha de corte:** 01-01-2027  
 > **Rama de referencia:** `main`  
-> **Última entrega de frontend comprobada:** PR #154, publicada mediante GitHub Pages en la ejecución [#636](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53023431049).
+> **Última entrega de frontend comprobada:** PR #160, publicada mediante GitHub Pages en la ejecución posterior al merge [#650](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53058725944).
 
 ## Cómo interpretar el historial
 
@@ -15,6 +15,16 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 - Las PR cerradas sin fusionar no forman parte de las entregas integradas.
 
 ## Entregas integradas
+
+### 1 de enero de 2027
+
+| PR | Entrega | Qué se incorporó |
+|---|---|---|
+| [#160](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/160) | Apilar valoraciones externas en fichas compactas | Crítica e IGDB se muestran una debajo de otra, discretas y alineadas a la derecha de la valoración personal. CI previo y posterior al merge correctos; GitHub Pages desplegado en [workflow #650](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53058725944). El usuario confirmó que el resultado visual es el esperado. |
+| [#159](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/159) | Alinear valoraciones externas con la personal | Traslada Crítica e IGDB a la línea de valoración personal, a su derecha. Fue una iteración intermedia sustituida visualmente por #160. |
+| [#158](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/158) | Compactar valoraciones externas | Retira la nota personal de las fichas pequeñas y mueve Crítica e IGDB a una columna compacta; los datos personales se conservan. Iteración intermedia de diseño, refinada por #159 y #160. |
+| [#157](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/157) | Mostrar valoraciones en fichas pequeñas | Primera incorporación de valoraciones personales, Crítica e IGDB a las tarjetas compactas. La presentación de la nota personal se retiró posteriormente en #158; no se borraron datos. |
+
 
 ### 29 de diciembre de 2026
 

@@ -2,8 +2,28 @@
 
 > Documento maestro del proyecto. Sirve para consultar qué debe hacer la aplicación, qué está implementado, qué se ha verificado y qué queda pendiente.
 >
-> **Última revisión:** 31-12-2026 (cierre de PR #154 y validación funcional del usuario)  
+> **Última revisión:** 01-01-2027 (PR #157–#160 fusionadas; PR #160 desplegada y validada visualmente por el usuario)  
 > **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)
+
+## Estado vigente — 01-01-2027
+
+### Última entrega de interfaz: PR #157–#160
+
+- Las fichas compactas muestran la valoración personal y, cuando existen, las valoraciones de Crítica e IGDB.
+- La valoración personal permanece a la izquierda; Crítica e IGDB aparecen apiladas verticalmente a la derecha, en tamaño reducido y con presentación discreta.
+- La nota personal no se muestra en las fichas compactas; sus datos permanecen almacenados y disponibles en las vistas correspondientes.
+- La PR #160 está fusionada en `main`. El workflow posterior al merge [#650](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53058725944) terminó correctamente: pruebas Playwright seleccionadas, pruebas del Worker IGDB, validación JavaScript y despliegue de GitHub Pages.
+- El usuario confirmó que la disposición final se visualiza correctamente.
+- Estas PR no modificaron registros reales de la biblioteca ni el Worker de Cloudflare.
+
+### Estado de proyecto y siguientes bloques
+
+- No hay Pull Requests abiertas en el repositorio al cierre de esta revisión.
+- La auditoría local de catálogos continúa cerrada: 200 juegos analizados y 0 grupos con incidencias en plataformas, desarrolladoras, compañías y distribuidoras.
+- El siguiente trabajo recomendado es mantener la documentación y diseñar el agente IA en modo inicial de solo lectura.
+- La sincronización multidispositivo/familiar requiere un diseño separado de autenticación, permisos, persistencia compartida, modo offline y resolución de conflictos; todavía no está implementada.
+- El histórico personal Xbox (issue #102) continúa aplazado por decisión del usuario.
+- Se mantiene el objetivo de coste cero y no se activarán servicios de pago sin autorización específica.
 
 ## Cómo leer este documento
 

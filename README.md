@@ -6,7 +6,7 @@ PWA personal para gestionar una colección de videojuegos. Se publica gratuitame
 
 - **[CHANGELOG.md](CHANGELOG.md):** historial cronológico de las entregas integradas, con el detalle de qué incorpora cada Pull Request y enlaces a GitHub.
 - **[REQUIREMENTS.md](REQUIREMENTS.md):** catálogo detallado de requisitos y decisiones históricas.
-- **[docs/PROJECT_STATUS_2026-12-31.md](docs/PROJECT_STATUS_2026-12-31.md):** estado consolidado vigente, entregas verificadas y tareas pendientes.
+- **[docs/PROJECT_STATUS_2027-01-01.md](docs/PROJECT_STATUS_2027-01-01.md):** estado consolidado vigente, entregas verificadas y tareas pendientes.
 
 Consulta el changelog para distinguir cambios integrados en el repositorio de cambios realmente publicados en GitHub Pages o desplegados en Cloudflare.
 
@@ -74,13 +74,13 @@ Playwright ejecuta pruebas funcionales con el service worker bloqueado y un conj
 
 ## Estado y pendientes
 
-La auditoría local de catálogos se ejecutó sobre 200 juegos y no detectó grupos con incidencias. El usuario validó en producción la limpieza de caché y la auditoría.
+La auditoría local de catálogos se ejecutó sobre 200 juegos y no detectó grupos con incidencias. Las PR #157–#160 completaron los ajustes de valoraciones en fichas compactas; la PR #160 está fusionada y publicada, con CI posterior al merge correcto.
 
 Pendiente:
 - Sincronización segura entre dispositivos y miembros de la familia.
 - Backend compartido y control de acceso.
 - Agente de IA integrado, inicialmente de solo lectura.
-- Mejoras adicionales de recuperación, validación de importaciones y experiencia móvil.
+- Detección de cambios IGDB y mejoras adicionales de recuperación, validación de importaciones y experiencia móvil.
 - Histórico personal Xbox (issue #102), aplazado por decisión del usuario.
 
-Consulta [docs/PROJECT_STATUS_2026-12-31.md](docs/PROJECT_STATUS_2026-12-31.md) para el estado, pruebas y decisiones vigentes.
+Consulta [docs/PROJECT_STATUS_2027-01-01.md](docs/PROJECT_STATUS_2027-01-01.md) para el estado, pruebas y decisiones vigentes.
