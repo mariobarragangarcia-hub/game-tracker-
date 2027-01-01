@@ -3936,3 +3936,18 @@ test("Biblioteca, estadísticas, rankings y fichas ofrecen acceso contextual al 
   await expect(page.locator(".agent-answer")).toBeVisible();
   await expect(page.locator(".agent-hero h2")).toHaveText("Game Tracker AI");
 });
+
+
+test("el asistente vuelve a las consultas locales cuando Workers AI no está activado", async ({ page }) => {
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/ai/status", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    headers: { "Access-Control-Allow-Origin": "https://mariobarragangarcia-hub.github.io" },
+    body: JSON.stringify({ available: false })
+  }));
+  await page.goto("/");
+  await page.locator('[data-view="assistant"]').click();
+  await page.locator('[data-agent-prompt="Hazme un resumen de mi biblioteca"]').click();
+  await expect(page.locator(".agent-answer")).toContainText("Tu biblioteca contiene");
+  await expect(page.locator(".agent-disclaimer")).toContainText("Modo local disponible como alternativa");
+});
