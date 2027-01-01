@@ -4,7 +4,7 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 
 > **Fecha de corte:** 01-01-2027  
 > **Rama de referencia:** `main`  
-> **Última entrega de frontend comprobada:** PR #160, publicada mediante GitHub Pages en la ejecución posterior al merge [#650](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53058725944).
+> **Última entrega de frontend comprobada:** PR #165, publicada mediante GitHub Pages en el workflow posterior al merge [#661](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53147598576).
 
 ## Cómo interpretar el historial
 
@@ -16,11 +16,18 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 
 ## Trabajo documentado — 1 de enero de 2027
 
-- **Agente IA — auditoría y arquitectura inicial:** se revisó el frontend, almacenamiento local, estadísticas, rankings, Worker y CI. Se documentó una arquitectura de solo lectura, herramientas locales acotadas, minimización de datos y requisitos de autenticación, privacidad y coste. No se modificó código de la aplicación, Worker ni datos personales; no se seleccionó proveedor ni se habilitaron llamadas de IA. Véase [docs/AI_AGENT_ARCHITECTURE.md](docs/AI_AGENT_ARCHITECTURE.md).
+- **Agente IA — auditoría y arquitectura inicial:** PR #162 documentó el diseño de solo lectura, minimización de datos, autenticación, privacidad y coste.
+- **Herramientas locales:** PR #164 implementó seis herramientas locales de lectura sin proveedor remoto.
+- **Interfaz y ayuda:** PR #165 publicó la pantalla del asistente local y el centro de ayuda. La conexión de un modelo generativo y la autenticación real quedan pendientes en [issue #166](https://github.com/mariobarragangarcia-hub/game-tracker-/issues/166). Véase [docs/AI_AGENT_ARCHITECTURE.md](docs/AI_AGENT_ARCHITECTURE.md).
 
 ## Entregas integradas
 
 ### 1 de enero de 2027
+
+| PR | Entrega | Qué se incorporó |
+|---|---|---|
+| [#165](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/165) | Interfaz local del asistente IA y centro de ayuda | Añade pantalla Game Tracker AI, consultas locales deterministas de solo lectura, accesos contextuales desde Biblioteca/Estadísticas/Rankings/fichas y sección Documentación y ayuda en Administración. CI y despliegue Pages posteriores al merge correctos en [workflow #661](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53147598576). No conecta todavía un modelo generativo. |
+| [#164](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/164) | Herramientas locales de lectura para el agente IA | Añade seis herramientas locales acotadas para resumen, búsqueda, fichas, estadísticas, rankings y recomendaciones. No realiza llamadas remotas ni modifica datos. CI y despliegue posteriores al merge correctos en [workflow #660](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53132977285). |
 
 | PR | Entrega | Qué se incorporó |
 |---|---|---|
