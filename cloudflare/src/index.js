@@ -774,9 +774,17 @@ async function handleAIChat(request, env, ctx, origin) {
     const message = result?.choices?.[0]?.message;
     if (!message || (typeof message.content !== "string" && !Array.isArray(message.tool_calls))) return json({ error: "invalid_ai_response" }, 502, origin);
     const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls.slice(0, 2).filter(call =>
-      call?.type === "function" && AI_ALLOWED_TOOLS.has(call?.function?.name) &&
+      call?.type === "function" && typeof call?.id === "string" && call.id.length <= 200 &&
+      AI_ALLOWED_TOOLS.has(call?.function?.name) &&
       typeof call?.function?.arguments === "string" && call.function.arguments.length <= 1200
-    ) : [];
+    ).map(call => ({
+      // Provider call IDs are opaque and may contain characters rejected by our
+      // request validator. Replace them with a safe ID that is echoed unchanged
+      // by the browser in the matching tool response.
+      id: "gt_" + crypto.randomUUID(),
+      type: "function",
+      function: { name: call.function.name, arguments: call.function.arguments }
+    })) : [];
     return json({ message: { role: "assistant", content: typeof message.content === "string" ? message.content.slice(0, 4000) : "", ...(toolCalls.length ? { tool_calls: toolCalls } : {}) } }, 200, origin);
   } catch {
     console.error("Workers AI inference failed");
