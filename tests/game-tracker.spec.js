@@ -3902,6 +3902,7 @@ test("las herramientas de lectura no alteran biblioteca, catálogos ni rankings"
 
 
 test("el asistente local responde consultas de biblioteca desde su pantalla propia", async ({ page }) => {
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/ai/status", route => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "https://mariobarragangarcia-hub.github.io" }, body: JSON.stringify({ available: false }) }));
   await page.goto("/");
   await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
   await page.locator('[data-view="assistant"]').click();
