@@ -7,6 +7,7 @@ PWA personal para gestionar una colección de videojuegos. Se publica gratuitame
 - **[CHANGELOG.md](CHANGELOG.md):** historial cronológico de las entregas integradas, con el detalle de qué incorpora cada Pull Request y enlaces a GitHub.
 - **[REQUIREMENTS.md](REQUIREMENTS.md):** catálogo detallado de requisitos y decisiones históricas.
 - **[docs/PROJECT_STATUS_2027-01-01.md](docs/PROJECT_STATUS_2027-01-01.md):** estado consolidado vigente, entregas verificadas y tareas pendientes.
+- **[docs/AI_AGENT_ARCHITECTURE.md](docs/AI_AGENT_ARCHITECTURE.md):** auditoría técnica y especificación inicial del agente IA, todavía sin implementación.
 
 Consulta el changelog para distinguir cambios integrados en el repositorio de cambios realmente publicados en GitHub Pages o desplegados en Cloudflare.
 
@@ -79,7 +80,7 @@ La auditoría local de catálogos se ejecutó sobre 200 juegos y no detectó gru
 Pendiente:
 - Sincronización segura entre dispositivos y miembros de la familia.
 - Backend compartido y control de acceso.
-- Agente de IA integrado, inicialmente de solo lectura.
+- Implementación del agente IA de solo lectura (arquitectura documentada en docs/AI_AGENT_ARCHITECTURE.md).
 - Detección de cambios IGDB y mejoras adicionales de recuperación, validación de importaciones y experiencia móvil.
 - Histórico personal Xbox (issue #102), aplazado por decisión del usuario.
 
