@@ -648,3 +648,23 @@ Se divide la antigua tarea genérica «Integración Xbox» en dos funcionalidade
 | BAK-007 | Historial de intentos descartados por no haber cambios | PENDIENTE | No deben contabilizarse como copias válidas. |
 
 La comprobación automática del navegador solo puede ejecutarse cuando Game Tracker está abierto o vuelve a primer plano; los navegadores móviles pueden suspender temporizadores y no garantizan escrituras silenciosas en segundo plano.
+
+
+---
+
+## Agente IA de Game Tracker — diseño inicial (01-01-2027)
+
+**Estado:** arquitectura y auditoría documentadas; implementación pendiente. Véase [docs/AI_AGENT_ARCHITECTURE.md](docs/AI_AGENT_ARCHITECTURE.md).
+
+| ID | Requisito | Estado | Criterio |
+|---|---|---|---|
+| AI-001 | Consultar la biblioteca mediante lenguaje natural | DISEÑO DOCUMENTADO | Primera versión de solo lectura; datos consultados desde el estado local cargado por Game Tracker. |
+| AI-002 | Consultar estadísticas y rankings existentes | DISEÑO DOCUMENTADO | Reutilizar reglas de dominio y catálogos actuales; no duplicar cálculos ni inventar datos. |
+| AI-003 | Minimizar los datos enviados al modelo | DISEÑO DOCUMENTADO | No enviar la biblioteca completa ni notas, anexos u otros textos personales por defecto. |
+| AI-004 | Proteger la clave del proveedor | PENDIENTE | Solo secreto del Worker; nunca frontend, repositorio, almacenamiento local o URL. |
+| AI-005 | Autenticar y limitar el endpoint de IA | BLOQUEO PREVIO | CORS no es autenticación; no habilitar endpoint público sin control de acceso y límites de uso reales. |
+| AI-006 | Mantener coste cero | REQUISITO | Evaluar cuotas gratuitas, privacidad y riesgo de cargos; no activar servicios de pago sin permiso. |
+| AI-007 | Evitar cambios automáticos en la biblioteca | REQUISITO INICIAL | Sin herramientas de escritura; futuras modificaciones requerirán vista previa y confirmación. |
+| AI-008 | Mantener la aplicación operativa sin IA | REQUISITO | El resto de Game Tracker debe seguir funcionando offline o cuando el proveedor no esté disponible. |
+
+**Decisiones:** IndexedDB/localStorage siguen siendo la fuente de verdad; las herramientas de lectura se ejecutarán en el navegador; el Worker será un adaptador de proveedor y no accederá directamente a la biblioteca local. No se selecciona proveedor hasta verificar API, cuotas, privacidad y control de acceso.
