@@ -3835,3 +3835,66 @@ test("consulta precios Xbox en administración y solo los muestra en juegos dese
   await page.locator('[data-detail-tab="xbox"]').click();
   await expect(page.locator(".detail-xbox-price")).toHaveCount(0);
 });
+
+
+test("las herramientas locales del agente consultan datos reales y no exponen texto personal", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
+  const overview = await page.evaluate(() => window.GameTrackerAgentTools.execute("get_library_overview"));
+  expect(overview.source).toBe("biblioteca_local");
+  expect(overview.data.totalGames).toBeGreaterThan(0);
+  expect(overview.data.byStatus.reduce((sum,item)=>sum+item.count,0)).toBe(overview.data.totalGames);
+
+  const search = await page.evaluate(() => window.GameTrackerAgentTools.execute("search_games",{query:"Hollow",limit:5}));
+  expect(search.data.totalMatches).toBeGreaterThan(0);
+  expect(search.data.items[0].title).toContain("Hollow Knight");
+  expect(JSON.stringify(search)).not.toContain("Uno de tus grandes favoritos");
+
+  const id = search.data.items[0].id;
+  const details = await page.evaluate(id => window.GameTrackerAgentTools.execute("get_game_details",{id}),id);
+  expect(details.data.title).toBe("Hollow Knight");
+  expect(details.data).not.toHaveProperty("notes");
+  expect(details.data).not.toHaveProperty("objectives");
+  expect(details.data).not.toHaveProperty("noteEntries");
+});
+
+test("las herramientas del agente validan argumentos y limitan resultados", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
+  const result = await page.evaluate(() => {
+    const api=window.GameTrackerAgentTools;
+    const capture=fn=>{try{fn();return null;}catch(error){return error.message;}};
+    return {
+      unknown:capture(()=>api.execute("delete_game",{})),
+      extra:capture(()=>api.execute("get_library_overview",{includeNotes:true})),
+      oversized:capture(()=>api.execute("search_games",{limit:1000})),
+      fields:capture(()=>api.execute("get_game_details",{id:"hollow-knight",fields:["notes"]}))
+    };
+  });
+  expect(result.unknown).toContain("desconocida");
+  expect(result.extra).toContain("no permitido");
+  expect(result.oversized).toContain("entre 1 y 25");
+  expect(result.fields).toContain("campos no permitidos");
+});
+
+test("las herramientas de lectura no alteran biblioteca, catálogos ni rankings", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
+  const readState = async () => page.evaluate(async () => {
+    const db=await new Promise((resolve,reject)=>{const request=indexedDB.open("gt-db");request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+    const read=(store)=>new Promise((resolve,reject)=>{const request=db.transaction(store,"readonly").objectStore(store).getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+    const value={games:await read("games"),settings:await read("settings"),localStorage:Object.keys(localStorage).sort().map(key=>[key,localStorage.getItem(key)])};
+    db.close();return value;
+  });
+  const before=await readState();
+  await page.evaluate(() => {
+    const api=window.GameTrackerAgentTools;
+    api.execute("get_library_overview");
+    api.execute("search_games",{query:"a",limit:20});
+    api.execute("get_statistics",{type:"genre"});
+    api.execute("get_rankings",{limit:5});
+    api.execute("recommend_from_library",{genre:"Metroidvania",limit:5});
+  });
+  const after=await readState();
+  expect(after).toEqual(before);
+});

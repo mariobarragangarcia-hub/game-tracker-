@@ -3135,5 +3135,162 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-init().then(()=>{startBackupScheduler();refreshBackupPanel();});
+
+const AGENT_TOOL_LIMIT = 25;
+const AGENT_DETAIL_FIELDS = Object.freeze([
+  "title","status","genres","platform","platforms","company","companies",
+  "developer","publisher","difficulty","hours","progress","rating",
+  "igdbRating","aggregatedRating","igdbRatingCount","aggregatedRatingCount",
+  "releaseYear","releaseDate","gamePassCatalogIncluded"
+]);
+function agentSafeGame(game, fields = AGENT_DETAIL_FIELDS) {
+  const result = {};
+  for (const field of fields) {
+    if (!AGENT_DETAIL_FIELDS.includes(field)) continue;
+    let value = game[field];
+    if (field === "status") value = game.status || "untracked";
+    if (field === "genres" || field === "platforms" || field === "companies") value = asList(value);
+    if (field === "company" && !value) value = asList(game.companies)[0] || "";
+    if (field === "companies" && !asList(value).length && game.company) value = [game.company];
+    if (value === undefined || value === null || value === "") continue;
+    if (Array.isArray(value)) {
+      const safe = [...new Set(value.map(item => String(item ?? "").trim()).filter(Boolean))].slice(0, 20);
+      if (safe.length) result[field] = safe;
+    } else if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") {
+      result[field] = value;
+    }
+  }
+  if (result.status) result.statusLabel = catalogLabel("statuses", result.status);
+  return result;
+}
+function agentValidateArgs(args, allowed, required = []) {
+  if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Los argumentos deben ser un objeto.");
+  for (const key of Object.keys(args)) if (!allowed.includes(key)) throw new Error("Argumento no permitido: " + key);
+  for (const key of required) if (args[key] === undefined || args[key] === null || args[key] === "") throw new Error("Falta el argumento: " + key);
+}
+function agentLimit(value, fallback = 10) {
+  if (value === undefined) return fallback;
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < 1 || number > AGENT_TOOL_LIMIT) throw new Error("limit debe ser un entero entre 1 y " + AGENT_TOOL_LIMIT + ".");
+  return number;
+}
+function agentResult(data, limitApplied = false) {
+  return { source: "biblioteca_local", queriedAt: new Date().toISOString(), limitApplied, data };
+}
+function agentUniqueValues(game, type) {
+  return [...new Set(statValues(game, type).map(value => String(value).trim()).filter(Boolean))];
+}
+function agentDistribution(sourceGames, type) {
+  const counts = new Map();
+  sourceGames.forEach(game => {
+    const values = agentUniqueValues(game,type);
+    const seen = new Set(values.map(normalizeCatalogText));
+    seen.forEach(key => {
+      const label = values.find(value => normalizeCatalogText(value) === key) || key;
+      const item = counts.get(key) || { label, count: 0 };
+      item.count += 1;
+      counts.set(key, item);
+    });
+  });
+  return [...counts.values()].sort((a,b) => b.count-a.count || a.label.localeCompare(b.label,"es")).map(item => ({ label:item.label, count:item.count }));
+}
+function runGameTrackerAgentTool(name, args = {}) {
+  const toolNames = ["get_library_overview","search_games","get_game_details","get_statistics","get_rankings","recommend_from_library"];
+  if (!toolNames.includes(name)) throw new Error("Herramienta desconocida.");
+  let data;
+  let limitApplied = false;
+  if (name === "get_library_overview") {
+    agentValidateArgs(args, []);
+    const byStatus = {};
+    catalogItems("statuses", true).forEach(item => { byStatus[item.id] = 0; });
+    games.forEach(game => { const key = game.status || "untracked"; byStatus[key] = (byStatus[key] || 0) + 1; });
+    const collection = games.filter(game => game.status !== "wishlist");
+    const rated = collection.filter(game => game.rating != null && game.rating !== "" && Number.isFinite(Number(game.rating)));
+    const hours = collection.reduce((sum, game) => sum + (Number(game.hours) > 0 ? Number(game.hours) : 0), 0);
+    data = {
+      totalGames: games.length,
+      collectionGames: collection.length,
+      wishlistGames: games.filter(game => game.status === "wishlist").length,
+      ratedGames: rated.length,
+      averagePersonalRating: rated.length ? Number((rated.reduce((sum,game)=>sum+Number(game.rating),0)/rated.length).toFixed(2)) : null,
+      totalRecordedHours: Number(hours.toFixed(1)),
+      byStatus: Object.entries(byStatus).filter(([,count])=>count>0).map(([id,count])=>({id,label:catalogLabel("statuses",id),count}))
+    };
+  } else if (name === "search_games") {
+    agentValidateArgs(args, ["query","status","genre","platform","company","developer","publisher","limit"]);
+    const query = String(args.query || "").trim();
+    if (query.length > 100) throw new Error("query no puede superar 100 caracteres.");
+    const limit = agentLimit(args.limit);
+    const matches = games.filter(game => {
+      if (query && !normalizeCatalogText(game.title).includes(normalizeCatalogText(query))) return false;
+      if (args.status && (game.status || "untracked") !== args.status) return false;
+      if (args.genre && !asList(game.genres).some(value=>normalizeCatalogText(value)===normalizeCatalogText(args.genre))) return false;
+      if (args.platform && normalizeCatalogText(game.platform)!==normalizeCatalogText(args.platform)) return false;
+      const companies=asList(game.companies).length?asList(game.companies):[game.company];
+      if (args.company && !companies.some(value=>normalizeCatalogText(value)===normalizeCatalogText(args.company))) return false;
+      if (args.developer && normalizeCatalogText(game.developer)!==normalizeCatalogText(args.developer)) return false;
+      if (args.publisher && normalizeCatalogText(game.publisher)!==normalizeCatalogText(args.publisher)) return false;
+      return true;
+    }).sort((a,b)=>String(a.title||"").localeCompare(String(b.title||""),"es",{sensitivity:"base"}));
+    limitApplied = matches.length > limit;
+    data = { totalMatches: matches.length, items: matches.slice(0,limit).map(game=>({id:game.id,...agentSafeGame(game,["title","status","genres","platform","rating","hours"])})) };
+  } else if (name === "get_game_details") {
+    agentValidateArgs(args, ["id","fields"], ["id"]);
+    if (typeof args.id !== "string" || args.id.length > 120) throw new Error("id no válido.");
+    const game = games.find(item => item.id === args.id);
+    if (!game) throw new Error("No se ha encontrado el juego.");
+    let fields = AGENT_DETAIL_FIELDS;
+    if (args.fields !== undefined) {
+      if (!Array.isArray(args.fields) || args.fields.length > 12 || args.fields.some(field=>!AGENT_DETAIL_FIELDS.includes(field))) throw new Error("fields contiene campos no permitidos.");
+      fields = args.fields;
+    }
+    data = { id: game.id, ...agentSafeGame(game,fields) };
+  } else if (name === "get_statistics") {
+    agentValidateArgs(args, ["type","limit"]);
+    const types = ["status","genre","company","developer","publisher","playedPlatform","supportedPlatform","difficulty","completedYear","releaseYear","ratingBand","rated","hasHours","collection"];
+    if (args.type !== undefined && !types.includes(args.type)) throw new Error("type estadístico no permitido.");
+    const selected = args.type ? [args.type] : types;
+    const limit = agentLimit(args.limit,15);
+    const distributions = {};
+    selected.forEach(type=>{
+      const source = type === "status" ? games : games.filter(game=>game.status!=="wishlist");
+      const entries = agentDistribution(source,type);
+      distributions[type] = entries.slice(0,limit);
+      if(entries.length>limit) limitApplied=true;
+    });
+    data = { collectionGames:games.filter(game=>game.status!=="wishlist").length, distributions };
+  } else if (name === "get_rankings") {
+    agentValidateArgs(args, ["rankingId","limit"]);
+    const limit = agentLimit(args.limit,10);
+    const selected = args.rankingId ? rankings.filter(item=>item.id===args.rankingId) : rankings;
+    if (args.rankingId && !selected.length) throw new Error("No se ha encontrado ese ranking.");
+    data = selected.slice(0,10).map(ranking=>{
+      const entries=rankingEntries(ranking);
+      if(entries.length>limit) limitApplied=true;
+      return {id:ranking.id,name:String(ranking.name||"Ranking"),mode:ranking.mode||"rating",totalEntries:entries.length,items:entries.slice(0,limit).map((game,index)=>({position:index+1,id:game.id,...agentSafeGame(game,["title","status","genres","rating","igdbRating","aggregatedRating","hours","releaseYear"])}))};
+    });
+  } else if (name === "recommend_from_library") {
+    agentValidateArgs(args, ["genre","status","minimumRating","platform","includeWishlist","limit"]);
+    const limit = agentLimit(args.limit,5);
+    if(args.genre!==undefined && (typeof args.genre!=="string"||args.genre.length>60)) throw new Error("genre no válido.");
+    if(args.minimumRating!==undefined && (!Number.isFinite(Number(args.minimumRating))||Number(args.minimumRating)<0||Number(args.minimumRating)>10)) throw new Error("minimumRating debe estar entre 0 y 10.");
+    if(args.includeWishlist!==undefined && typeof args.includeWishlist!=="boolean") throw new Error("includeWishlist debe ser booleano.");
+    const candidates=games.filter(game=>{
+      if(!args.includeWishlist && game.status==="wishlist") return false;
+      if(args.status && (game.status||"untracked")!==args.status) return false;
+      if(args.genre && !asList(game.genres).some(value=>normalizeCatalogText(value)===normalizeCatalogText(args.genre))) return false;
+      if(args.platform && normalizeCatalogText(game.platform)!==normalizeCatalogText(args.platform)) return false;
+      if(args.minimumRating!==undefined && (game.rating==null||game.rating===""||Number(game.rating)<Number(args.minimumRating))) return false;
+      return true;
+    }).map(game=>{
+      const rating=game.rating==null||game.rating===""?null:Number(game.rating);
+      return {game,score:rating===null?0:rating,reason:rating===null?"Coincide con los criterios; no tiene valoración personal.":"Valoración personal: "+rating+"/10"};
+    }).sort((a,b)=>b.score-a.score||String(a.game.title||"").localeCompare(String(b.game.title||""),"es",{sensitivity:"base"}));
+    limitApplied=candidates.length>limit;
+    data={criteria:{genre:args.genre||null,status:args.status||null,platform:args.platform||null,minimumRating:args.minimumRating??null,includeWishlist:args.includeWishlist===true},totalCandidates:candidates.length,items:candidates.slice(0,limit).map(item=>({id:item.game.id,...agentSafeGame(item.game,["title","status","genres","platform","rating","hours"]),reason:item.reason}))};
+  }
+  return agentResult(data,limitApplied);
+}
+
+init().then(()=>{startBackupScheduler();refreshBackupPanel();window.GameTrackerAgentTools=Object.freeze({execute:(name,args)=>runGameTrackerAgentTool(name,args)});});
 document.addEventListener("keydown",event=>{if(event.key!=="Enter"&&event.key!==" ")return;const el=event.target.closest("[data-game-card],[data-ranking-game]");if(!el||event.target.closest("button,a,input,select,textarea"))return;event.preventDefault();showGameDetails(el.dataset.gameCard||el.dataset.rankingGame);});
