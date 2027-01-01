@@ -3908,7 +3908,7 @@ test("el asistente local responde consultas de biblioteca desde su pantalla prop
   await expect(page.locator(".agent-hero h2")).toHaveText("Game Tracker AI");
   await page.locator('[data-agent-prompt="Hazme un resumen de mi biblioteca"]').click();
   await expect(page.locator(".agent-answer")).toContainText("Tu biblioteca contiene");
-  await expect(page.locator(".agent-disclaimer")).toContainText("Sin conexión a un modelo generativo externo");
+  await expect(page.locator(".agent-disclaimer")).toContainText("Modo local disponible como alternativa");
 });
 
 test("Administración incluye el centro de documentación y accesos rápidos", async ({ page }) => {
