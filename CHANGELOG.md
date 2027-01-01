@@ -14,6 +14,10 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 - Las entradas describen el alcance de cada PR. No significan que se hayan modificado datos personales de la biblioteca, salvo que se indique expresamente.
 - Las PR cerradas sin fusionar no forman parte de las entregas integradas.
 
+## Trabajo documentado — 1 de enero de 2027
+
+- **Agente IA — auditoría y arquitectura inicial:** se revisó el frontend, almacenamiento local, estadísticas, rankings, Worker y CI. Se documentó una arquitectura de solo lectura, herramientas locales acotadas, minimización de datos y requisitos de autenticación, privacidad y coste. No se modificó código de la aplicación, Worker ni datos personales; no se seleccionó proveedor ni se habilitaron llamadas de IA. Véase [docs/AI_AGENT_ARCHITECTURE.md](docs/AI_AGENT_ARCHITECTURE.md).
+
 ## Entregas integradas
 
 ### 1 de enero de 2027

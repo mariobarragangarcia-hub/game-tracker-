@@ -26,7 +26,7 @@ Game Tracker está publicado y funcional. El usuario confirmó el 1-1-2027 que e
 | Sincronización entre dispositivos/familia | Pendiente de arquitectura e implementación |
 | Copias remotas en nube | No implementadas; bloqueadas por decisión de evitar servicios con riesgo de coste |
 | Histórico personal Xbox | Aplazado por decisión del usuario; issue #102 |
-| Agente de IA integrado | Pendiente |
+| Agente de IA integrado | Auditoría y arquitectura inicial documentadas; implementación pendiente |
 | Auditoría local de catálogos y referencias | Validada: 200 juegos analizados y 0 grupos con incidencias; no se modificaron datos |
 
 **No hay Pull Requests abiertas** tras integrar la PR #160. La issue #102 del histórico personal Xbox continúa abierta y aplazada por decisión del usuario.
@@ -242,14 +242,23 @@ No convertir las actualizaciones IGDB en sincronización automática silenciosa.
 
 ### Prioridad C — Agente de IA de Game Tracker
 
-Pendiente. Alcance que habíamos planteado:
-1. Consultar biblioteca y estadísticas mediante lenguaje natural, inicialmente solo lectura.
-2. Analizar hábitos y recomendar juegos de la propia biblioteca.
-3. Proponer acciones, con vista previa y confirmación antes de modificar.
-4. Diseñar una capa desacoplada del proveedor, protegiendo claves en servidor/Worker.
-5. Evaluar proveedores y cuotas gratuitas antes de implementar.
+**Fase 1 — auditoría y arquitectura: DOCUMENTADA el 01-01-2027.** Se ha revisado el código actual y se ha creado [docs/AI_AGENT_ARCHITECTURE.md](AI_AGENT_ARCHITECTURE.md).
 
-**Restricción:** objetivo de coste cero; no activar API de pago ni exponer claves en frontend. El uso de ChatGPT Free no se puede reutilizar como API de la aplicación.
+Hallazgos principales:
+- La fuente de verdad está en el estado local games, cargado desde IndexedDB (gt-db, versión 4) o la instantánea de recuperación localStorage.
+- catalogs y rankings también están disponibles en memoria después de init(). La función statistics() y los helpers de filtros y rankings contienen lógica reutilizable, aunque están acoplados al script principal.
+- El Worker actual no tiene autenticación general ni endpoint de IA. CORS no impide llamadas HTTP directas.
+- El modelo no puede consultar IndexedDB directamente; las herramientas de lectura deben ejecutarse en el navegador y devolver solo los datos mínimos necesarios.
+
+**Decisiones:** primera versión de solo lectura; no enviar biblioteca completa ni notas/anexos por defecto; no guardar conversaciones en servidor; proveedor desacoplado; clave únicamente como secreto del Worker; no habilitar llamadas remotas sin autenticación real, límites de uso y evaluación de coste/privacidad. No se ha modificado código funcional ni datos de usuario.
+
+**Siguientes fases:**
+1. Implementar la capa local de herramientas de lectura y pruebas sin llamadas a IA.
+2. Evaluar control de acceso y proveedores con cuota gratuita verificable.
+3. Implementar el adaptador de IA y la orquestación solo después de resolver el control de acceso.
+4. Añadir la interfaz conversacional, pruebas integrales y piloto.
+
+**Restricción:** objetivo de coste cero; no activar servicios de pago ni exponer claves en frontend. El uso de una suscripción ChatGPT no equivale a acceso gratuito a una API.
 
 ### Prioridad D — Arquitectura multidispositivo y familiar
 
