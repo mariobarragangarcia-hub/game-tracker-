@@ -3,7 +3,7 @@
 **Fecha de corte:** 1 de enero de 2027  
 **Repositorio:** [mariobarragangarcia-hub/game-tracker-](https://github.com/mariobarragangarcia-hub/game-tracker-)  
 **Rama principal revisada:** `main`  
-**Última entrega funcional revisada:** PR #160 (merge `ce701bc755b31a23e678660a889f59b34a1d2481`)  
+**Última entrega funcional revisada:** PR #165 (merge `1514624f99a04d8c19288e3907896ceab73167f4`)  
 **Aplicación:** https://mariobarragangarcia-hub.github.io/game-tracker-/  
 **Cloudflare Worker:** https://game-tracker-api.mario-barragan-garcia.workers.dev
 
@@ -11,7 +11,7 @@
 
 ## 1. Resumen ejecutivo
 
-Game Tracker está publicado y funcional. El usuario confirmó el 1-1-2027 que el ajuste final de las valoraciones en fichas compactas se visualiza correctamente. La PR #160 superó CI y el despliegue posterior al merge terminó correctamente en el workflow [#650](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53058725944).
+Game Tracker está publicado y funcional. El usuario confirmó el 1-1-2027 que el ajuste final de las valoraciones en fichas compactas se visualiza correctamente. La PR #160 fue validada por el usuario. La PR #165 añadió la interfaz del asistente local y el centro de ayuda; CI post-merge y despliegue terminaron correctamente en el workflow [#661](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53147598576).
 
 | Área | Estado actual |
 |---|---|
@@ -21,15 +21,15 @@ Game Tracker está publicado y funcional. El usuario confirmó el 1-1-2027 que e
 | IGDB y metadatos ampliados | Implementado; Worker operativo |
 | Xbox Game Pass España | Implementado y publicado; además se consulta individualmente al añadir un juego desde IGDB |
 | Precios y ofertas de Xbox Store España | Consulta de precios implementada y desplegada; validar títulos concretos si aparece alguna discrepancia |
-| Administración | Menú reorganizado en siete secciones y publicado |
+| Administración | Menú reorganizado en ocho secciones, incluida Documentación y ayuda, publicado |
 | Copias de seguridad locales | Implementadas; con limitaciones de navegador, especialmente en iPhone |
 | Sincronización entre dispositivos/familia | Pendiente de arquitectura e implementación |
 | Copias remotas en nube | No implementadas; bloqueadas por decisión de evitar servicios con riesgo de coste |
 | Histórico personal Xbox | Aplazado por decisión del usuario; issue #102 |
-| Agente de IA integrado | Auditoría y arquitectura inicial documentadas; implementación pendiente |
+| Agente de IA integrado | Herramientas locales de solo lectura e interfaz conversacional básica publicadas; proveedor generativo y autenticación pendientes (issue #166) |
 | Auditoría local de catálogos y referencias | Validada: 200 juegos analizados y 0 grupos con incidencias; no se modificaron datos |
 
-**No hay Pull Requests abiertas** tras integrar la PR #160. La issue #102 del histórico personal Xbox continúa abierta y aplazada por decisión del usuario.
+La PR #165 está fusionada y desplegada. La issue #102 del histórico personal Xbox continúa abierta y aplazada. La issue #166 registra la integración futura de Workers AI y Cloudflare Access.
 
 ## 2. Arquitectura actual
 
@@ -117,7 +117,7 @@ Menú reorganizado en siete secciones:
 4. Actualizaciones.
 5. Servicios e integraciones.
 6. Copias de seguridad.
-7. Mantenimiento.
+7. Mantenimiento.\n8. Documentación y ayuda, con guía de usuario, catálogo de funcionalidades, tutoriales, preguntas frecuentes, documentación del agente IA, información técnica y accesos rápidos.
 
 La entrada de Administración muestra primero el menú, sin desplegar todos los paneles simultáneamente.
 
@@ -347,3 +347,19 @@ La selección de trabajo autorizada a finales de diciembre se consideró cerrada
 - [Pull Requests](https://github.com/mariobarragangarcia-hub/game-tracker-/pulls)
 - [GitHub Actions](https://github.com/mariobarragangarcia-hub/game-tracker-/actions)
 - [Issue #102 — histórico personal Xbox](https://github.com/mariobarragangarcia-hub/game-tracker-/issues/102)
+
+
+## 7. Agente IA y centro de ayuda — PR #165
+
+La PR #165 añadió y publicó:
+- Pantalla propia Game Tracker AI, integrada visualmente con Game Tracker y con identidad propia.
+- Acceso principal desde la navegación y accesos contextuales desde Biblioteca, Estadísticas, Rankings y fichas de juegos.
+- Consultas locales deterministas para resumen de biblioteca, juegos en curso, valoraciones, estadísticas, recomendaciones sencillas y consulta de una ficha.
+- Herramientas de lectura cerradas, con campos permitidos y resultados acotados. No modifican la biblioteca ni envían datos a un modelo externo.
+- Centro de ayuda en Administración con seis categorías documentales y accesos rápidos a secciones existentes.
+
+**Limitación explícita:** el asistente aún no está conectado a un modelo generativo; la interfaz reconoce consultas concretas y las resuelve localmente. La conversación es temporal en memoria. No hay endpoint IA público.
+
+### Próxima fase IA — issue #166
+
+Evaluación preliminar de Workers AI y Cloudflare Access. Antes de conectar un modelo hay que resolver autenticación compatible con el alojamiento estático y Safari/iOS, límites, privacidad y disponibilidad gratuita. No habilitar servicios de pago ni método de pago. Si se agota la cuota gratuita, el asistente debe fallar de forma controlada y las consultas locales seguir funcionando.
