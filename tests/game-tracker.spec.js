@@ -3987,7 +3987,7 @@ test("el historial del asistente persiste tras recargar y permite iniciar una co
  await expect.poll(()=>page.evaluate(()=>localStorage.getItem("gt-ai-conversation-v1"))).toBeNull();
 });
 
-test("el puente IA mantiene la sesión entre preguntas sin volver a navegar a about:blank", async ({ page }) => {
+test("el puente IA permite consultas consecutivas aunque se cierre entre preguntas", async ({ page }) => {
   const api = "https://game-tracker-api.mario-barragan-garcia.workers.dev";
   const appOrigin = "http://127.0.0.1:4173";
   await page.context().route(api + "/ai/bridge*", route => route.fulfill({
@@ -4011,17 +4011,18 @@ test("el puente IA mantiene la sesión entre preguntas sin volver a navegar a ab
 });
 
 
-test("las consultas consecutivas no vuelven a enfocar ni abrir el puente autenticado", async ({ page }) => {
+test("las consultas consecutivas cierran automáticamente la ventana auxiliar", async ({ page }) => {
  const api="https://game-tracker-api.mario-barragan-garcia.workers.dev";
  const appOrigin="http://127.0.0.1:4173";
  await page.context().route(api+"/ai/bridge*",route=>route.fulfill({status:200,contentType:"text/html",body:`<script>window.opener.postMessage({type:"gt-ai-bridge-ready"},${JSON.stringify(appOrigin)});window.addEventListener("message",event=>{if(event.data?.type==="gt-ai-bridge-request")window.opener.postMessage({type:"gt-ai-bridge-response",requestId:event.data.requestId,ok:true,data:{message:{role:"assistant",content:"Respuesta generativa"}}},${JSON.stringify(appOrigin)});});</script>`}));
- let popupCount=0;page.on("popup",()=>popupCount++);
+ const popups=[];page.on("popup",popup=>popups.push(popup));
  await page.goto("/");
  await page.locator('[data-view="assistant"]').click();
  await page.locator('[data-agent-prompt="Hazme un resumen de mi biblioteca"]').click();
  await expect(page.locator(".agent-answer").last()).toContainText("Respuesta generativa");
- const afterFirst=popupCount;
+ await expect.poll(()=>popups[0]?.isClosed()??false).toBe(true);
  await page.locator('[data-agent-prompt="Recomiéndame juegos de mi colección"]').click();
  await expect(page.locator(".agent-answer").last()).toContainText("Respuesta generativa");
- expect(popupCount).toBe(afterFirst);
+ await expect.poll(()=>popups[1]?.isClosed()??false).toBe(true);
+ expect(popups).toHaveLength(2);
 });
