@@ -3322,8 +3322,8 @@ const agentBridgeState={popup:null,ready:false,readyPromise:null,resolveReady:nu
 function agentBridgeMessage(event){
  if(event.origin!==new URL(IGDB_API_URL).origin||event.source!==agentBridgeState.popup)return;
  const data=event.data||{};
- if(data.type==="gt-ai-bridge-ready"&&agentBridgeState.resolveReady){agentBridgeState.ready=true;agentBridgeState.resolveReady();agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;return;}
- if(data.type==="gt-ai-bridge-error"&&agentBridgeState.rejectReady){agentBridgeState.rejectReady(new Error(data.message||"No se pudo autenticar el asistente."));agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;return;}
+ if(data.type==="gt-ai-bridge-ready"&&agentBridgeState.resolveReady){agentBridgeState.ready=true;agentBridgeState.resolveReady();agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;agentBridgeState.readyPromise=null;return;}
+ if(data.type==="gt-ai-bridge-error"&&agentBridgeState.rejectReady){agentBridgeState.rejectReady(new Error(data.message||"No se pudo autenticar el asistente."));agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;agentBridgeState.readyPromise=null;return;}
  if(data.type==="gt-ai-bridge-response"&&agentBridgeState.requests.has(data.requestId)){
   const pending=agentBridgeState.requests.get(data.requestId);agentBridgeState.requests.delete(data.requestId);
   if(data.ok)pending.resolve(data.data);else pending.reject(new Error(data.data?.error||"El asistente no pudo responder."));
@@ -3331,7 +3331,7 @@ function agentBridgeMessage(event){
 }
 window.addEventListener("message",agentBridgeMessage);
 async function agentEnsureBridge(popup){
- if(agentBridgeState.popup&&!agentBridgeState.popup.closed&&agentBridgeState.ready)return;
+ if(agentBridgeState.popup&&!agentBridgeState.popup.closed){if(agentBridgeState.ready)return;if(agentBridgeState.readyPromise)return agentBridgeState.readyPromise;}
  const statusResponse=await fetch(IGDB_API_URL+"/ai/status",{cache:"no-store"});
  if(!statusResponse.ok)throw new Error("No se pudo comprobar la disponibilidad de la IA.");
  const status=await statusResponse.json();
@@ -3341,7 +3341,7 @@ async function agentEnsureBridge(popup){
  agentBridgeState.ready=false;
  agentBridgeState.readyPromise=new Promise((resolve,reject)=>{
   agentBridgeState.resolveReady=resolve;agentBridgeState.rejectReady=reject;
-  setTimeout(()=>{if(agentBridgeState.rejectReady){agentBridgeState.rejectReady(new Error("Tiempo de espera agotado al autenticar el asistente."));agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;}},45000);
+  setTimeout(()=>{if(agentBridgeState.rejectReady){agentBridgeState.rejectReady(new Error("Tiempo de espera agotado al autenticar el asistente."));agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;agentBridgeState.readyPromise=null;}},45000);
  });
  agentBridgeState.popup.location.href=IGDB_API_URL+"/ai/bridge";
  await agentBridgeState.readyPromise;
@@ -3387,7 +3387,7 @@ async function agentRemoteAsk(question){
 }
 async function agentAsk(raw){
  const question=String(raw||"").trim();if(!question)return;
- const popup=window.open("about:blank","game-tracker-ai-bridge","popup,width=480,height=680");
+ const popup=agentBridgeState.popup&&!agentBridgeState.popup.closed?agentBridgeState.popup:window.open("about:blank","game-tracker-ai-bridge","popup,width=480,height=680");
  try{
   await agentEnsureBridge(popup);
   const answer=await agentRemoteAsk(question);
