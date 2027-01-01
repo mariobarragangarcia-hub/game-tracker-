@@ -674,9 +674,9 @@ function statistics() {
  panel("ratings","Tus valoraciones",ratedBands,"Todavía no has valorado juegos.","ratingBand",5)+'</div>';
 }
 function render() {
-  const titles = { dashboard: "Resumen", library: "Mi biblioteca", rankings: "Rankings", statistics: "Estadísticas", admin:"Administración" };
+  const titles = { dashboard: "Resumen", library: "Mi biblioteca", rankings: "Rankings", statistics: "Estadísticas", assistant: "Asistente IA", admin:"Administración" };
   $("#heading").textContent = titles[view];
-  $("#content").innerHTML = view === "dashboard" ? dashboard() : view === "library" ? library() : view === "rankings" ? rankingsView() : view === "statistics" ? statistics() : administration();
+  $("#content").innerHTML = view === "dashboard" ? dashboard() : view === "library" ? library() : view === "rankings" ? rankingsView() : view === "statistics" ? statistics() : view === "assistant" ? agentAssistantView() : administration();
   document.querySelectorAll("[data-view]").forEach((button) => {
     const active = button.dataset.view === view;
     button.classList.toggle("active", active);
@@ -2197,7 +2197,8 @@ const ADMIN_MENU_SECTIONS = [
  {key:"updates",label:"Actualizaciones",description:"Consulta y actualiza metadatos de tus juegos desde IGDB.",icon:"↻"},
  {key:"services",label:"Servicios e integraciones",description:"Xbox Game Pass y diagnóstico de catálogos externos.",icon:"⌁"},
  {key:"backups",label:"Copias de seguridad",description:"Configura, descarga y restaura tus copias.",icon:"▣"},
- {key:"maintenance",label:"Mantenimiento",description:"Revisión de duplicados, almacenamiento e imágenes.",icon:"⌘"}
+ {key:"maintenance",label:"Mantenimiento",description:"Revisión de duplicados, almacenamiento e imágenes.",icon:"⌘"},
+ {key:"help",label:"Documentación y ayuda",description:"Guías, funcionalidades, tutoriales, preguntas frecuentes e información técnica.",icon:"?"}
 ];
 function adminContentBlock(key,content){return '<div class="admin-content-block" data-admin-section="'+key+'">'+content+'</div>';}
 function administration(){
@@ -2205,6 +2206,7 @@ function administration(){
  if(!selected)return '<p class="admin-intro">Administra tu aplicación y tu colección desde un único lugar. Elige una sección para ver sus herramientas.</p><div class="admin-menu-grid" aria-label="Secciones de Administración">'+ADMIN_MENU_SECTIONS.map(section=>'<button type="button" class="admin-menu-card" data-admin-menu-open="'+section.key+'"><span class="admin-menu-icon" aria-hidden="true">'+section.icon+'</span><span class="admin-menu-copy"><b>'+section.label+'</b><small>'+section.description+'</small></span><span class="admin-menu-arrow" aria-hidden="true">›</span></button>').join('')+'</div>';
  const content={
   "app-settings":()=>adminContentBlock("app-settings",'<section id="admin-appearance">'+appearancePanel()+'</section>'),
+  help:()=>adminContentBlock("help",helpCenterMarkup()),
   data:()=>Object.keys(ADMIN_CATALOG_GROUPS).map(key=>adminContentBlock(key,catalogAdminBlock(key))).join(""),
   "import-export":()=>adminContentBlock("import-export",'<section class="panel import-export-panel"><h2>Importar y exportar datos</h2><p class="muted-note">Gestiona tu biblioteca e intercambia tu colección en formatos habituales.</p><div class="toolbar export-toolbar"><button class="secondary" data-export="json">Exportar JSON</button><button class="secondary" data-export="csv">Exportar CSV</button><button class="secondary" data-export="xlsx">Exportar Excel</button><button class="secondary" data-export="pdf">Exportar PDF</button><button class="primary" id="import-btn">Importar archivo</button><input id="import-file" type="file" accept=".json,.csv,.xlsx,.xls,.txt,.xml,application/json,text/csv,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></section>'),
   updates:()=>adminContentBlock("bulk-update",igdbBulkPanel()),
@@ -3291,6 +3293,33 @@ function runGameTrackerAgentTool(name, args = {}) {
   }
   return agentResult(data,limitApplied);
 }
+
+
+const agentConversation=[];
+function agentAssistantView(){
+ const messages=agentConversation.map(item=>'<article class="agent-message '+(item.role==="user"?"agent-user":"agent-answer")+'"><small>'+(item.role==="user"?"TÚ":"GAME TRACKER · CONSULTA LOCAL")+'</small><div>'+esc(item.text).replace(/\n/g,"<br>")+'</div>'+(item.items?.length?'<div class="agent-result-list">'+item.items.map(game=>'<button type="button" class="agent-game-result" data-agent-game="'+esc(game.id)+'"><b>'+esc(game.title)+'</b><span>'+esc(game.statusLabel||"Sin estado")+(game.rating!=null?" · ★ "+game.rating:"")+'</span></button>').join("")+'</div>':"")+'</article>').join("");
+ return '<section class="agent-shell"><div class="agent-hero"><div class="agent-orb">✦</div><div><span class="agent-kicker">TU COMPAÑERO DE COLECCIÓN</span><h2>Game Tracker AI</h2><p>Consulta y analiza tu biblioteca con herramientas locales. No se envían tus datos a ningún modelo externo.</p></div></div><div class="agent-capabilities"><span>Biblioteca</span><span>Estadísticas</span><span>Rankings</span><span>Recomendaciones</span></div><div class="agent-prompts"><b>Prueba a preguntarme</b><div><button type="button" data-agent-prompt="Hazme un resumen de mi biblioteca">Resumen de mi biblioteca</button><button type="button" data-agent-prompt="¿Qué juegos tengo en curso?">Juegos en curso</button><button type="button" data-agent-prompt="¿Cuáles son mis juegos mejor valorados?">Mis mejor valorados</button><button type="button" data-agent-prompt="Recomiéndame juegos de mi colección">Recomendaciones</button><button type="button" data-agent-prompt="Dame estadísticas por género">Estadísticas por género</button></div></div><div class="agent-conversation" aria-live="polite">'+(messages||'<div class="agent-empty"><span>✦</span><b>¿Qué quieres saber de tu colección?</b><p>Empieza con una de las consultas sugeridas o escribe tu pregunta.</p></div>')+'</div><form id="agent-chat-form" class="agent-chat-form"><label class="sr-only" for="agent-chat-input">Pregunta al asistente</label><input id="agent-chat-input" maxlength="300" autocomplete="off" placeholder="Pregunta sobre tus juegos…"><button class="primary" type="submit">Consultar</button></form><p class="agent-disclaimer">Modo local de consulta · Solo lectura · Sin conexión a un modelo generativo externo</p></section>';
+}
+function agentAsk(raw){
+ const question=String(raw||"").trim();if(!question)return;agentConversation.push({role:"user",text:question});
+ const q=normalizeLibrarySearch(question);let answer="Puedo consultar tu biblioteca, fichas, estadísticas, rankings y sugerir juegos según los datos guardados. Prueba «resumen de mi biblioteca», «juegos en curso» o «estadísticas por género».";let items=[];
+ try{
+ if(/resumen|biblioteca|cuantos juegos|cuántos juegos|total de juegos|horas registradas/.test(q)){const r=window.GameTrackerAgentTools.execute("get_library_overview",{}).data;answer="Tu biblioteca contiene "+r.totalGames+" juegos: "+r.collectionGames+" en colección y "+r.wishlistGames+" en deseados. Tienes "+r.ratedGames+" valorados, una media de "+(r.averagePersonalRating??"sin datos")+"/10 y "+r.totalRecordedHours+" horas registradas.\n\n"+r.byStatus.map(x=>x.label+": "+x.count).join(" · ");}
+ else if(/en curso|jugando|partidas activas/.test(q)){const r=window.GameTrackerAgentTools.execute("search_games",{status:"playing",limit:25}).data;items=r.items;answer="Tienes "+r.totalMatches+" juegos en curso.";}
+ else if(/mejor valorad|mayor nota|top.*(juego|valor)|favorit/.test(q)){const r=window.GameTrackerAgentTools.execute("search_games",{limit:25}).data;items=r.items.filter(x=>x.rating!=null).sort((a,b)=>b.rating-a.rating).slice(0,8);answer=items.length?"Estos son tus juegos mejor valorados según tu nota personal:":"Todavía no hay juegos con valoración personal registrada.";}
+ else if(/recomiend|que juego|qué juego|siguiente juego/.test(q)){const r=window.GameTrackerAgentTools.execute("recommend_from_library",{limit:6}).data;items=r.items;answer=items.length?"Candidatos de tu colección ordenados por valoración personal. No son recomendaciones generadas por IA:":"No encuentro candidatos con los datos actuales.";}
+ else if(/estad[ií]stica|genero|género/.test(q)){const type=/genero|género/.test(q)?"genre":/estado/.test(q)?"status":/compañ|compania/.test(q)?"company":/plataforma|consola/.test(q)?"playedPlatform":"genre";const rows=window.GameTrackerAgentTools.execute("get_statistics",{type,limit:12}).data.distributions[type]||[];answer="Distribución por "+({genre:"género",status:"estado",company:"compañía",playedPlatform:"plataforma jugada"}[type]||type)+":\n"+rows.map(x=>x.label+": "+x.count).join("\n");}
+ else {const g=games.find(x=>q.includes(normalizeLibrarySearch(x.title)));if(g){const r=window.GameTrackerAgentTools.execute("get_game_details",{id:g.id,fields:["title","status","genres","platform","rating","hours","progress","difficulty","releaseYear"]}).data;answer=r.title+": "+(names[r.status]||"Sin estado")+". "+asList(r.genres).join(", ")+". Plataforma: "+(r.platform||"sin especificar")+". Nota personal: "+(r.rating??"sin valorar")+". Horas: "+(r.hours??"sin registrar")+". Progreso: "+(r.progress??"sin registrar")+"%.";}}
+ }catch(error){answer="No he podido completar la consulta: "+error.message;}
+ agentConversation.push({role:"assistant",text:answer,items});render();
+}
+function helpCenterMarkup(){
+ const base="https://github.com/mariobarragangarcia-hub/game-tracker-/blob/main/";
+ const cards=[["▤","Guía de usuario","Cómo gestionar tu biblioteca, fichas, estados y valoraciones.",base+"README.md"],["▦","Catálogo de funcionalidades","Resumen de funciones disponibles y sus límites.",base+"README.md#funcionalidades"],["▶","Tutoriales","Pasos para importar, exportar, hacer copias y mantener la app.",base+"docs/PROJECT_STATUS_2027-01-01.md"],["?","Preguntas frecuentes","Almacenamiento local, instalación, copias y uso sin conexión.",base+"docs/PROJECT_STATUS_2027-01-01.md"],["✦","Documentación del agente IA","Capacidades, herramientas locales, privacidad y fases.",base+"docs/AI_AGENT_ARCHITECTURE.md"],["⌘","Información técnica","Arquitectura, integraciones, versiones, pruebas y decisiones.",base+"docs/PROJECT_STATUS_2027-01-01.md"]];
+ return '<section class="help-center"><div class="help-intro"><span class="agent-kicker">CENTRO DE AYUDA</span><h2>Documentación de Game Tracker</h2><p>Consulta cómo funciona la aplicación y dónde encontrar cada herramienta. La documentación se mantendrá sincronizada con las entregas.</p></div><div class="help-card-grid">'+cards.map(([icon,title,description,url])=>'<a class="help-card" href="'+url+'" target="_blank" rel="noopener noreferrer"><span class="help-card-icon">'+icon+'</span><b>'+title+'</b><p>'+description+'</p><span class="help-card-link">Consultar documentación ↗</span></a>').join("")+'</div><div class="panel help-shortcuts"><h3>Accesos rápidos</h3><div><button type="button" data-view="library">Mi biblioteca</button><button type="button" data-view="statistics">Estadísticas</button><button type="button" data-view="rankings">Rankings</button><button type="button" data-view="assistant">Asistente IA</button></div></div><p class="muted-note">Los enlaces abren la documentación mantenida en el repositorio del proyecto.</p></section>';
+}
+document.addEventListener("click",event=>{const p=event.target.closest("[data-agent-prompt]");if(p){agentAsk(p.dataset.agentPrompt);return;}const g=event.target.closest("[data-agent-game]");if(g)showGameDetails(g.dataset.agentGame);});
+document.addEventListener("submit",event=>{const f=event.target.closest("#agent-chat-form");if(!f)return;event.preventDefault();const input=$("#agent-chat-input"),value=input?.value||"";if(input)input.value="";agentAsk(value);});
 
 init().then(()=>{startBackupScheduler();refreshBackupPanel();window.GameTrackerAgentTools=Object.freeze({execute:(name,args)=>runGameTrackerAgentTool(name,args)});});
 document.addEventListener("keydown",event=>{if(event.key!=="Enter"&&event.key!==" ")return;const el=event.target.closest("[data-game-card],[data-ranking-game]");if(!el||event.target.closest("button,a,input,select,textarea"))return;event.preventDefault();showGameDetails(el.dataset.gameCard||el.dataset.rankingGame);});
