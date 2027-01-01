@@ -3940,11 +3940,10 @@ test("Biblioteca, estadísticas, rankings y fichas ofrecen acceso contextual al 
 
 
 test("el asistente vuelve a las consultas locales cuando Workers AI no está activado", async ({ page }) => {
-  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/ai/status", route => route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    headers: { "Access-Control-Allow-Origin": "https://mariobarragangarcia-hub.github.io" },
-    body: JSON.stringify({ available: false })
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/ai/bridge*", route => route.fulfill({
+    status: 503,
+    contentType: "text/html",
+    body: '<script>window.opener.postMessage({type:"gt-ai-bridge-error",message:"IA aún no configurada"}, "http://127.0.0.1:4173")</script>'
   }));
   await page.goto("/");
   await page.locator('[data-view="assistant"]').click();
