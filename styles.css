@@ -955,3 +955,5 @@
 
 /* Chat IA: estado de espera y conversación fluida */
 .agent-conversation{max-height:min(56vh,620px);overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;padding:2px 3px;scroll-padding-bottom:12px}.agent-chat-form input:disabled,.agent-chat-form button:disabled{opacity:.65;cursor:wait}.agent-thinking{border-style:dashed;color:var(--muted)}.agent-thinking-dots:after{display:inline-block;min-width:1.2em;animation:agentDots 1.2s steps(4,end) infinite;content:""}@keyframes agentDots{0%{content:""}25%{content:"."}50%{content:".."}75%,100%{content:"..."}}.agent-local-retry{margin-top:10px;font-size:11px}@media(max-width:700px){.agent-conversation{max-height:48vh;min-height:100px}.agent-chat-form{bottom:62px}}
+
+.agent-chat-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}.agent-chat-toolbar .muted-note{font-size:11px;color:var(--muted)}.agent-chat-toolbar button{font-size:11px;padding:7px 12px}@media(max-width:480px){.agent-chat-toolbar{align-items:flex-start;flex-direction:column;gap:6px}}
