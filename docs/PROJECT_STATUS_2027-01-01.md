@@ -26,7 +26,7 @@ Game Tracker está publicado y funcional. El usuario confirmó el 1-1-2027 que e
 | Sincronización entre dispositivos/familia | Pendiente de arquitectura e implementación |
 | Copias remotas en nube | No implementadas; bloqueadas por decisión de evitar servicios con riesgo de coste |
 | Histórico personal Xbox | Aplazado por decisión del usuario; issue #102 |
-| Agente de IA integrado | Pendiente |
+| Agente de IA integrado | Auditoría y arquitectura inicial documentadas; implementación pendiente |
 | Auditoría local de catálogos y referencias | Validada: 200 juegos analizados y 0 grupos con incidencias; no se modificaron datos |
 
 **No hay Pull Requests abiertas** tras integrar la PR #160. La issue #102 del histórico personal Xbox continúa abierta y aplazada por decisión del usuario.
