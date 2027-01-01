@@ -673,17 +673,17 @@ test("el endpoint IA acepta el contexto completo de dos rondas de herramientas",
     { role: "assistant", content: "Otra respuesta" },
     { role: "user", content: "Compara varios juegos" },
     { role: "assistant", content: "", tool_calls: [
-      { id: "gt_call_1", type: "function", function: { name: "get_library_overview", arguments: "{}" } },
-      { id: "gt_call_2", type: "function", function: { name: "get_statistics", arguments: "{\\"type\\":\\"genre\\"}" } }
+      { id: "gt_call_1", type: "function", function: { name: "get_library_overview", arguments: JSON.stringify({}) } },
+      { id: "gt_call_2", type: "function", function: { name: "get_statistics", arguments: JSON.stringify({ type: "genre" }) } }
     ] },
-    { role: "tool", tool_call_id: "gt_call_1", content: "{\\"totalGames\\":12}" },
-    { role: "tool", tool_call_id: "gt_call_2", content: "{\\"genres\\":5}" },
+    { role: "tool", tool_call_id: "gt_call_1", content: JSON.stringify({ totalGames: 12 }) },
+    { role: "tool", tool_call_id: "gt_call_2", content: JSON.stringify({ genres: 5 }) },
     { role: "assistant", content: "", tool_calls: [
-      { id: "gt_call_3", type: "function", function: { name: "search_games", arguments: "{\\"query\\":\\"Hollow Knight\\"}" } },
-      { id: "gt_call_4", type: "function", function: { name: "get_rankings", arguments: "{}" } }
+      { id: "gt_call_3", type: "function", function: { name: "search_games", arguments: JSON.stringify({ query: "Hollow Knight" }) } },
+      { id: "gt_call_4", type: "function", function: { name: "get_rankings", arguments: JSON.stringify({}) } }
     ] },
-    { role: "tool", tool_call_id: "gt_call_3", content: "{\\"items\\":[]}" },
-    { role: "tool", tool_call_id: "gt_call_4", content: "{\\"items\\":[]}" }
+    { role: "tool", tool_call_id: "gt_call_3", content: JSON.stringify({ items: [] }) },
+    { role: "tool", tool_call_id: "gt_call_4", content: JSON.stringify({ items: [] }) }
   ];
   const response = await worker.fetch(request("/ai/chat", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages })
