@@ -3920,6 +3920,17 @@ test("Administración incluye el centro de documentación y accesos rápidos", a
   await page.locator('[data-admin-menu-open="help"]').click();
   await expect(page.locator(".help-intro h2")).toHaveText("Documentación de Game Tracker");
   await expect(page.locator(".help-card")).toHaveCount(6);
+  const expectedHelpTargets = [
+    "docs/USER_GUIDE.md",
+    "docs/FEATURES.md",
+    "docs/TUTORIALS.md",
+    "docs/FAQ.md",
+    "docs/AI_AGENT_ARCHITECTURE.md",
+    "docs/TECHNICAL_OVERVIEW.md"
+  ];
+  for (const [index, path] of expectedHelpTargets.entries()) {
+    await expect(page.locator(".help-card").nth(index)).toHaveAttribute("href", `https://github.com/mariobarragangarcia-hub/game-tracker-/blob/main/${path}`);
+  }
   await expect(page.locator('.help-shortcuts [data-view="assistant"]')).toBeVisible();
 });
 
