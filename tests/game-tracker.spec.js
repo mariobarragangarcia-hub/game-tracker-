@@ -3902,7 +3902,7 @@ test("las herramientas de lectura no alteran biblioteca, catálogos ni rankings"
 
 
 test("el asistente local responde consultas de biblioteca desde su pantalla propia", async ({ page }) => {
-  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/ai/bridge*", route => route.fulfill({ status: 503, contentType: "text/html", body: '<script>window.opener.postMessage({type:"gt-ai-bridge-error",message:"IA aún no configurada"}, "http://127.0.0.1:4173")</script>' }));
+  await page.context().route("https://game-tracker-api.mario-barragan-garcia.workers.dev/ai/bridge*", route => route.fulfill({ status: 503, contentType: "text/html", body: '<script>window.opener.postMessage({type:"gt-ai-bridge-error",message:"IA aún no configurada"}, "http://127.0.0.1:4173")</script>' }));
   await page.goto("/");
   await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
   await page.locator('[data-view="assistant"]').click();
@@ -3940,7 +3940,7 @@ test("Biblioteca, estadísticas, rankings y fichas ofrecen acceso contextual al 
 
 
 test("el asistente vuelve a las consultas locales cuando Workers AI no está activado", async ({ page }) => {
-  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/ai/bridge*", route => route.fulfill({
+  await page.context().route("https://game-tracker-api.mario-barragan-garcia.workers.dev/ai/bridge*", route => route.fulfill({
     status: 503,
     contentType: "text/html",
     body: '<script>window.opener.postMessage({type:"gt-ai-bridge-error",message:"IA aún no configurada"}, "http://127.0.0.1:4173")</script>'
