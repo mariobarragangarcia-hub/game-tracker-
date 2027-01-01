@@ -2053,11 +2053,11 @@ test("estadísticas agrupa nombres con diferencias de mayúsculas y espacios y p
   await expect(page.locator("#app-notice")).toContainText("Biblioteca filtrada");
 });
 
-test("Administración muestra siete secciones ordenadas, contraídas y con navegación de vuelta", async ({ page }) => {
+test("Administración muestra ocho secciones ordenadas, contraídas y con navegación de vuelta", async ({ page }) => {
   await page.goto("/");
   await page.locator('button[data-view="admin"]').click();
   const menu = page.locator("[data-admin-menu-open]");
-  await expect(menu).toHaveCount(7);
+  await expect(menu).toHaveCount(8);
   const labels = await menu.allTextContents();
   expect(labels[0]).toContain("Configuración de aplicación");
   expect(labels[1]).toContain("Administración de datos");
@@ -2066,13 +2066,14 @@ test("Administración muestra siete secciones ordenadas, contraídas y con naveg
   expect(labels[4]).toContain("Servicios e integraciones");
   expect(labels[5]).toContain("Copias de seguridad");
   expect(labels[6]).toContain("Mantenimiento");
+  expect(labels[7]).toContain("Documentación y ayuda");
   await expect(page.locator("[data-admin-menu-content]")).toHaveCount(0);
   await openAdminSection(page,"data");
   await expect(page.locator('[data-catalog-section="statuses"]')).toBeVisible();
   await expect(page.locator('[data-catalog-section="statuses"]')).not.toHaveAttribute("open","");
   await expect(page.locator("#backup-manager-panel")).toHaveCount(0);
   await page.locator("[data-admin-menu-back]").click();
-  await expect(page.locator("[data-admin-menu-open]")).toHaveCount(7);
+  await expect(page.locator("[data-admin-menu-open]")).toHaveCount(8);
   await openAdminSection(page,"backups");
   await expect(page.locator("#backup-manager-panel")).toBeVisible();
   await page.locator("[data-admin-menu-back]").click();
@@ -3897,4 +3898,41 @@ test("las herramientas de lectura no alteran biblioteca, catálogos ni rankings"
   });
   const after=await readState();
   expect(after).toEqual(before);
+});
+
+
+test("el asistente local responde consultas de biblioteca desde su pantalla propia", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
+  await page.locator('[data-view="assistant"]').click();
+  await expect(page.locator(".agent-hero h2")).toHaveText("Game Tracker AI");
+  await page.locator('[data-agent-prompt="Hazme un resumen de mi biblioteca"]').click();
+  await expect(page.locator(".agent-answer")).toContainText("Tu biblioteca contiene");
+  await expect(page.locator(".agent-disclaimer")).toContainText("Sin conexión a un modelo generativo externo");
+});
+
+test("Administración incluye el centro de documentación y accesos rápidos", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-view="admin"]').click();
+  await page.locator('[data-admin-menu-open="help"]').click();
+  await expect(page.locator(".help-intro h2")).toHaveText("Documentación de Game Tracker");
+  await expect(page.locator(".help-card")).toHaveCount(6);
+  await expect(page.locator('.help-shortcuts [data-view="assistant"]')).toBeVisible();
+});
+
+
+test("Biblioteca, estadísticas, rankings y fichas ofrecen acceso contextual al asistente", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("[data-view=library]").click();
+  await expect(page.locator(".agent-context-shortcut")).toBeVisible();
+  await page.locator("[data-view=statistics]").click();
+  await expect(page.locator(".agent-context-shortcut")).toBeVisible();
+  await page.locator("[data-view=rankings]").click();
+  await expect(page.locator(".agent-context-shortcut")).toBeVisible();
+  await page.locator("[data-view=library]").click();
+  await page.locator("[data-game-card]").first().click();
+  await expect(page.locator(".detail-agent-shortcut")).toBeVisible();
+  await page.locator(".detail-agent-shortcut").click();
+  await expect(page.locator(".agent-answer")).toBeVisible();
+  await expect(page.locator(".agent-hero h2")).toHaveText("Game Tracker AI");
 });
