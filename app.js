@@ -3395,7 +3395,7 @@ async function agentRemoteAsk(question){
     let output;
     try{output=window.GameTrackerAgentTools.execute(name,args);}catch(error){output={error:String(error?.message||"Consulta no válida.")};}
     let content=JSON.stringify(output);
-    if(content.length>4800)content=JSON.stringify({truncated:true,message:"El resultado supera el tamaño permitido. Repite la consulta con un filtro o límite más concreto."});
+    if(content.length>2400)content=JSON.stringify({truncated:true,message:"El resultado supera el tamaño permitido. Repite la consulta con un filtro o límite más concreto."});
     messages.push({role:"tool",tool_call_id:call.id,content});
    }
    continue;
