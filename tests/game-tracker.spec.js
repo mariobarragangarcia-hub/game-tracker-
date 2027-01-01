@@ -3898,3 +3898,23 @@ test("las herramientas de lectura no alteran biblioteca, catálogos ni rankings"
   const after=await readState();
   expect(after).toEqual(before);
 });
+
+
+test("el asistente local responde consultas de biblioteca desde su pantalla propia", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
+  await page.locator('[data-view="assistant"]').click();
+  await expect(page.locator(".agent-hero h2")).toHaveText("Game Tracker AI");
+  await page.locator('[data-agent-prompt="Hazme un resumen de mi biblioteca"]').click();
+  await expect(page.locator(".agent-answer")).toContainText("Tu biblioteca contiene");
+  await expect(page.locator(".agent-disclaimer")).toContainText("Sin conexión a un modelo generativo externo");
+});
+
+test("Administración incluye el centro de documentación y accesos rápidos", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-view="admin"]').click();
+  await page.locator('[data-admin-menu-open="help"]').click();
+  await expect(page.locator(".help-intro h2")).toHaveText("Documentación de Game Tracker");
+  await expect(page.locator(".help-card")).toHaveCount(6);
+  await expect(page.locator('[data-view="assistant"]')).toBeVisible();
+});
