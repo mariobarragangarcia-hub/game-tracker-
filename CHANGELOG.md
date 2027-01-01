@@ -4,7 +4,7 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 
 > **Fecha de corte:** 01-01-2027  
 > **Rama de referencia:** `main`  
-> **Última entrega de frontend comprobada:** PR #165, publicada mediante GitHub Pages en el workflow posterior al merge [#661](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53147598576).
+> **Última entrega de frontend comprobada:** PR #168, publicada mediante GitHub Pages en el workflow posterior al merge [#668](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53156869529). **Último despliegue de Worker:** PR #168, validado en [workflow #667](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53156869456) y desplegado en Cloudflare.
 
 ## Cómo interpretar el historial
 
@@ -18,7 +18,8 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 
 - **Agente IA — auditoría y arquitectura inicial:** PR #162 documentó el diseño de solo lectura, minimización de datos, autenticación, privacidad y coste.
 - **Herramientas locales:** PR #164 implementó seis herramientas locales de lectura sin proveedor remoto.
-- **Interfaz y ayuda:** PR #165 publicó la pantalla del asistente local y el centro de ayuda. La conexión de un modelo generativo y la autenticación real quedan pendientes en [issue #166](https://github.com/mariobarragangarcia-hub/game-tracker-/issues/166). Véase [docs/AI_AGENT_ARCHITECTURE.md](docs/AI_AGENT_ARCHITECTURE.md).
+- **Interfaz y ayuda:** PR #165 publicó la pantalla del asistente local y el centro de ayuda.
+- **Workers AI protegido:** PR #168 añadió el puente autenticado, los endpoints de conversación y el binding Workers AI. El Worker está desplegado, pero el modelo remoto permanece desactivado hasta habilitar Cloudflare Zero Trust / Access y crear su aplicación y política; seguimiento en [issue #166](https://github.com/mariobarragangarcia-hub/game-tracker-/issues/166). Véase [docs/AI_AGENT_ARCHITECTURE.md](docs/AI_AGENT_ARCHITECTURE.md).
 
 ## Entregas integradas
 
@@ -26,6 +27,7 @@ Este documento registra las entregas integradas en el repositorio. Cada entrada 
 
 | PR | Entrega | Qué se incorporó |
 |---|---|---|
+| [#168](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/168) | Integración segura con Workers AI | Añade endpoints `/ai/status`, `/ai/bridge` y `/ai/chat`, modelo Granite 4.0 H Micro, seis herramientas de lectura ejecutadas localmente, puente first-party para Safari, validación de identidad y límites. Worker desplegado; Access aún no habilitado, por lo que la IA remota permanece cerrada. CI y Pages publicados en [workflow #668](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53156869529); Worker probado en [workflow #667](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53156869456). |
 | [#165](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/165) | Interfaz local del asistente IA y centro de ayuda | Añade pantalla Game Tracker AI, consultas locales deterministas de solo lectura, accesos contextuales desde Biblioteca/Estadísticas/Rankings/fichas y sección Documentación y ayuda en Administración. CI y despliegue Pages posteriores al merge correctos en [workflow #661](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53147598576). No conecta todavía un modelo generativo. |
 | [#164](https://github.com/mariobarragangarcia-hub/game-tracker-/pull/164) | Herramientas locales de lectura para el agente IA | Añade seis herramientas locales acotadas para resumen, búsqueda, fichas, estadísticas, rankings y recomendaciones. No realiza llamadas remotas ni modifica datos. CI y despliegue posteriores al merge correctos en [workflow #660](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53132977285). |
 

@@ -44,7 +44,7 @@ CORS permite la aplicación publicada en GitHub Pages y `http://localhost:8788`;
 
 El Worker incluye un endpoint de Workers AI con el modelo `@cf/ibm-granite/granite-4.0-h-micro` y seis herramientas de lectura. El navegador ejecuta las herramientas sobre IndexedDB local y solo devuelve al modelo el resultado mínimo de cada consulta.
 
-- `GET /ai/status`: informa si la conexión protegida está activada.
+- `GET /ai/status`: endpoint de diagnóstico que informa si la conexión protegida está activada; la interfaz no lo consulta para autenticarse, porque todo `/ai/*` queda detrás de Access.
 - `GET /ai/bridge`: puente de autenticación en ventana de primer nivel, protegido por Cloudflare Access.
 - `POST /ai/chat`: inferencia conversacional, exige identidad de Access y coincidencia con el hash autorizado.
 - Límite de 20 inferencias por 5 minutos por usuario y por instancia, 8 mensajes y 10.000 caracteres.
