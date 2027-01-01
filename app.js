@@ -3343,7 +3343,7 @@ async function agentEnsureBridge(popup){
   agentBridgeState.resolveReady=resolve;agentBridgeState.rejectReady=reject;
   setTimeout(()=>{if(agentBridgeState.rejectReady){agentBridgeState.rejectReady(new Error("Tiempo de espera agotado al autenticar el asistente."));agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;agentBridgeState.readyPromise=null;}},45000);
  });
- agentBridgeState.popup.location.href=IGDB_API_URL+"/ai/bridge";
+ agentBridgeState.popup.location.href=IGDB_API_URL+"/ai/bridge?origin="+encodeURIComponent(window.location.origin);
  await agentBridgeState.readyPromise;
 }
 function agentBridgeSend(messages){

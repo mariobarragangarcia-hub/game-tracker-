@@ -3902,7 +3902,7 @@ test("las herramientas de lectura no alteran biblioteca, catálogos ni rankings"
 
 
 test("el asistente local responde consultas de biblioteca desde su pantalla propia", async ({ page }) => {
-  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/ai/status", route => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "https://mariobarragangarcia-hub.github.io" }, body: JSON.stringify({ available: false }) }));
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/ai/status", route => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "http://127.0.0.1:4173" }, body: JSON.stringify({ available: false }) }));
   await page.goto("/");
   await page.waitForFunction(() => Boolean(window.GameTrackerAgentTools));
   await page.locator('[data-view="assistant"]').click();
@@ -3956,13 +3956,13 @@ test("el asistente vuelve a las consultas locales cuando Workers AI no está act
 
 test("el puente IA mantiene la sesión entre preguntas sin volver a navegar a about:blank", async ({ page }) => {
   const api = "https://game-tracker-api.mario-barragan-garcia.workers.dev";
-  const appOrigin = "https://mariobarragangarcia-hub.github.io";
+  const appOrigin = "http://127.0.0.1:4173";
   await page.context().route(api + "/ai/status", route => route.fulfill({
     status: 200, contentType: "application/json",
     headers: { "Access-Control-Allow-Origin": appOrigin },
     body: JSON.stringify({ available: true })
   }));
-  await page.context().route(api + "/ai/bridge", route => route.fulfill({
+  await page.context().route(api + "/ai/bridge*", route => route.fulfill({
     status: 200, contentType: "text/html",
     body: `<!doctype html><script>
       const appOrigin = ${JSON.stringify(appOrigin)};

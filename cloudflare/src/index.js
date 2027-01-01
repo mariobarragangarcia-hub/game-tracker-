@@ -1,5 +1,6 @@
 const APP_ORIGIN = "https://mariobarragangarcia-hub.github.io";
 const LOCAL_ORIGIN = "http://localhost:8788";
+const AI_ALLOWED_APP_ORIGINS = new Set([APP_ORIGIN, LOCAL_ORIGIN, "http://localhost:4173", "http://127.0.0.1:4173"]);
 const IGDB_TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const IGDB_GAMES_URL = "https://api.igdb.com/v4/games";
 const GAMEPASS_SIGL_IDS = Object.freeze({ console: "f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e", pc: "fdd9e2a7-0fee-49f6-ad69-4354098401ff" });
@@ -15,9 +16,7 @@ let tokenExpiresAt = 0;
 
 function corsHeaders(origin = "") {
   const requestOrigin = origin || APP_ORIGIN;
-  const allowedOrigin = requestOrigin === APP_ORIGIN || requestOrigin === LOCAL_ORIGIN
-    ? requestOrigin
-    : APP_ORIGIN;
+  const allowedOrigin = AI_ALLOWED_APP_ORIGINS.has(requestOrigin) ? requestOrigin : APP_ORIGIN;
   return {
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -660,10 +659,11 @@ async function getAIIdentity(ctx, env) {
   return { identity: { email } };
 }
 
-function aiBridgeHtml(error = "") {
+function aiBridgeHtml(error = "", appOrigin = APP_ORIGIN) {
   const message = error ? JSON.stringify(error) : "null";
+  const bridgeOrigin = AI_ALLOWED_APP_ORIGINS.has(appOrigin) ? appOrigin : APP_ORIGIN;
   return `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game Tracker AI · Conexión segura</title><body style="font:16px system-ui;background:#10131a;color:#f4f5f7;display:grid;place-items:center;min-height:100vh;margin:0"><main style="max-width:28rem;padding:2rem;text-align:center"><h1>Game Tracker AI</h1><p id="status">Conexión segura preparada. Puedes volver a Game Tracker.</p></main><script>
-const APP_ORIGIN = ${JSON.stringify(APP_ORIGIN)};
+const APP_ORIGIN = ${JSON.stringify(bridgeOrigin)};
 const initialError = ${message};
 const send = data => { if (window.opener) window.opener.postMessage(data, APP_ORIGIN); };
 if (initialError) { document.querySelector("#status").textContent = initialError; send({type:"gt-ai-bridge-error",message:initialError}); }
@@ -775,9 +775,11 @@ export default {
     }
     if (url.pathname === "/ai/bridge") {
       if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, origin);
+      const bridgeOrigin = url.searchParams.get("origin") || APP_ORIGIN;
+      if (!AI_ALLOWED_APP_ORIGINS.has(bridgeOrigin)) return json({ error: "origin_not_allowed" }, 403, origin);
       const auth = await getAIIdentity(ctx, env);
-      if (auth.error) return new Response(aiBridgeHtml(auth.error === "not_configured" ? "La conexión segura del asistente aún no está configurada." : "No se ha podido validar el acceso al asistente."), { status: auth.status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
-      return new Response(aiBridgeHtml(), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+      if (auth.error) return new Response(aiBridgeHtml(auth.error === "not_configured" ? "La conexión segura del asistente aún no está configurada." : "No se ha podido validar el acceso al asistente.", bridgeOrigin), { status: auth.status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+      return new Response(aiBridgeHtml("", bridgeOrigin), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
     }
     if (url.pathname === "/ai/chat") {
       if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, origin);
