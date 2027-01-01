@@ -3908,8 +3908,10 @@ test("el asistente local responde consultas de biblioteca desde su pantalla prop
   await page.locator('[data-view="assistant"]').click();
   await expect(page.locator(".agent-hero h2")).toHaveText("Game Tracker AI");
   await page.locator('[data-agent-prompt="Hazme un resumen de mi biblioteca"]').click();
+  await expect(page.locator(".agent-answer")).toContainText("No he podido conectar con la IA generativa");
+  await page.locator("[data-agent-local-retry]").click();
   await expect(page.locator(".agent-answer")).toContainText("Tu biblioteca contiene");
-  await expect(page.locator(".agent-disclaimer")).toContainText("Modo local disponible como alternativa");
+  await expect(page.locator(".agent-answer small")).toContainText("MODO LOCAL · SIN IA");
 });
 
 test("Administración incluye el centro de documentación y accesos rápidos", async ({ page }) => {
@@ -3948,8 +3950,10 @@ test("el asistente vuelve a las consultas locales cuando Workers AI no está act
   await page.goto("/");
   await page.locator('[data-view="assistant"]').click();
   await page.locator('[data-agent-prompt="Hazme un resumen de mi biblioteca"]').click();
+  await expect(page.locator(".agent-answer")).toContainText("No he podido conectar con la IA generativa");
+  await page.locator("[data-agent-local-retry]").click();
   await expect(page.locator(".agent-answer")).toContainText("Tu biblioteca contiene");
-  await expect(page.locator(".agent-disclaimer")).toContainText("Modo local disponible como alternativa");
+  await expect(page.locator(".agent-answer small")).toContainText("MODO LOCAL · SIN IA");
 });
 
 
@@ -3974,4 +3978,20 @@ test("el puente IA mantiene la sesión entre preguntas sin volver a navegar a ab
   await page.locator('[data-agent-prompt="Recomiéndame juegos de mi colección"]').click();
   await expect(page.locator(".agent-answer")).toHaveCount(2);
   await expect(page.locator(".agent-answer").last()).toContainText("Respuesta IA de prueba");
+});
+
+
+test("las consultas consecutivas no vuelven a enfocar ni abrir el puente autenticado", async ({ page }) => {
+ const api="https://game-tracker-api.mario-barragan-garcia.workers.dev";
+ const appOrigin="http://127.0.0.1:4173";
+ await page.context().route(api+"/ai/bridge*",route=>route.fulfill({status:200,contentType:"text/html",body:`<script>window.opener.postMessage({type:"gt-ai-bridge-ready"},${JSON.stringify(appOrigin)});window.addEventListener("message",event=>{if(event.data?.type==="gt-ai-bridge-request")window.opener.postMessage({type:"gt-ai-bridge-response",requestId:event.data.requestId,ok:true,data:{message:{role:"assistant",content:"Respuesta generativa"}}},${JSON.stringify(appOrigin)});});</script>`}));
+ let popupCount=0;page.on("popup",()=>popupCount++);
+ await page.goto("/");
+ await page.locator('[data-view="assistant"]').click();
+ await page.locator('[data-agent-prompt="Hazme un resumen de mi biblioteca"]').click();
+ await expect(page.locator(".agent-answer").last()).toContainText("Respuesta generativa");
+ const afterFirst=popupCount;
+ await page.locator('[data-agent-prompt="Recomiéndame juegos de mi colección"]').click();
+ await expect(page.locator(".agent-answer").last()).toContainText("Respuesta generativa");
+ expect(popupCount).toBe(afterFirst);
 });
