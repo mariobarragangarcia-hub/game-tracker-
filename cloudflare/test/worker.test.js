@@ -614,6 +614,48 @@ test("el endpoint IA autentica, valida herramientas y usa Workers AI", async () 
   assert.equal(JSON.stringify(body).includes("allowed@example.com"), false);
 });
 
+test("el endpoint IA acepta la ronda de respuesta de una herramienta con ID normalizado", async () => {
+  const { createHash } = await import("node:crypto");
+  const expected = createHash("sha256").update("allowed@example.com").digest("hex");
+  let modelCalls = 0;
+  let receivedMessages = [];
+  const env = {
+    AI_ACCESS_READY: "true",
+    AI_ALLOWED_EMAIL_SHA256: expected,
+    AI: { run: async (_model, input) => {
+      modelCalls++;
+      receivedMessages = input.messages;
+      if (modelCalls === 1) return { choices: [{ message: { role: "assistant", content: "", tool_calls: [{
+        id: "provider:call/with.unusual_chars", type: "function",
+        function: { name: "get_library_overview", arguments: "{}" }
+      }] } }] };
+      return { choices: [{ message: { role: "assistant", content: "Tu biblioteca contiene 12 juegos." } }] };
+    } }
+  };
+  const ctx = { access: { getIdentity: async () => ({ email: "allowed@example.com" }) } };
+  const first = await worker.fetch(request("/ai/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "Resume mi biblioteca" }] })
+  }), env, ctx);
+  assert.equal(first.status, 200);
+  const firstBody = await first.json();
+  const call = firstBody.message.tool_calls[0];
+  assert.match(call.id, /^gt_[\w-]{36}$/);
+  const second = await worker.fetch(request("/ai/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [
+      { role: "user", content: "Resume mi biblioteca" },
+      firstBody.message,
+      { role: "tool", tool_call_id: call.id, content: JSON.stringify({ totalGames: 12 }) }
+    ] })
+  }), env, ctx);
+  assert.equal(second.status, 200);
+  assert.equal(modelCalls, 2);
+  assert.equal(receivedMessages.at(-1).role, "tool");
+  assert.equal(receivedMessages.at(-1).tool_call_id, call.id);
+  assert.match((await second.json()).message.content, /12 juegos/);
+});
+
 test("el endpoint IA rechaza mensajes grandes, roles no permitidos y llamadas desconocidas", async () => {
   const { createHash } = await import("node:crypto");
   const expected = createHash("sha256").update("allowed@example.com").digest("hex");
