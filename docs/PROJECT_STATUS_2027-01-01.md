@@ -7,11 +7,11 @@
 **Aplicación:** https://mariobarragangarcia-hub.github.io/game-tracker-/  
 **Cloudflare Worker:** https://game-tracker-api.mario-barragan-garcia.workers.dev
 
- > Este documento es la fotografía vigente del proyecto a la fecha indicada. Cuando los apartados históricos de `REQUIREMENTS.md` o `CHANGELOG.md` describan una fase como pendiente pero una entrega posterior la haya completado, prevalece este estado consolidado y la entrega más reciente.
+> Este documento es la fotografía vigente del proyecto a la fecha indicada. Cuando los apartados históricos de `REQUIREMENTS.md` o `CHANGELOG.md` describan una fase como pendiente pero una entrega posterior la haya completado, prevalece este estado consolidado y la entrega más reciente.
 
 ## 1. Resumen ejecutivo
 
-Game Tracker está publicado y funcional. El usuario confirmó el 31-12-2026 que las últimas actualizaciones funcionan correctamente, incluida la limpieza de caché y la auditoría local de catálogos. La PR #154 superó CI y el despliegue de GitHub Pages terminó correctamente en el workflow #636.
+Game Tracker está publicado y funcional. El usuario confirmó el 1-1-2027 que el ajuste final de las valoraciones en fichas compactas se visualiza correctamente. La PR #160 superó CI y el despliegue posterior al merge terminó correctamente en el workflow [#650](https://github.com/mariobarragangarcia-hub/game-tracker-/actions/runs/53058725944).
 
 | Área | Estado actual |
 |---|---|
