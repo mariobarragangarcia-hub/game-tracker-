@@ -3783,6 +3783,10 @@ test("consulta precios Xbox en administración y solo los muestra en juegos dese
     });
   });
   await page.goto("/");
+  // Espera a que termine init(): de lo contrario, su carga inicial puede
+  // sobrescribir la fixture IndexedDB mientras este test la está preparando.
+  await page.locator('button[data-view="library"]').click();
+  await expect(page.locator(".game-card").first()).toBeVisible();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open("gt-db");
