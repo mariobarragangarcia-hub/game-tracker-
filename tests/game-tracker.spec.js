@@ -4037,3 +4037,25 @@ test("las consultas consecutivas cierran automáticamente la ventana auxiliar", 
  await expect.poll(()=>popups[1]?.isClosed()??false).toBe(true);
  expect(popups).toHaveLength(2);
 });
+
+test("muestra el año junto al título y usa un icono de papelera en las fichas pequeñas", async ({ page }) => {
+  await page.route("https://game-tracker-api.mario-barragan-garcia.workers.dev/search?q=*", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ results: [{
+      igdbId: "igdb-card-year-trash-1", title: "Juego con año - prueba", releaseYear: 2017,
+      platforms: [], genres: ["Acción"], developers: ["Estudio de prueba"], cover: ""
+    }] })
+  }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Añadir juego" }).click();
+  await page.locator("#igdb-query").fill("Juego con año");
+  await page.locator("#igdb-search").click();
+  await page.locator("[data-igdb-index='0']").click();
+  await page.getByRole("button", { name: "Guardar juego" }).click();
+  await page.locator('button[data-view="library"]').click();
+
+  const card = page.locator(".game-card", { hasText: "Juego con año - prueba" });
+  await expect(card.locator(".title")).toContainText("(2017)");
+  await expect(card.locator(".card-delete-button")).toHaveAttribute("aria-label", "Eliminar Juego con año - prueba");
+  await expect(card.locator(".card-delete-icon")).toBeVisible();
+  await expect(card.locator(".card-delete-button")).not.toContainText("×");
+});
