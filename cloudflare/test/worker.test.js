@@ -656,6 +656,43 @@ test("el endpoint IA acepta la ronda de respuesta de una herramienta con ID norm
   assert.match((await second.json()).message.content, /12 juegos/);
 });
 
+test("el endpoint IA acepta el contexto completo de dos rondas de herramientas", async () => {
+  const { createHash } = await import("node:crypto");
+  const expected = createHash("sha256").update("allowed@example.com").digest("hex");
+  let modelCalls = 0;
+  const env = {
+    AI_ACCESS_READY: "true",
+    AI_ALLOWED_EMAIL_SHA256: expected,
+    AI: { run: async () => { modelCalls++; return { choices: [{ message: { role: "assistant", content: "Consulta completada." } }] }; } }
+  };
+  const ctx = { access: { getIdentity: async () => ({ email: "allowed@example.com" }) } };
+  const messages = [
+    { role: "user", content: "Pregunta anterior" },
+    { role: "assistant", content: "Respuesta anterior" },
+    { role: "user", content: "Otra pregunta" },
+    { role: "assistant", content: "Otra respuesta" },
+    { role: "user", content: "Compara varios juegos" },
+    { role: "assistant", content: "", tool_calls: [
+      { id: "gt_call_1", type: "function", function: { name: "get_library_overview", arguments: JSON.stringify({}) } },
+      { id: "gt_call_2", type: "function", function: { name: "get_statistics", arguments: JSON.stringify({ type: "genre" }) } }
+    ] },
+    { role: "tool", tool_call_id: "gt_call_1", content: JSON.stringify({ totalGames: 12 }) },
+    { role: "tool", tool_call_id: "gt_call_2", content: JSON.stringify({ genres: 5 }) },
+    { role: "assistant", content: "", tool_calls: [
+      { id: "gt_call_3", type: "function", function: { name: "search_games", arguments: JSON.stringify({ query: "Hollow Knight" }) } },
+      { id: "gt_call_4", type: "function", function: { name: "get_rankings", arguments: JSON.stringify({}) } }
+    ] },
+    { role: "tool", tool_call_id: "gt_call_3", content: JSON.stringify({ items: [] }) },
+    { role: "tool", tool_call_id: "gt_call_4", content: JSON.stringify({ items: [] }) }
+  ];
+  const response = await worker.fetch(request("/ai/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages })
+  }), env, ctx);
+  assert.equal(response.status, 200);
+  assert.equal(modelCalls, 1);
+  assert.match((await response.json()).message.content, /Consulta completada/);
+});
+
 test("el endpoint IA rechaza mensajes grandes, roles no permitidos y llamadas desconocidas", async () => {
   const { createHash } = await import("node:crypto");
   const expected = createHash("sha256").update("allowed@example.com").digest("hex");

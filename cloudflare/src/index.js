@@ -707,14 +707,14 @@ else {
 }
 
 function validateAIMessages(messages) {
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 8) throw new Error("La conversación supera el límite permitido.");
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 12) throw new Error("La conversación supera el límite permitido.");
   let total = 0;
   let hasUser = false;
   const safe = messages.map(message => {
     if (!message || typeof message !== "object" || !["user","assistant","tool"].includes(message.role)) throw new Error("Mensaje no válido.");
     if (typeof message.content !== "string" && !(message.role === "assistant" && message.content === null)) throw new Error("Contenido no válido.");
     const content = typeof message.content === "string" ? message.content : "";
-    const max = message.role === "tool" ? 5000 : 1600;
+    const max = message.role === "tool" ? 2500 : 1600;
     if (content.length > max) throw new Error("Un mensaje supera el tamaño permitido.");
     total += content.length;
     if (message.role === "user") hasUser = true;
@@ -737,7 +737,7 @@ function validateAIMessages(messages) {
     }
     return result;
   });
-  if (!hasUser || total > 10000) throw new Error("La conversación no es válida o supera el tamaño permitido.");
+  if (!hasUser || total > 18000) throw new Error("La conversación no es válida o supera el tamaño permitido.");
   return safe;
 }
 
@@ -757,7 +757,7 @@ async function handleAIChat(request, env, ctx, origin) {
   if (!env.AI || typeof env.AI.run !== "function") return json({ error: "ai_unavailable" }, 503, origin);
   if (!aiRateAllowed(auth.identity.email)) return json({ error: "rate_limited" }, 429, origin);
   const length = Number(request.headers.get("Content-Length") || 0);
-  if (length > 12_000) return json({ error: "request_too_large" }, 413, origin);
+  if (length > 20_000) return json({ error: "request_too_large" }, 413, origin);
   let body;
   try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400, origin); }
   let messages;

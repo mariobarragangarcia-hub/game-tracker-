@@ -3395,7 +3395,7 @@ async function agentRemoteAsk(question){
     let output;
     try{output=window.GameTrackerAgentTools.execute(name,args);}catch(error){output={error:String(error?.message||"Consulta no válida.")};}
     let content=JSON.stringify(output);
-    if(content.length>4800)content=JSON.stringify({truncated:true,message:"El resultado supera el tamaño permitido. Repite la consulta con un filtro o límite más concreto."});
+    if(content.length>2400)content=JSON.stringify({truncated:true,message:"El resultado supera el tamaño permitido. Repite la consulta con un filtro o límite más concreto."});
     messages.push({role:"tool",tool_call_id:call.id,content});
    }
    continue;
@@ -3407,16 +3407,22 @@ async function agentRemoteAsk(question){
  }
  throw new Error("Se ha alcanzado el límite de consultas internas del asistente.");
 }
+function agentCloseBridge(){
+ const popup=agentBridgeState.popup;
+ agentBridgeState.popup=null;agentBridgeState.ready=false;agentBridgeState.readyPromise=null;
+ agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;
+ for(const pending of agentBridgeState.requests.values())pending.reject(new Error("La conexión segura del asistente se ha cerrado."));
+ agentBridgeState.requests.clear();
+ try{if(popup&&!popup.closed)popup.close();}catch{}
+}
 async function agentAsk(raw){
  const question=String(raw||"").trim();if(!question||agentPending)return;
  if(view!=="assistant"){view="assistant";render();}
  agentConversation.push({role:"user",text:question});agentSetBusy(true);agentRenderConversation();
  const input=$("#agent-chat-input");if(input)input.value="";
- const existingPopup=agentBridgeState.popup&&!agentBridgeState.popup.closed?agentBridgeState.popup:null;
- const popup=existingPopup||window.open("about:blank","game-tracker-ai-bridge","popup,width=480,height=680");
- try{await agentEnsureBridge(popup);const answer=await agentRemoteAsk(question);agentConversation.push({role:"assistant",text:answer});if(popup&&!popup.closed)window.focus();}
- catch(error){if(popup&&!popup.closed&&(!agentBridgeState.ready||agentBridgeState.popup!==popup))popup.close();agentConversation.push({role:"assistant",text:"No he podido conectar con la IA generativa. No voy a sustituirla silenciosamente por respuestas programadas. Detalle: "+String(error?.message||"Error de conexión")+". Puedes probar una consulta local, que no utiliza ningún modelo.",retryLocalQuestion:question});}
- finally{agentPersistChat();agentSetBusy(false);agentRenderConversation();const field=$("#agent-chat-input");if(field)field.focus({preventScroll:true});}
+ try{await agentEnsureBridge();const answer=await agentRemoteAsk(question);agentConversation.push({role:"assistant",text:answer});}
+ catch(error){agentConversation.push({role:"assistant",text:"No he podido conectar con la IA generativa. No voy a sustituirla silenciosamente por respuestas programadas. Detalle: "+String(error?.message||"Error de conexión")+". Puedes probar una consulta local, que no utiliza ningún modelo.",retryLocalQuestion:question});}
+ finally{agentCloseBridge();agentPersistChat();agentSetBusy(false);agentRenderConversation();const field=$("#agent-chat-input");if(field)field.focus({preventScroll:true});}
 }
 
 function helpCenterMarkup(){
