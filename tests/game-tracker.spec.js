@@ -3805,6 +3805,13 @@ test("consulta precios Xbox en administración y solo los muestra en juegos dese
       tx.onerror = () => reject(tx.error);
     });
     db.close();
+    // La app prioriza su snapshot de recuperación cuando STORAGE_MODE_KEY=localstorage.
+    // Este test escribe directamente en IndexedDB, por lo que debe retirar cualquier
+    // snapshot heredado para que la inicialización lea los juegos de prueba.
+    localStorage.removeItem("gt-snapshot");
+    localStorage.removeItem("gt-storage-mode");
+    localStorage.removeItem("gt-games");
+    localStorage.removeItem("gt-data-cleared");
     localStorage.removeItem("gt-xbox-price-cache-v2");
   });
   await page.reload();
