@@ -776,5 +776,8 @@ test("el endpoint IA devuelve un motivo seguro cuando rechaza mensajes de herram
 test("el puente de autenticación informa cuando Cloudflare Access aún no está configurado", async () => {
   const response = await worker.fetch(request("/ai/bridge"), {});
   assert.equal(response.status, 503);
-  assert.match(await response.text(), /gt-ai-bridge-error/);
+  const html = await response.text();
+  assert.match(html, /gt-ai-bridge-error/);
+  assert.match(html, /Conectando de forma segura/);
+  assert.match(html, /class="panel"/);
 });
