@@ -962,3 +962,9 @@
 /* iOS Safari: evita el zoom automático al enfocar el campo del chat */
 .agent-chat-form input{font-size:16px;line-height:1.4;min-height:44px;}
 @media(max-width:700px){.agent-chat-form input{font-size:16px!important;}}
+
+/* Metadatos compactos en las tarjetas de biblioteca */
+.game-card .game-release-year{color:var(--muted);font-size:.78em;font-weight:500;white-space:nowrap;letter-spacing:0}
+.game-card .card-delete-button{display:inline-grid;place-items:center;width:27px;height:27px;min-width:27px;min-height:27px;padding:0;border-color:transparent;color:var(--muted);line-height:1}
+.game-card .card-delete-button:hover,.game-card .card-delete-button:focus-visible{color:#f87171;border-color:color-mix(in srgb,#f87171 35%,transparent);background:color-mix(in srgb,#f87171 10%,transparent)}
+.game-card .card-delete-icon{width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
