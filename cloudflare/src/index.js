@@ -761,7 +761,11 @@ async function handleAIChat(request, env, ctx, origin) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400, origin); }
   let messages;
-  try { messages = validateAIMessages(body?.messages); } catch (error) {\n    const detail = String(error?.message || "Mensaje no válido.").slice(0, 160);\n    console.error("AI message validation failed", { reason: detail, messageCount: Array.isArray(body?.messages) ? body.messages.length : null });\n    return json({ error: "invalid_messages", detail }, 400, origin);\n  }
+  try { messages = validateAIMessages(body?.messages); } catch (error) {
+    const detail = String(error?.message || "Mensaje no válido.").slice(0, 160);
+    console.error("AI message validation failed", { reason: detail, messageCount: Array.isArray(body?.messages) ? body.messages.length : null });
+    return json({ error: "invalid_messages", detail }, 400, origin);
+  }
   const input = [{ role: "system", content: AI_SYSTEM_PROMPT }, ...messages];
   try {
     const result = await env.AI.run(AI_MODEL, {
