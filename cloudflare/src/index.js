@@ -730,7 +730,11 @@ function validateAIMessages(messages) {
         const fn = call.function;
         if (!fn || !AI_ALLOWED_TOOLS.has(fn.name) || typeof fn.arguments !== "string" || fn.arguments.length > 1200) throw new Error("Herramienta no permitida.");
         let args;
-        try { args = JSON.parse(fn.arguments); } catch { throw new Error("Argumentos de herramienta no válidos."); }
+        try {
+          args = JSON.parse(fn.arguments);
+          // Some inference responses JSON-encode the arguments object twice.
+          if (typeof args === "string") args = JSON.parse(args);
+        } catch { throw new Error("Argumentos de herramienta no válidos."); }
         if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Argumentos de herramienta no válidos.");
         return { id: call.id, type: "function", function: { name: fn.name, arguments: JSON.stringify(args) } };
       });
@@ -777,18 +781,35 @@ async function handleAIChat(request, env, ctx, origin) {
     });
     const message = result?.choices?.[0]?.message;
     if (!message || (typeof message.content !== "string" && !Array.isArray(message.tool_calls))) return json({ error: "invalid_ai_response" }, 502, origin);
-    const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls.slice(0, 2).filter(call =>
-      call?.type === "function" && typeof call?.id === "string" && call.id.length <= 200 &&
-      AI_ALLOWED_TOOLS.has(call?.function?.name) &&
-      typeof call?.function?.arguments === "string" && call.function.arguments.length <= 1200
-    ).map(call => ({
-      // Provider call IDs are opaque and may contain characters rejected by our
-      // request validator. Replace them with a safe ID that is echoed unchanged
-      // by the browser in the matching tool response.
-      id: "gt_" + crypto.randomUUID(),
-      type: "function",
-      function: { name: call.function.name, arguments: call.function.arguments }
-    })) : [];
+    const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls.slice(0, 2).flatMap(call => {
+      if (call?.type !== "function" || typeof call?.id !== "string" || call.id.length > 200 ||
+          !AI_ALLOWED_TOOLS.has(call?.function?.name)) return [];
+      let args = call.function.arguments;
+      try {
+        if (typeof args === "string") {
+          args = JSON.parse(args);
+          // Normalize providers that return a JSON string containing JSON.
+          if (typeof args === "string") args = JSON.parse(args);
+        }
+      } catch {
+        console.error("Workers AI returned invalid tool arguments", { tool: call.function.name, argumentType: typeof call.function.arguments });
+        return [];
+      }
+      if (!args || typeof args !== "object" || Array.isArray(args)) {
+        console.error("Workers AI returned non-object tool arguments", { tool: call.function.name, argumentType: typeof call.function.arguments });
+        return [];
+      }
+      const normalizedArguments = JSON.stringify(args);
+      if (normalizedArguments.length > 1200) return [];
+      return [{
+        // Provider call IDs are opaque and may contain characters rejected by our
+        // request validator. Replace them with a safe ID that is echoed unchanged
+        // by the browser in the matching tool response.
+        id: "gt_" + crypto.randomUUID(),
+        type: "function",
+        function: { name: call.function.name, arguments: normalizedArguments }
+      }];
+    }) : [];
     return json({ message: { role: "assistant", content: typeof message.content === "string" ? message.content.slice(0, 4000) : "", ...(toolCalls.length ? { tool_calls: toolCalls } : {}) } }, 200, origin);
   } catch {
     console.error("Workers AI inference failed");
