@@ -780,4 +780,6 @@ test("el puente de autenticación informa cuando Cloudflare Access aún no está
   assert.match(html, /gt-ai-bridge-error/);
   assert.match(html, /Conectando de forma segura/);
   assert.match(html, /class="panel"/);
+  assert.match(html, /class="gamer-agent"/);
+  assert.match(html, /aria-label="Agente IA gamer"/);
 });
