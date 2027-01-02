@@ -3352,7 +3352,7 @@ function agentBridgeMessage(event){
  if(data.type==="gt-ai-bridge-error"&&agentBridgeState.rejectReady){agentBridgeState.rejectReady(new Error(data.message||"No se pudo autenticar el asistente."));agentBridgeState.resolveReady=null;agentBridgeState.rejectReady=null;agentBridgeState.readyPromise=null;return;}
  if(data.type==="gt-ai-bridge-response"&&agentBridgeState.requests.has(data.requestId)){
   const pending=agentBridgeState.requests.get(data.requestId);agentBridgeState.requests.delete(data.requestId);
-  if(data.ok)pending.resolve(data.data);else pending.reject(new Error(data.data?.error||"El asistente no pudo responder."));
+  if(data.ok)pending.resolve(data.data);else pending.reject(new Error(data.data?.detail||data.data?.error||"El asistente no pudo responder."));
  }
 }
 window.addEventListener("message",agentBridgeMessage);
