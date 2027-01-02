@@ -712,6 +712,29 @@ test("el endpoint IA rechaza mensajes grandes, roles no permitidos y llamadas de
   assert.equal(modelCalls, 0);
 });
 
+test("el endpoint IA devuelve un motivo seguro cuando rechaza mensajes de herramientas", async () => {
+  const { createHash } = await import("node:crypto");
+  const expected = createHash("sha256").update("allowed@example.com").digest("hex");
+  const env = {
+    AI_ACCESS_READY: "true",
+    AI_ALLOWED_EMAIL_SHA256: expected,
+    AI: { run: async () => { throw new Error("No debería invocar el modelo."); } }
+  };
+  const ctx = { access: { getIdentity: async () => ({ email: "allowed@example.com" }) } };
+  const response = await worker.fetch(request("/ai/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [
+      { role: "user", content: "Consulta de prueba" },
+      { role: "tool", content: "{}" }
+    ] })
+  }), env, ctx);
+  assert.equal(response.status, 400);
+  const body = await response.json();
+  assert.equal(body.error, "invalid_messages");
+  assert.equal(body.detail, "Referencia de herramienta no válida.");
+});
+
 test("el puente de autenticación informa cuando Cloudflare Access aún no está configurado", async () => {
   const response = await worker.fetch(request("/ai/bridge"), {});
   assert.equal(response.status, 503);
