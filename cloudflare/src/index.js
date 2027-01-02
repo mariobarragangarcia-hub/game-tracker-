@@ -684,11 +684,11 @@ async function getAIIdentity(ctx, env) {
 function aiBridgeHtml(error = "", appOrigin = APP_ORIGIN) {
   const message = error ? JSON.stringify(error) : "null";
   const bridgeOrigin = AI_ALLOWED_APP_ORIGINS.has(appOrigin) ? appOrigin : APP_ORIGIN;
-  return `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game Tracker AI · Conexión segura</title><body style="font:16px system-ui;background:#10131a;color:#f4f5f7;display:grid;place-items:center;min-height:100vh;margin:0"><main style="max-width:28rem;padding:2rem;text-align:center"><h1>Game Tracker AI</h1><p id="status">Conexión segura preparada. Puedes volver a Game Tracker.</p></main><script>
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10111a"><title>Game Tracker AI · Conexión segura</title><style>*{box-sizing:border-box}body{font:16px/1.5 system-ui,-apple-system,sans-serif;background:radial-gradient(circle at 50% 35%,#29213f 0,#10111a 62%);color:#f2f3fa;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px}.panel{width:min(100%,360px);padding:30px 24px;text-align:center;border:1px solid #39334e;border-radius:20px;background:#191b28;box-shadow:0 18px 55px #0005}.mark{width:52px;height:52px;margin:0 auto 18px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(135deg,#a78bfa,#5eead4);color:#171324;font-size:28px;font-weight:800}.spinner{width:22px;height:22px;margin:22px auto 0;border:2px solid #48415c;border-top-color:#a78bfa;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}h1{font-size:19px;margin:0 0 7px}p{margin:0;color:#a8a9bb;font-size:13px}#status{margin-top:5px}</style></head><body><main class="panel"><div class="mark" aria-hidden="true">✦</div><h1>Game Tracker AI</h1><p id="status">Conectando de forma segura…</p><div class="spinner" aria-hidden="true"></div></main><script>
 const APP_ORIGIN = ${JSON.stringify(bridgeOrigin)};
 const initialError = ${message};
 const send = data => { if (window.opener) window.opener.postMessage(data, APP_ORIGIN); };
-if (initialError) { document.querySelector("#status").textContent = initialError; send({type:"gt-ai-bridge-error",message:initialError}); }
+if (initialError) { document.querySelector("#status").textContent = initialError;document.querySelector(".spinner")?.remove(); send({type:"gt-ai-bridge-error",message:initialError}); }
 else {
  send({type:"gt-ai-bridge-ready"});
  window.addEventListener("message", async event => {
