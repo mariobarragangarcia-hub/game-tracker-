@@ -3390,8 +3390,11 @@ async function agentRemoteAsk(question){
    for(const call of calls.slice(0,2)){
     const name=call?.function?.name;
     if(!["get_library_overview","search_games","get_game_details","get_statistics","get_rankings","recommend_from_library"].includes(name))throw new Error("El asistente ha solicitado una herramienta no permitida.");
-    let args;
-    try{args=JSON.parse(call.function.arguments||"{}");}catch{throw new Error("Argumentos de herramienta no válidos.");}
+    let args=call?.function?.arguments??{};
+    try{
+     if(typeof args==="string"){args=JSON.parse(args);if(typeof args==="string")args=JSON.parse(args);}
+    }catch{throw new Error("Argumentos de herramienta no válidos.");}
+    if(!args||typeof args!=="object"||Array.isArray(args))throw new Error("Argumentos de herramienta no válidos.");
     let output;
     try{output=window.GameTrackerAgentTools.execute(name,args);}catch(error){output={error:String(error?.message||"Consulta no válida.")};}
     let content=JSON.stringify(output);
