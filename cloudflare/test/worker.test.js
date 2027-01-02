@@ -614,6 +614,44 @@ test("el endpoint IA autentica, valida herramientas y usa Workers AI", async () 
   assert.equal(JSON.stringify(body).includes("allowed@example.com"), false);
 });
 
+test("normaliza argumentos de herramienta JSON doblemente codificados antes de devolverlos al navegador", async () => {
+  const { createHash } = await import("node:crypto");
+  const expected = createHash("sha256").update("allowed@example.com").digest("hex");
+  let modelCalls = 0;
+  const env = {
+    AI_ACCESS_READY: "true",
+    AI_ALLOWED_EMAIL_SHA256: expected,
+    AI: { run: async () => {
+      modelCalls++;
+      if (modelCalls === 1) return { choices: [{ message: { role: "assistant", content: "", tool_calls: [{
+        id: "call_double_encoded", type: "function",
+        function: { name: "get_statistics", arguments: JSON.stringify(JSON.stringify({ type: "genre" })) }
+      }] } }] };
+      return { choices: [{ message: { role: "assistant", content: "He consultado los géneros." } }] };
+    } }
+  };
+  const ctx = { access: { getIdentity: async () => ({ email: "allowed@example.com" }) } };
+  const first = await worker.fetch(request("/ai/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "Dame estadísticas por género" }] })
+  }), env, ctx);
+  assert.equal(first.status, 200);
+  const firstBody = await first.json();
+  const call = firstBody.message.tool_calls[0];
+  assert.equal(call.function.arguments, JSON.stringify({ type: "genre" }));
+  const second = await worker.fetch(request("/ai/chat", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [
+      { role: "user", content: "Dame estadísticas por género" },
+      firstBody.message,
+      { role: "tool", tool_call_id: call.id, content: JSON.stringify({ distributions: { genre: [] } }) }
+    ] })
+  }), env, ctx);
+  assert.equal(second.status, 200);
+  assert.equal(modelCalls, 2);
+  assert.match((await second.json()).message.content, /géneros/);
+});
+
 test("el endpoint IA acepta la ronda de respuesta de una herramienta con ID normalizado", async () => {
   const { createHash } = await import("node:crypto");
   const expected = createHash("sha256").update("allowed@example.com").digest("hex");
