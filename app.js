@@ -499,6 +499,8 @@ function card(game) {
   const cover = game.cover
     ? '<div class="cover"><img src="' + esc(game.cover) + '" alt="Portada de ' + esc(game.title) + '" loading="lazy" onerror="this.parentElement.textContent=\'Sin portada\'"></div>'
     : '<div class="cover">' + esc(game.title.slice(0, 2).toUpperCase()) + "</div>";
+  const releaseYear = Number(game.releaseYear) || Number(String(game.releaseDate || "").slice(0, 4));
+  const displayYear = Number.isInteger(releaseYear) && releaseYear >= 1950 && releaseYear <= 2100 ? releaseYear : null;
   const meta = [
     asList(game.genres).join(" · "),
     game.company || ""
@@ -518,11 +520,11 @@ function card(game) {
   const progress = '<div class="game-progress"><div class="progress-label"><span>Avance</span><b>' + progressValue + '%</b></div><div class="progress-track"><span style="width:' + progressValue + '%"></span></div></div>';
   const statusKey=game.status||"untracked",statusLabel=names[game.status]||"Sin estado";
   return '<article class="card game-card status-' + esc(statusKey) + '" data-game-card="' + esc(game.id) + '" tabindex="0" role="link" aria-label="Abrir ficha de ' + esc(game.title) + '">' + cover +
-    '<div class="info"><div class="card-topline"><div class="card-heading"><div class="title">' + esc(game.title) + '</div>' +
+    '<div class="info"><div class="card-topline"><div class="card-heading"><div class="title"><span class="game-title-name">' + esc(game.title) + '</span>' + (displayYear ? '<span class="game-release-year"> (' + displayYear + ')</span>' : '') + '</div>' +
     '<div class="meta">' + esc(meta || "Ficha pendiente de completar") + '</div></div></div>' +
     '<div class="bottom card-rating-line">' + (game.rating != null ? '<span class="rating">★ ' + Number(game.rating).toFixed(1) + '</span>' : '<span></span>') + notesPreview + '</div>' + gamePassBadge(game) + wishlistPriceBadge(game) + progress +
     '<div class="bottom card-footer"><span class="meta hours-value">⏱ ' + (Number(game.hours)||0).toFixed(1) + ' h</span>' +
-    '<span class="card-footer-actions"><button class="small danger" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '">×</button>' +
+    '<span class="card-footer-actions"><button type="button" class="small danger card-delete-button" data-del="' + esc(game.id) + '" aria-label="Eliminar ' + esc(game.title) + '" title="Eliminar juego"><svg class="card-delete-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 4.5h11M6 4.5V3h4v1.5m-6 0 .6 9h4.8l.6-9M6.5 7v4M9.5 7v4"/></svg></button>' +
     '<span class="card-status-icon status-' + esc(statusKey) + '" role="img" aria-label="Estado: ' + esc(statusLabel) + '" title="Estado: ' + esc(statusLabel) + '">' + statusIcon(statusKey) + '</span></span></div></div></article>';
 }
 
